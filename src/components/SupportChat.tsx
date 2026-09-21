@@ -1,0 +1,369 @@
+import React, { useState, useEffect, useRef } from "react";
+import { MessageCircle, X, Send, User, Phone, ShieldCheck, Clock, Headphones, Sparkles, Check } from "lucide-react";
+
+interface Message {
+  id: string;
+  sender: "user" | "tech";
+  text: string;
+  time: string;
+}
+
+export default function SupportChat() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: "welcome-1",
+      sender: "tech",
+      text: "سلام! من مهران کریمی، کارشناس ارشد فنی شمرون تاسیسات هستم. چطور می‌توانم در انتخاب، محاسبات ظرفیت یا عیب‌یابی سیستم‌های تهویه مطبوع و تاسیسات به شما کمک کنم؟",
+      time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }),
+    },
+  ]);
+  const [inputText, setInputText] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+  const [showCallbackForm, setShowCallbackForm] = useState(false);
+  const [callbackName, setCallbackName] = useState("");
+  const [callbackPhone, setCallbackPhone] = useState("");
+  const [callbackSubmitted, setCallbackSubmitted] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(1);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Scroll to bottom whenever messages or typing status changes
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isTyping]);
+
+  // Handle unread badges
+  useEffect(() => {
+    if (isOpen) {
+      setUnreadCount(0);
+    }
+  }, [isOpen]);
+
+  const handleSendMessage = (text: string) => {
+    if (!text.trim()) return;
+
+    const currentTime = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const userMsg: Message = {
+      id: `user-${Date.now()}`,
+      sender: "user",
+      text: text,
+      time: currentTime,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInputText("");
+    setIsTyping(true);
+
+    // Simulate technician response based on user input keywords
+    setTimeout(() => {
+      let replyText = "پیام شما دریافت شد. در حال حاضر خطوط تماس کمی شلوغ است، اما من درخواست شما را بررسی می‌کنم. برای تسریع کار می‌توانید از فرم 'درخواست تماس تلفنی' زیر چت استفاده کنید.";
+      
+      const lowerText = text.toLowerCase();
+      if (lowerText.includes("چیلر") || lowerText.includes("chiller")) {
+        replyText = "برای پروژه‌های چیلر (اعم از مینی چیلر آپارتمانی یا چیلرهای سانتریفیوژ سنگین)، محاسبات بر اساس بار برودتی ساختمان، تعداد واحدها و شرایط اقلیمی انجام می‌شود. آیا نقشه‌های معماری یا ابعاد دقیق ساختمان را آماده دارید تا براتون محاسبه رایگان ظرفیت انجام بدم؟";
+      } else if (lowerText.includes("خراب") || lowerText.includes("سرویس") || lowerText.includes("تعمیر") || lowerText.includes("ارور")) {
+        replyText = "برای ثبت درخواست سرویسکار اضطراری در محل، لطفاً شهر و نوع دقیق دستگاه خود (مثلاً داکت اسپلیت، چیلر یا VRF) را بفرمایید تا تکنسین کشیک شعبه مربوطه را فوراً با ابزار عیب‌یابی اعزام کنیم.";
+      } else if (lowerText.includes("قیمت") || lowerText.includes("خرید") || lowerText.includes("چقدر")) {
+        replyText = "لیست قیمت کاتالوگی اکثر دستگاه‌ها در بخش 'فروشگاه آنلاین' سایت قرار دارد. برای دستگاه‌های صنعتی بزرگتر به دلیل نیاز به سفارشی‌سازی بر اساس شرایط اقلیمی، پیش‌فاکتور دقیق صادر می‌شود. مایلید شماره همراه‌تان را بگذارید تا لیست قیمت نهایی را در واتساپ/ایتا ارسال کنم؟";
+      } else if (lowerText.includes("سلام") || lowerText.includes("درود")) {
+        replyText = "درود بر شما! خوشحالم که با واحد پشتیبانی مهندسی شمرون تاسیسات ارتباط برقرار کردید. آماده پاسخگویی به هرگونه سوال فنی یا مشاوره خرید سیستم‌های سرمایشی و گرمایشی هستم.";
+      }
+
+      const techMsg: Message = {
+        id: `tech-${Date.now()}`,
+        sender: "tech",
+        text: replyText,
+        time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }),
+      };
+
+      setMessages((prev) => [...prev, techMsg]);
+      setIsTyping(false);
+      
+      if (!isOpen) {
+        setUnreadCount((c) => c + 1);
+      }
+    }, 1500);
+  };
+
+  const handleQuickQuestion = (question: string) => {
+    handleSendMessage(question);
+  };
+
+  const handleCallbackSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!callbackName || !callbackPhone) return;
+
+    setIsTyping(true);
+    setTimeout(() => {
+      setCallbackSubmitted(true);
+      setIsTyping(false);
+
+      const currentTime = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+      const confirmationMsg: Message = {
+        id: `tech-callback-${Date.now()}`,
+        sender: "tech",
+        text: `جناب ${callbackName} گرامی، درخواست تماس فوری شما با شماره ${callbackPhone} با موفقیت در سیستم نوبت‌دهی پشتیبان فنی شمرون تاسیسات ثبت شد. کارشناسان ما حداکثر ظرف مدت 15 دقیقه آینده با شما تماس خواهند گرفت.`,
+        time: currentTime,
+      };
+      setMessages((prev) => [...prev, confirmationMsg]);
+    }, 1000);
+  };
+
+  return (
+    <>
+      {/* 1. Floating Action Button (FAB) */}
+      <div className="fixed bottom-6 left-6 z-50 no-print">
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className={`relative group p-4 bg-slate-900 text-white rounded-full shadow-2xl hover:bg-slate-800 transition-all duration-300 transform hover:scale-110 flex items-center justify-center cursor-pointer border border-slate-800 ${
+            isOpen ? "rotate-90 bg-red-600 hover:bg-red-500" : ""
+          }`}
+          aria-label="پشتیبانی آنلاین"
+          id="support-chat-fab"
+        >
+          {isOpen ? (
+            <X className="w-6 h-6 text-white" />
+          ) : (
+            <>
+              <MessageCircle className="w-6 h-6 text-white" />
+              {/* Unread badge indicator */}
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center animate-bounce border-2 border-white">
+                  {unreadCount}
+                </span>
+              )}
+            </>
+          )}
+
+          {/* Tooltip on hover */}
+          {!isOpen && (
+            <span className="absolute right-14 bg-slate-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-slate-800 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-[#F4B044] animate-pulse" />
+              پشتیبانی و مشاوره آنلاین شمرون تاسیسات
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* 2. Chat Modal Interface */}
+      {isOpen && (
+        <div
+          id="support-chat-modal"
+          className="fixed bottom-24 left-6 z-50 w-[350px] sm:w-[400px] h-[520px] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right direction-rtl"
+        >
+          {/* Header */}
+          <div className="bg-[#112532] p-4 border-b border-slate-800 flex justify-between items-center text-white">
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <div className="w-10 h-10 rounded-full bg-slate-800 border-2 border-[#F4B044] flex items-center justify-center text-[#F4B044] font-bold text-sm">
+                  MK
+                </div>
+                {/* Active Green Dot */}
+                <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full border-2 border-[#112532] animate-pulse"></span>
+              </div>
+              <div>
+                <h3 className="text-xs font-black text-slate-100 flex items-center gap-1.5">
+                  مهندس مهران کریمی
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#F4B044]" />
+                </h3>
+                <p className="text-[9px] text-[#88A5B7]">پشتیبان فنی ارشد شمرون تاسیسات</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-all cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Quick Stats banner */}
+          <div className="bg-[#0e1e29] px-4 py-2 border-b border-slate-800 flex justify-between items-center text-[9px] text-[#88A5B7]">
+            <span className="flex items-center gap-1">
+              <Clock className="w-3 h-3 text-[#F4B044]" />
+              پاسخگویی آنلاین: کمتر از 2 دقیقه
+            </span>
+            <span className="flex items-center gap-1">
+              <Headphones className="w-3 h-3 text-[#F4B044]" />
+              پشتیبانی 24 ساعته
+            </span>
+          </div>
+
+          {/* Conversation Area */}
+          <div className="flex-1 overflow-y-auto p-4 bg-slate-50 dark:bg-[#112532] space-y-4">
+            {messages.map((msg) => {
+              const isUser = msg.sender === "user";
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex ${isUser ? "justify-end" : "justify-start"} items-start gap-2.5 animate-fade-in`}
+                >
+                  {!isUser && (
+                    <div className="w-7 h-7 rounded-full bg-[#112532] text-[9px] text-[#F4B044] font-bold flex items-center justify-center border border-slate-700 shrink-0">
+                      MK
+                    </div>
+                  )}
+                  <div className="max-w-[80%] flex flex-col">
+                    <div
+                      className={`px-3.5 py-2.5 rounded-2xl text-[11px] leading-relaxed shadow-sm ${
+                        isUser
+                          ? "bg-[#112532] text-white rounded-tl-none border border-[#88A5B7]/30"
+                          : "bg-white dark:bg-[#0e1e29] text-slate-900 dark:text-white border border-slate-200/50 dark:border-[#88A5B7]/20 rounded-tr-none"
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                    <span className="text-[8px] text-slate-400 dark:text-[#88A5B7] mt-1 self-end font-mono">
+                      {msg.time}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Simulated typing status */}
+            {isTyping && (
+              <div className="flex justify-start items-center gap-2.5">
+                <div className="w-7 h-7 rounded-full bg-[#112532] text-[9px] text-[#F4B044] font-bold flex items-center justify-center border border-slate-700 shrink-0">
+                  MK
+                </div>
+                <div className="bg-white dark:bg-[#0e1e29] border border-slate-200/50 dark:border-[#88A5B7]/20 rounded-2xl rounded-tr-none px-4 py-3 flex items-center gap-1 shadow-sm">
+                  <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></span>
+                  <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></span>
+                  <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></span>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Quick Questions list */}
+          <div className="px-4 py-2 bg-white dark:bg-[#0e1e29] border-t border-slate-100 dark:border-[#88A5B7]/20 flex gap-1.5 overflow-x-auto no-scrollbar scroll-smooth">
+            {!showCallbackForm && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleQuickQuestion("من به داکت اسپلیت نیاز دارم، راهنمایی می‌کنید؟")}
+                  className="bg-slate-50 dark:bg-[#112532] hover:bg-slate-100 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-xl text-[10px] font-bold border border-slate-200/50 dark:border-[#88A5B7]/20 whitespace-nowrap transition-all cursor-pointer"
+                >
+                  ⚡ مشاوره داکت اسپلیت
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickQuestion("قیمت مینی چیلر و چیلرهای جذبی حدودا چقدر است؟")}
+                  className="bg-slate-50 dark:bg-[#112532] hover:bg-slate-100 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-xl text-[10px] font-bold border border-slate-200/50 dark:border-[#88A5B7]/20 whitespace-nowrap transition-all cursor-pointer"
+                >
+                  ⚡ استعلام قیمت چیلر
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickQuestion("درخواست تکنسین برای رفع خرابی چیلر دارم.")}
+                  className="bg-slate-50 dark:bg-[#112532] hover:bg-slate-100 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-xl text-[10px] font-bold border border-slate-200/50 dark:border-[#88A5B7]/20 whitespace-nowrap transition-all cursor-pointer"
+                >
+                  ⚡ اعزام تعمیرکار فوری
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Technician Phone Call Back Request Form */}
+          <div className="px-4 border-t border-slate-100 dark:border-[#88A5B7]/20 bg-slate-50/50 dark:bg-[#112532]/50 py-2.5">
+            {!showCallbackForm ? (
+              <button
+                type="button"
+                onClick={() => setShowCallbackForm(true)}
+                className="w-full py-2 bg-[#E0680E]/10 hover:bg-[#E0680E]/20 text-[#E0680E] border border-[#E0680E]/30 rounded-xl text-[10px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                📞 درخواست تماس تلفنی فوری کارشناس فنی
+              </button>
+            ) : (
+              <div className="bg-white dark:bg-[#0e1e29] p-3 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/30 shadow-sm space-y-2.5 animate-fade-in">
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-black text-slate-900 dark:text-white">درخواست تماس فوری تکنسین</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowCallbackForm(false)}
+                    className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {!callbackSubmitted ? (
+                  <form onSubmit={handleCallbackSubmit} className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="relative">
+                        <User className="absolute right-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="text"
+                          required
+                          value={callbackName}
+                          onChange={(e) => setCallbackName(e.target.value)}
+                          placeholder="نام شما"
+                          className="w-full pr-8 pl-2 py-1.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-lg text-[10px] focus:outline-none focus:border-[#E0680E] font-medium text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div className="relative">
+                        <Phone className="absolute right-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="tel"
+                          required
+                          value={callbackPhone}
+                          onChange={(e) => setCallbackPhone(e.target.value)}
+                          placeholder="شماره تماس"
+                          className="w-full pr-8 pl-2 py-1.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-lg text-[10px] focus:outline-none focus:border-[#E0680E] font-mono font-medium text-slate-900 dark:text-white"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-1.5 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-lg text-[10px] font-bold transition-all cursor-pointer"
+                    >
+                      تایید و ثبت شماره تماس
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 p-2 rounded-lg border border-emerald-100 dark:border-emerald-900/30 text-[10px] font-bold">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>شماره شما ثبت شد. تا دقایقی دیگر تماس می‌گیریم.</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* User Input controls */}
+          <div className="p-3 bg-white dark:bg-[#0e1e29] border-t border-slate-100 dark:border-[#88A5B7]/20 flex items-center gap-2">
+            <input
+              type="text"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleSendMessage(inputText);
+                }
+              }}
+              placeholder="پیام خود را بنویسید..."
+              className="flex-1 px-3 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl text-xs focus:outline-none focus:border-[#E0680E] text-slate-900 dark:text-white"
+            />
+            <button
+              type="button"
+              onClick={() => handleSendMessage(inputText)}
+              className="p-2 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl transition-all cursor-pointer flex items-center justify-center shrink-0"
+              aria-label="ارسال پیام"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </div>
+
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Shemron Tasisat - HVAC & Plumbing",
+  "description": "Professional HVAC, cooling, heating, and plumbing equipment and services by Shemron Tasisat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

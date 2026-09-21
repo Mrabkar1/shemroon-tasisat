@@ -1,0 +1,312 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Vazirmatn", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Palette from Image */
+  --color-warm-gold: #F4B044;
+  --color-burnt-orange: #E0680E;
+  --color-light-slate: #88A5B7;
+  --color-dark-blue: #112532;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(17, 37, 50, 0.05);
+}
+::-webkit-scrollbar-thumb {
+  background: #88A5B7;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #E0680E;
+}
+
+body {
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-sans);
+  background-color: #faf9f6;
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+/* Subtle warm ambient lighting glow for cozy residential atmosphere */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 10%;
+  width: 650px;
+  height: 650px;
+  background: radial-gradient(circle, rgba(224, 104, 14, 0.05) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  bottom: 0;
+  left: 5%;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(244, 176, 68, 0.06) 0%, transparent 75%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Custom styling for sleek animations and premium visuals */
+@keyframes pulse-slow {
+  0%, 100% { transform: scale(1); opacity: 0.1; }
+  50% { transform: scale(1.05); opacity: 0.2; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scale-up {
+  from { opacity: 0; transform: scale(0.98) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.bg-pulse-radial {
+  animation: pulse-slow 8s infinite ease-in-out;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-up {
+  animation: scale-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Sleek frosted glassmorphism */
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(136, 165, 183, 0.25);
+}
+
+/* ==========================================================================
+   Dark Mode Override Styles (Dark Blue Canvas #112532)
+   ========================================================================== */
+
+.dark body {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+.dark .glass-card {
+  background: rgba(17, 37, 50, 0.85);
+  border: 1px solid rgba(136, 165, 183, 0.18);
+}
+
+/* Base colors overrides for white cards and list item borders */
+.dark .bg-white {
+  background-color: #0e1e29;
+  border-color: rgba(136, 165, 183, 0.2);
+  color: #f1f5f9;
+}
+
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-200\/50 {
+  border-color: rgba(136, 165, 183, 0.2);
+}
+
+.dark .border-slate-50 {
+  border-color: #112532;
+}
+
+/* Text adaptation */
+.dark .text-slate-900 {
+  color: #ffffff;
+}
+
+.dark .text-slate-800 {
+  color: #f1f5f9;
+}
+
+.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+.dark .text-slate-600 {
+  color: #88A5B7;
+}
+
+.dark .text-slate-500 {
+  color: #88A5B7;
+}
+
+/* Layout gray backgrounds */
+.dark .bg-slate-50 {
+  background-color: #183142;
+}
+
+.dark .bg-slate-100 {
+  background-color: #183142;
+}
+
+/* Form Fields & Controls */
+.dark input, 
+.dark select, 
+.dark textarea {
+  background-color: #183142 !important;
+  color: #f8fafc !important;
+  border-color: rgba(136, 165, 183, 0.3) !important;
+}
+
+.dark input::placeholder, 
+.dark textarea::placeholder {
+  color: #88A5B7 !important;
+}
+
+/* Hovers */
+.dark .hover\:bg-slate-100:hover {
+  background-color: #183142;
+}
+
+.dark .hover\:bg-slate-50:hover {
+  background-color: #112532;
+}
+
+.dark .hover\:bg-slate-200:hover {
+  background-color: #234358;
+}
+
+/* Modal Backdrops */
+.dark .bg-slate-950\/70 {
+  background-color: rgba(17, 37, 50, 0.88);
+}
+
+/* Store Filter & Categories Chips */
+.dark .bg-slate-50.text-slate-600 {
+  background-color: #183142;
+  color: #cbd5e1;
+}
+
+.dark .bg-slate-50.text-slate-600:hover {
+  background-color: #234358;
+  color: #ffffff;
+}
+
+/* Badges & special cards */
+.dark .bg-blue-50 {
+  background-color: rgba(224, 104, 14, 0.15);
+  color: #F4B044;
+}
+
+.dark .bg-cyan-50 {
+  background-color: rgba(244, 176, 68, 0.15);
+  color: #F4B044;
+}
+
+.dark .bg-amber-50 {
+  background-color: rgba(244, 176, 68, 0.2);
+  color: #F4B044;
+}
+
+.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.dark .bg-indigo-50 {
+  background-color: rgba(136, 165, 183, 0.2);
+  color: #e2e8f0;
+}
+
+.dark .bg-blue-500\/5 {
+  background-color: rgba(224, 104, 14, 0.1);
+}
+
+.dark .bg-cyan-500\/5 {
+  background-color: rgba(244, 176, 68, 0.1);
+}
+
+.dark .bg-amber-500\/5 {
+  background-color: rgba(244, 176, 68, 0.1);
+}
+
+/* Detail modals info blocks */
+.dark .border-dashed {
+  border-color: rgba(136, 165, 183, 0.3) !important;
+}
+
+.dark .bg-white\/90 {
+  background-color: rgba(24, 49, 66, 0.9);
+}
+
+.dark .shadow-sm {
+  shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* ==========================================================================
+   Print Optimization & Media Queries
+   ========================================================================== */
+@media print {
+  header, 
+  footer, 
+  nav, 
+  button, 
+  input, 
+  select, 
+  textarea, 
+  .no-print, 
+  [role="button"] {
+    display: none !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #112532 !important;
+    font-size: 11pt !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    direction: rtl !important;
+    text-align: right !important;
+  }
+
+  .print-container {
+    display: block !important;
+    background-color: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 20px !important;
+    width: 100% !important;
+  }
+
+  .page-break-avoid {
+    page-break-inside: avoid !important;
+  }
+}
+
+
+

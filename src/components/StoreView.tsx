@@ -1,0 +1,381 @@
+import React, { useState } from "react";
+import { Search, Filter, ShoppingBag, Eye, CheckCircle, HelpCircle, X, Shield, RefreshCw, ThumbsUp } from "lucide-react";
+import { HVAC_PRODUCTS } from "../data";
+import { Product } from "../types";
+
+interface StoreViewProps {
+  addToCart: (product: Product) => void;
+  setCurrentTab: (tab: string) => void;
+}
+
+export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [showNotification, setShowNotification] = useState(false);
+  const [notifiedProductName, setNotifiedProductName] = useState("");
+
+  // Categories list
+  const categories = [
+    { id: "all", label: "همه تجهیزات" },
+    { id: "zent", label: "دستگاه‌های زنت (آرون تهویه)" },
+    { id: "cooling", label: "سرمایش و چیلر" },
+    { id: "heating", label: "گرمایش و پکیج" },
+    { id: "ventilation", label: "تهویه و فن‌کویل" },
+    { id: "automation", label: "ترموستات و هوشمندسازی" },
+    { id: "water", label: "تصفیه آب و پمپ" }
+  ];
+
+  // Filter products based on search and category selection
+  const filteredProducts = HVAC_PRODUCTS.filter((product) => {
+    const matchesSearch =
+      product.persianName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.description.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  const handleAddToCart = (product: Product) => {
+    addToCart(product);
+    setNotifiedProductName(product.persianName);
+    setShowNotification(true);
+    setTimeout(() => {
+      setShowNotification(false);
+    }, 3500);
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 animate-fade-in">
+      
+      {/* Toast notification */}
+      {showNotification && (
+        <div className="fixed bottom-6 left-6 z-50 bg-[#112532] border border-[#F4B044]/30 text-white rounded-2xl shadow-xl p-4 flex items-center space-x-reverse space-x-3 animate-slide-up max-w-sm">
+          <div className="w-8 h-8 rounded-full bg-[#F4B044]/15 text-[#F4B044] flex items-center justify-center shrink-0">
+            <CheckCircle className="w-5 h-5" />
+          </div>
+          <div className="text-right">
+            <span className="text-xs text-[#F4B044] block font-semibold">تجهیز با موفقیت اضافه شد</span>
+            <span className="text-[11px] text-[#88A5B7] block leading-tight">{notifiedProductName} به پیش‌فاکتور افزوده شد.</span>
+          </div>
+          <button
+            onClick={() => setCurrentTab("cart")}
+            className="text-[11px] text-[#F4B044] hover:text-[#E0680E] font-bold shrink-0 pr-2 border-r border-[#88A5B7]/20"
+          >
+            مشاهده پیش‌فاکتور
+          </button>
+        </div>
+      )}
+
+      {/* Title Header */}
+      <div className="text-right space-y-2">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">فروشگاه تجهیزات سرمایشی، گرمایشی و تصفیه آب خانگی</h1>
+        <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
+          تامین مستقیم انواع مینی‌چیلر، پکیج چگالشی، ترموستات هوشمند و پمپ‌های بی‌صدا با گارانتی معتبر شمرون تاسیسات.
+        </p>
+      </div>
+
+      {/* Advanced Filter and Search Bar */}
+      <div className="bg-white dark:bg-[#0e1e29] p-5 rounded-2xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        
+        {/* Search Input (7 columns) */}
+        <div className="lg:col-span-6 relative">
+          <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#88A5B7] w-5 h-5" />
+          <input
+            type="text"
+            placeholder="جستجو در بین چیلرها، سیستم‌های VRF، فن‌کویل‌ها و دیگ‌های موتورخانه..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-4 pr-11 py-3 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs sm:text-sm font-medium focus:outline-none transition-colors text-right text-slate-900 dark:text-white"
+          />
+        </div>
+
+        {/* Category Chips (6 columns) */}
+        <div className="lg:col-span-6 flex flex-wrap gap-2 justify-start sm:justify-end">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                selectedCategory === cat.id
+                  ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/20"
+                  : "bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] hover:bg-slate-100 dark:hover:bg-[#183142] border border-slate-200/50 dark:border-[#88A5B7]/20"
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+      </div>
+
+      {/* Products Grid */}
+      {filteredProducts.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-100 py-16 text-center space-y-4 shadow-sm">
+          <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto" />
+          <p className="text-sm font-semibold text-slate-600">کالایی منطبق با جستجوی شما پیدا نشد.</p>
+          <button
+            onClick={() => { setSearchQuery(""); setSelectedCategory("all"); }}
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-all"
+          >
+            مشاهده همه محصولات
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {filteredProducts.map((product) => (
+            <div
+              key={product.id}
+              className="bg-white rounded-2xl border border-slate-100 hover:border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+            >
+              
+              {/* Image & Badges area */}
+              <div className="relative bg-slate-50 dark:bg-[#112532] h-52 flex items-center justify-center p-6 border-b border-slate-100 dark:border-[#88A5B7]/20">
+                {/* Brand Logo & Rating badges */}
+                <span className="absolute top-4 right-4 bg-white/90 dark:bg-[#183142]/90 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[10px] font-extrabold text-[#E0680E] shadow-sm border border-slate-200/50 dark:border-[#88A5B7]/20">
+                  {product.brand}
+                </span>
+
+                <span className="absolute bottom-4 right-4 bg-[#112532]/90 backdrop-blur-sm px-2 py-1 rounded-lg text-[10px] font-bold text-[#F4B044] font-mono border border-[#88A5B7]/20">
+                  {product.capacity}
+                </span>
+
+                {/* Product Photo or Dynamic SVG representation */}
+                {product.image && (product.image.startsWith("/") || product.image.startsWith("data:") || product.image.includes("assets") || product.image.includes(".jpg") || product.image.includes(".png")) ? (
+                  <div className="w-full h-full flex items-center justify-center overflow-hidden rounded-xl bg-white/50 dark:bg-[#0c1820]">
+                    <img
+                      src={product.image}
+                      alt={product.persianName}
+                      className="max-h-44 max-w-full object-contain p-2 hover:scale-105 transition-transform duration-300 rounded-lg"
+                      loading="lazy"
+                    />
+                  </div>
+                ) : (
+                  <>
+                    {product.image === "chiller" && (
+                      <div className="w-32 h-32 text-[#E0680E] opacity-80 flex flex-col items-center justify-center border-2 border-dashed border-[#E0680E]/30 rounded-xl bg-[#E0680E]/10">
+                        <span className="text-[10px] font-mono text-[#E0680E] font-bold block bg-[#E0680E]/20 px-2 py-0.5 rounded mb-2">WATER CHILLER</span>
+                        <RefreshCw className="w-10 h-10 animate-spin-slow text-[#E0680E]" />
+                      </div>
+                    )}
+                    {product.image === "mini-chiller" && (
+                      <div className="w-28 h-28 text-[#F4B044] opacity-80 flex flex-col items-center justify-center border-2 border-dashed border-[#F4B044]/30 rounded-xl bg-[#F4B044]/10">
+                        <span className="text-[10px] font-mono text-[#F4B044] font-bold block bg-[#F4B044]/20 px-2 py-0.5 rounded mb-2">MINI CHILLER</span>
+                        <RefreshCw className="w-8 h-8 animate-pulse text-[#F4B044]" />
+                      </div>
+                    )}
+                    {product.image === "vrf" && (
+                      <div className="w-28 h-28 text-[#88A5B7] opacity-80 flex flex-col items-center justify-center border-2 border-dashed border-[#88A5B7]/30 rounded-xl bg-[#88A5B7]/10">
+                        <span className="text-[10px] font-mono text-[#88A5B7] font-bold block bg-[#88A5B7]/20 px-2 py-0.5 rounded mb-2">VRF SYSTEM</span>
+                        <RefreshCw className="w-8 h-8 text-[#88A5B7]" />
+                      </div>
+                    )}
+                    {product.image === "fancoil" && (
+                      <div className="w-28 h-28 text-[#F4B044] opacity-80 flex flex-col items-center justify-center border-2 border-dashed border-[#F4B044]/30 rounded-xl bg-[#F4B044]/10">
+                        <span className="text-[10px] font-mono text-[#F4B044] font-bold block bg-[#F4B044]/20 px-2 py-0.5 rounded mb-2">FAN COIL</span>
+                        <RefreshCw className="w-7 h-7 animate-spin-slow text-[#F4B044]" />
+                      </div>
+                    )}
+                    {product.image === "boiler" && (
+                      <div className="w-28 h-28 text-[#E0680E] opacity-80 flex flex-col items-center justify-center border-2 border-dashed border-[#E0680E]/30 rounded-xl bg-[#E0680E]/10">
+                        <span className="text-[10px] font-mono text-[#E0680E] font-bold block bg-[#E0680E]/20 px-2 py-0.5 rounded mb-2">CAST IRON BOILER</span>
+                        <RefreshCw className="w-8 h-8 text-[#E0680E]" />
+                      </div>
+                    )}
+                    {product.image === "package" && (
+                      <div className="w-28 h-28 text-[#88A5B7] opacity-80 flex flex-col items-center justify-center border-2 border-dashed border-[#88A5B7]/30 rounded-xl bg-[#88A5B7]/10">
+                        <span className="text-[10px] font-mono text-[#88A5B7] font-bold block bg-[#88A5B7]/20 px-2 py-0.5 rounded mb-2">CONDENSING PKG</span>
+                        <RefreshCw className="w-7 h-7 text-[#88A5B7]" />
+                      </div>
+                    )}
+                    {product.image === "ahu" && (
+                      <div className="w-32 h-32 text-[#E0680E] opacity-80 flex flex-col items-center justify-center border-2 border-dashed border-[#E0680E]/30 rounded-xl bg-[#E0680E]/10">
+                        <span className="text-[10px] font-mono text-[#E0680E] font-bold block bg-[#E0680E]/20 px-2 py-0.5 rounded mb-2">HYGIENIC AHU</span>
+                        <RefreshCw className="w-9 h-9 text-[#E0680E]" />
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Product Info */}
+              <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-semibold text-slate-400 dark:text-[#88A5B7] block">{product.categoryLabel}</span>
+                  <h3 className="font-bold text-slate-900 dark:text-white text-sm leading-snug hover:text-[#E0680E] transition-colors cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                    {product.persianName}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light line-clamp-2">
+                    {product.description}
+                  </p>
+                </div>
+
+                {/* Specs overview (first 2) */}
+                <div className="grid grid-cols-2 gap-2 py-3 border-y border-slate-50 dark:border-[#88A5B7]/15 text-[10px] text-slate-500 dark:text-[#88A5B7]">
+                  {product.specs.slice(0, 2).map((s, i) => (
+                    <div key={i} className="text-right">
+                      <span className="text-slate-400 dark:text-[#88A5B7]/70 block">{s.label}:</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{s.value}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Price and CTA */}
+                <div className="pt-3 flex items-center justify-between">
+                  <div className="text-right">
+                    <span className="text-[9px] text-slate-400 dark:text-[#88A5B7]/70 block">بهای محصول با گارانتی:</span>
+                    {product.price > 100000000 ? (
+                      <span className="text-xs font-bold text-[#E0680E]">نیازمند استعلام پروژه</span>
+                    ) : (
+                      <span className="text-xs font-bold text-slate-900 dark:text-white font-mono block">{product.priceFormatted}</span>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setSelectedProduct(product)}
+                      className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-600 dark:text-[#88A5B7] transition-all cursor-pointer"
+                      title="مشخصات فنی دستگاه"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleAddToCart(product)}
+                      className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs transition-all shadow-sm cursor-pointer"
+                    >
+                      {product.price > 100000000 ? "استعلام قیمت" : "افزودن به پیش‌فاکتور"}
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 6. Technical Details Modal */}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-100 overflow-hidden shadow-2xl animate-scale-up text-slate-900 flex flex-col">
+            
+            {/* Modal Header */}
+            <div className="bg-slate-900 text-white p-6 flex justify-between items-center border-b border-slate-800">
+              <div className="text-right space-y-1">
+                <span className="text-[10px] text-cyan-400 font-bold tracking-wider uppercase font-mono">{selectedProduct.brand}</span>
+                <h3 className="text-base font-bold">{selectedProduct.persianName}</h3>
+              </div>
+              <button
+                onClick={() => setSelectedProduct(null)}
+                className="p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 overflow-y-auto max-h-[460px] space-y-6">
+              
+              {/* Image banner if available */}
+              {selectedProduct.image && (selectedProduct.image.startsWith("/") || selectedProduct.image.startsWith("data:") || selectedProduct.image.includes("assets") || selectedProduct.image.includes(".jpg")) && (
+                <div className="w-full bg-slate-50 dark:bg-[#112532] rounded-2xl p-4 flex items-center justify-center border border-slate-100 max-h-56 overflow-hidden">
+                  <img
+                    src={selectedProduct.image}
+                    alt={selectedProduct.persianName}
+                    className="max-h-48 object-contain rounded-xl shadow-sm"
+                  />
+                </div>
+              )}
+
+              {/* Product Bio block */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-slate-800">تشریح فنی دستگاه:</h4>
+                <p className="text-xs text-slate-600 leading-relaxed font-normal text-right">
+                  {selectedProduct.detailedDescription}
+                </p>
+              </div>
+
+              {/* Technical Specifications Grid */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-slate-800 border-r-2 border-blue-600 pr-2">جدول مشخصات مهندسی:</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-4 rounded-xl border border-slate-200/50">
+                  {selectedProduct.specs.map((spec, index) => (
+                    <div key={index} className="flex justify-between items-center text-xs py-1.5 border-b border-slate-100 last:border-0">
+                      <span className="text-slate-400">{spec.label}</span>
+                      <span className="font-semibold text-slate-800 font-sans text-left">{spec.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Features bullets */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-slate-800 border-r-2 border-cyan-500 pr-2">ویژگی‌ها و تجهیزات جانبی:</h4>
+                <ul className="space-y-2 text-xs text-slate-500 font-light">
+                  {selectedProduct.features.map((feature, idx) => (
+                    <li key={idx} className="flex items-start space-x-reverse space-x-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0 mt-2"></span>
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Service & Guarantee callouts */}
+              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-100 text-[10px] text-slate-500">
+                <div className="flex items-center space-x-reverse space-x-2 bg-blue-50/50 p-3 rounded-xl border border-blue-100/30">
+                  <Shield className="w-6 h-6 text-blue-600" />
+                  <div>
+                    <span className="font-bold text-slate-800 block">ضمانت اصالت</span>
+                    <span>100٪ ساخت ارجینال با فاکتور معتبر</span>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-reverse space-x-2 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100/30">
+                  <ThumbsUp className="w-6 h-6 text-emerald-600" />
+                  <div>
+                    <span className="font-bold text-slate-800 block">خدمات و گارانتی کتبی</span>
+                    <span>24 ماه گارانتی شمرون تاسیسات</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Modal Footer CTA */}
+            <div className="bg-slate-50 p-6 flex justify-between items-center border-t border-slate-100">
+              <div className="text-right">
+                <span className="text-[10px] text-slate-400 block">قیمت نهایی کالا:</span>
+                <span className="text-sm font-bold text-slate-900 block font-mono">
+                  {selectedProduct.price > 100000000 ? "نیازمند استعلام مهندسی" : selectedProduct.priceFormatted}
+                </span>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setSelectedProduct(null)}
+                  className="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition-colors"
+                >
+                  بازگشت
+                </button>
+                <button
+                  onClick={() => {
+                    handleAddToCart(selectedProduct);
+                    setSelectedProduct(null);
+                  }}
+                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-colors"
+                >
+                  {selectedProduct.price > 100000000 ? "درخواست پیش‌فاکتور" : "افزودن به پیش‌فاکتور"}
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

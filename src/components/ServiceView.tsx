@@ -1,0 +1,877 @@
+import React, { useState, useEffect } from "react";
+import { Wrench, ShieldCheck, Settings, Activity, FileText, CheckCircle, Clock, Calendar, Search, MapPin, User, Phone, ArrowLeft, ArrowRight, BookOpen, Trash2, Users, Compass, Globe } from "lucide-react";
+import { SERVICE_TYPES, IRANIAN_CITIES } from "../data";
+import { ServiceRequest } from "../types";
+
+const SERVICE_IMAGE_PATH = "/src/assets/images/hvac_service_1782567497269.jpg";
+
+const REGIONS_DATA = [
+  {
+    id: "capital",
+    title: "شعبه پایتخت و البرز",
+    color: "from-blue-500 to-indigo-600",
+    badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    glowColor: "bg-blue-500",
+    cities: ["تهران", "کرج", "قم"],
+    techs: 42,
+    responseTime: "کمتر از  ساعت",
+    focus: "چیلرهای سنگین صنعتی، VRF هوشمند، داکت اسپلیت و تعمیرات فوری",
+    mapPos: { top: "25%", right: "52%" }
+  },
+  {
+    id: "north",
+    title: "شعبه شمال و خزر",
+    color: "from-emerald-500 to-teal-600",
+    badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+    glowColor: "bg-emerald-500",
+    cities: ["رشت", "ساری"],
+    techs: 14,
+    responseTime: "کمتر از 2 ساعت",
+    focus: "سیستم‌های مقاوم در برابر رطوبت شدید، داکت اسپلیت‌های گلدفین، برج خنک‌کننده",
+    mapPos: { top: "14%", right: "48%" }
+  },
+  {
+    id: "center",
+    title: "شعبه مرکزی و یزد",
+    color: "from-amber-500 to-orange-600",
+    badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+    glowColor: "bg-amber-500",
+    cities: ["اصفهان", "یزد", "کرمان"],
+    techs: 18,
+    responseTime: "کمتر از 1.5 ساعت",
+    focus: "بهینه‌سازی مصرف آب چیلرها، هواسازهای هایژنیک، دیگ‌های آبگرم چدنی",
+    mapPos: { top: "48%", right: "44%" }
+  },
+  {
+    id: "south",
+    title: "شعبه جنوب و جزایر خلیج فارس",
+    color: "from-rose-500 to-red-600",
+    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+    glowColor: "bg-rose-500",
+    cities: ["شیراز", "اهواز", "بندرعباس", "کیش"],
+    techs: 25,
+    responseTime: "کمتر از 2 ساعت",
+    focus: "کمپرسورهای حاره‌ای (Tropical)، چیلرهای گلدفین مقاوم در برابر خوردگی و گاز R134a",
+    mapPos: { top: "78%", right: "50%" }
+  },
+  {
+    id: "west",
+    title: "شعبه غرب و آذربایجان",
+    color: "from-cyan-500 to-blue-600",
+    badgeColor: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
+    glowColor: "bg-cyan-500",
+    cities: ["تبریز", "ارومیه", "کرمانشاه", "همدان"],
+    techs: 16,
+    responseTime: "کمتر از 2 ساعت",
+    focus: "سیستم‌های گرمایشی پرقدرت، موتورخانه‌های چگالشی، پکیج‌های چگالشی هوشمند",
+    mapPos: { top: "20%", right: "78%" }
+  },
+  {
+    id: "east",
+    title: "شعبه شرق و خراسان",
+    color: "from-purple-500 to-violet-600",
+    badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+    glowColor: "bg-purple-500",
+    cities: ["مشهد"],
+    techs: 15,
+    responseTime: "کمتر از 1.5 ساعت",
+    focus: "سرویس هواسازها و فن‌کویل‌های بیمارستانی، دیگ‌های مرکزی و موتورخانه",
+    mapPos: { top: "22%", right: "14%" }
+  }
+];
+
+export default function ServiceView() {
+  const [step, setStep] = useState(1);
+  const [selectedService, setSelectedService] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [selectedCity, setSelectedCity] = useState("تهران");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [preferredTime, setPreferredTime] = useState("morning");
+  const [address, setAddress] = useState("");
+  const [description, setDescription] = useState("");
+  
+  // Tracking lists
+  const [trackingCodeSearch, setTrackingCodeSearch] = useState("");
+  const [searchedRequest, setSearchedRequest] = useState<ServiceRequest | null>(null);
+  const [searchAttempted, setSearchAttempted] = useState(false);
+  const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
+  const [justSubmittedRequest, setJustSubmittedRequest] = useState<ServiceRequest | null>(null);
+  const [activeRegion, setActiveRegion] = useState<string>("capital");
+
+  // Load bookings on mount
+  useEffect(() => {
+    const saved = localStorage.getItem("behafarin_service_requests");
+    if (saved) {
+      try {
+        setMyRequests(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
+
+  const handleCreateRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedService || !fullName || !phoneNumber || !preferredDate || !address) {
+      alert("لطفاً تمامی فیلدهای ستاره‌دار را تکمیل کنید.");
+      return;
+    }
+
+    const matchedService = SERVICE_TYPES.find(s => s.id === selectedService);
+    const serviceTypeLabel = matchedService ? matchedService.title : "خدمات عمومی";
+    const preferredTimeLabel = preferredTime === "morning" ? "صبح (8 الی 12)" : preferredTime === "afternoon" ? "ظهر (12 الی 16)" : "عصر (16 الی 20)";
+
+    try {
+      const response = await fetch("/api/service-booking", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName,
+          phoneNumber,
+          city: selectedCity,
+          serviceType: selectedService,
+          serviceTypeLabel,
+          preferredDate,
+          preferredTime: preferredTimeLabel,
+          address,
+          description,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.success && data.booking) {
+        const newRequest = data.booking;
+        const updated = [newRequest, ...myRequests];
+        setMyRequests(updated);
+        localStorage.setItem("behafarin_service_requests", JSON.stringify(updated));
+        setJustSubmittedRequest(newRequest);
+        setStep(4);
+      } else {
+        alert(data.error || "خطایی در ثبت درخواست رخ داد.");
+      }
+    } catch (err) {
+      console.error("Failed to post booking:", err);
+      // Local fallback in case network fails
+      const trackingCode = `BF-${Math.floor(100000 + Math.random() * 900000)}`;
+      const newRequest: ServiceRequest = {
+        id: Math.random().toString(),
+        fullName,
+        phoneNumber,
+        city: selectedCity,
+        serviceType: selectedService as any,
+        serviceTypeLabel,
+        preferredDate,
+        preferredTime: preferredTimeLabel,
+        address,
+        description,
+        trackingCode,
+        status: "pending",
+        createdAt: new Date().toLocaleDateString("fa-IR-u-nu-latn")
+      };
+      const updated = [newRequest, ...myRequests];
+      setMyRequests(updated);
+      localStorage.setItem("behafarin_service_requests", JSON.stringify(updated));
+      setJustSubmittedRequest(newRequest);
+      setStep(4);
+    }
+  };
+
+  const handleSearchTracking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearchAttempted(true);
+    const code = trackingCodeSearch.trim();
+    if (!code) return;
+
+    try {
+      const response = await fetch(`/api/service-booking/${code}`);
+      const data = await response.json();
+      if (data.success && data.booking) {
+        setSearchedRequest(data.booking);
+      } else {
+        // Fallback to local
+        const found = myRequests.find(r => r.trackingCode.toLowerCase() === code.toLowerCase());
+        setSearchedRequest(found || null);
+      }
+    } catch (err) {
+      console.error("Failed to fetch booking from server:", err);
+      // Fallback to local
+      const found = myRequests.find(r => r.trackingCode.toLowerCase() === code.toLowerCase());
+      setSearchedRequest(found || null);
+    }
+  };
+
+  const handleDeleteRequest = (id: string) => {
+    const filtered = myRequests.filter(r => r.id !== id);
+    setMyRequests(filtered);
+    localStorage.setItem("behafarin_service_requests", JSON.stringify(filtered));
+    if (searchedRequest && searchedRequest.id === id) {
+      setSearchedRequest(null);
+    }
+  };
+
+  const resetForm = () => {
+    setStep(1);
+    setSelectedService("");
+    setFullName("");
+    setPhoneNumber("");
+    setSelectedCity("تهران");
+    setPreferredDate("");
+    setPreferredTime("morning");
+    setAddress("");
+    setDescription("");
+    setJustSubmittedRequest(null);
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 animate-fade-in text-slate-900">
+      
+      {/* Title Header */}
+      <div className="text-right space-y-2">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">خدمات مهندسی و تعمیرات تخصصی</h1>
+        <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
+          سامانه آنلاین اعزام تکنسین، عیب‌یابی و سرویس دوره‌ای با قابلیت رهگیری زنده وضعیت پروژه.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        
+        {/* Left Column: Booking Form (8 cols) */}
+        <div className="lg:col-span-8 space-y-8">
+          
+          <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-6 sm:p-8 shadow-sm space-y-6">
+            
+            {/* Form step Indicator */}
+            {step < 4 && (
+              <div className="flex justify-between items-center pb-6 border-b border-slate-100 dark:border-[#88A5B7]/20">
+                <div className="flex items-center space-x-reverse space-x-2">
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${step === 1 ? "bg-[#E0680E] text-white" : "bg-slate-100 dark:bg-[#112532] text-slate-500 dark:text-[#88A5B7]"}`}>1</span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 hidden sm:inline">انتخاب نوع خدمات</span>
+                </div>
+                <div className="w-8 sm:w-16 h-0.5 bg-slate-100 dark:bg-[#88A5B7]/20"></div>
+                <div className="flex items-center space-x-reverse space-x-2">
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${step === 2 ? "bg-[#E0680E] text-white" : "bg-slate-100 dark:bg-[#112532] text-slate-500 dark:text-[#88A5B7]"}`}>2</span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 hidden sm:inline">اطلاعات کارفرما</span>
+                </div>
+                <div className="w-8 sm:w-16 h-0.5 bg-slate-100 dark:bg-[#88A5B7]/20"></div>
+                <div className="flex items-center space-x-reverse space-x-2">
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${step === 3 ? "bg-[#E0680E] text-white" : "bg-slate-100 dark:bg-[#112532] text-slate-500 dark:text-[#88A5B7]"}`}>3</span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 hidden sm:inline">زمان و آدرس پروژه</span>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 1: Select Service */}
+            {step === 1 && (
+              <div className="space-y-6">
+                <div className="text-right">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">مرحله اول: نوع خدمات درخواستی را مشخص کنید *</h3>
+                  <p className="text-[11px] text-slate-400 dark:text-[#88A5B7]">یکی از لاین‌های تخصصی تاسیسات مکانیکی را متناسب با نیاز خود برگزینید.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {SERVICE_TYPES.map((svc) => (
+                    <div
+                      key={svc.id}
+                      onClick={() => setSelectedService(svc.id)}
+                      className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start space-x-reverse space-x-3.5 ${
+                        selectedService === svc.id
+                          ? "bg-[#E0680E]/10 border-[#E0680E] shadow-sm"
+                          : "bg-white dark:bg-[#112532] border-slate-200/60 dark:border-[#88A5B7]/20 hover:border-slate-300"
+                      }`}
+                    >
+                      <div className={`p-2 rounded-xl shrink-0 ${selectedService === svc.id ? "bg-[#E0680E] text-white" : "bg-slate-100 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7]"}`}>
+                        {svc.icon === "Wrench" && <Wrench className="w-5 h-5" />}
+                        {svc.icon === "ShieldCheck" && <ShieldCheck className="w-5 h-5" />}
+                        {svc.icon === "Settings" && <Settings className="w-5 h-5" />}
+                        {svc.icon === "Activity" && <Activity className="w-5 h-5" />}
+                        {svc.icon === "FileText" && <FileText className="w-5 h-5" />}
+                      </div>
+                      <div className="text-right">
+                        <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{svc.title}</h4>
+                        <p className="text-[10px] text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light mt-1">{svc.description}</p>
+                        <span className="text-[9px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-full inline-block mt-2 font-medium">{svc.estimatedCost}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-end pt-4 border-t border-slate-50">
+                  <button
+                    disabled={!selectedService}
+                    onClick={() => setStep(2)}
+                    className="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-500 disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5"
+                  >
+                    مرحله بعد (اطلاعات تماس)
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 2: Client Info */}
+            {step === 2 && (
+              <div className="space-y-6">
+                <div className="text-right">
+                  <h3 className="text-sm font-bold text-slate-900">مرحله دوم: مشخصات تماس کارفرما *</h3>
+                  <p className="text-[11px] text-slate-400">اطلاعات هویتی و شماره تماس جهت هماهنگی کارشناس اعزامی را وارد فرمایید.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1 text-right">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                      نام و نام‌خانوادگی کارفرما / نماینده پروژه *
+                      <User className="w-3.5 h-3.5 text-slate-400" />
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="مثال: مهندس رامین ابکار"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                    />
+                  </div>
+
+                  <div className="space-y-1 text-right">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                      شماره تلفن همراه (جهت پیامک رهگیری) *
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="مثال: 09123456789"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-left font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1 text-right">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                      موقعیت پروژه (انتخاب شهر) *
+                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    </label>
+                    <select
+                      value={selectedCity}
+                      onChange={(e) => setSelectedCity(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                    >
+                      {IRANIAN_CITIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex justify-between pt-6 border-t border-slate-50">
+                  <button
+                    onClick={() => setStep(1)}
+                    className="px-5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold text-xs transition-colors flex items-center gap-1.5"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                    بازگشت به مرحله قبل
+                  </button>
+                  <button
+                    disabled={!fullName || !phoneNumber}
+                    onClick={() => setStep(3)}
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-500 disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5"
+                  >
+                    مرحله بعد (زمان و آدرس)
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 3: Time, Address, Details */}
+            {step === 3 && (
+              <form onSubmit={handleCreateRequest} className="space-y-6">
+                <div className="text-right">
+                  <h3 className="text-sm font-bold text-slate-900">مرحله سوم: زمان پیشنهادی و نشانی دقیق پروژه *</h3>
+                  <p className="text-[11px] text-slate-400">تاریخ حضور متخصص و نشانی محل کارفرمایی را معین سازید.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1 text-right">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                      تاریخ مطلوب حضور تکنسین *
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    </label>
+                    <input
+                      type="date"
+                      value={preferredDate}
+                      onChange={(e) => setPreferredDate(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-left font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1 text-right">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                      ساعت حضور پیشنهادی *
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { id: "morning", label: "8 الی 12 (صبح)" },
+                        { id: "afternoon", label: "12 الی 16 (ظهر)" },
+                        { id: "evening", label: "16 الی 20 (عصر)" }
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setPreferredTime(t.id)}
+                          className={`py-2 px-1 text-[10px] font-bold rounded-lg border text-center transition-all ${
+                            preferredTime === t.id
+                              ? "bg-blue-50 border-blue-500 text-blue-600"
+                              : "bg-slate-50 text-slate-600 border-slate-200/50"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1 text-right">
+                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                    نشانی پستی دقیق محل استقرار پروژه *
+                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="مثال: فرمانیه، دیباجی شمالی، کوچه نوری، پلاک 4، زنگ 3"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                  />
+                </div>
+
+                <div className="space-y-1 text-right">
+                  <label className="text-xs font-bold text-slate-700 justify-end">
+                    توضیحات تکمیلی یا جزئیات خرابی دستگاه (اختیاری)
+                  </label>
+                  <textarea
+                    placeholder="مثال: چیلر جذبی ما لرزش غیرعادی دارد و دمای کندانسور بالا می‌رود..."
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium resize-none"
+                  />
+                </div>
+
+                <div className="flex justify-between pt-6 border-t border-slate-50">
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className="px-5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold text-xs transition-colors flex items-center gap-1.5"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                    بازگشت به مرحله قبل
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500 transition-all flex items-center gap-1.5 shadow-md shadow-emerald-600/10"
+                  >
+                    ثبت نهایی و دریافت کد پیگیری
+                    <CheckCircle className="w-4 h-4" />
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* STEP 4: Booking Success Screen */}
+            {step === 4 && justSubmittedRequest && (
+              <div className="py-8 text-center space-y-6">
+                <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+                  <CheckCircle className="w-10 h-10" />
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-lg font-bold text-slate-900">سفارش اعزام تکنسین با موفقیت ثبت شد</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                    کارفرمای گرامی، درخواست شما با اولویت الف در سامانه مهندسی شمرون تاسیسات ثبت گردید. کارشناسان ما جهت تایید نهایی ساعت حضور کمتر از 30 دقیقه دیگر با شما تماس خواهند گرفت.
+                  </p>
+                </div>
+
+                {/* Receipt Card */}
+                <div className="max-w-md mx-auto bg-slate-50 border border-slate-200 p-5 rounded-2xl text-right space-y-3">
+                  <div className="flex justify-between text-xs border-b border-slate-250/50 pb-2">
+                    <span className="text-slate-400">نوع درخواست:</span>
+                    <span className="font-bold text-slate-800">{justSubmittedRequest.serviceTypeLabel}</span>
+                  </div>
+                  <div className="flex justify-between text-xs border-b border-slate-250/50 pb-2">
+                    <span className="text-slate-400">کد پیگیری کتبی:</span>
+                    <span className="font-mono font-bold text-blue-600 text-sm tracking-wider">{justSubmittedRequest.trackingCode}</span>
+                  </div>
+                  <div className="flex justify-between text-xs border-b border-slate-250/50 pb-2">
+                    <span className="text-slate-400">کارفرمای محترم:</span>
+                    <span className="font-bold text-slate-800">{justSubmittedRequest.fullName}</span>
+                  </div>
+                  <div className="flex justify-between text-xs pb-1">
+                    <span className="text-slate-400">تاریخ رزرو:</span>
+                    <span className="font-mono font-bold text-slate-800">{justSubmittedRequest.preferredDate} - {justSubmittedRequest.preferredTime}</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 justify-center pt-4">
+                  <button
+                    onClick={resetForm}
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all"
+                  >
+                    ثبت درخواست جدید
+                  </button>
+                  <a
+                    href="tel:02133003658"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all"
+                  >
+                    تماس فوری پشتیبانی
+                  </a>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+
+        {/* Right Column: Tracking & My Bookings (4 cols) */}
+        <div className="lg:col-span-4 space-y-8">
+          
+          {/* Service Photo Display */}
+          <div className="bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-sm relative h-52">
+            <img
+              src={SERVICE_IMAGE_PATH}
+              alt="پشتیبانی شمرون تاسیسات"
+              className="w-full h-full object-cover opacity-60 mix-blend-luminosity"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/60 to-transparent"></div>
+            <div className="absolute bottom-4 right-4 text-right text-white space-y-1">
+              <span className="text-[10px] font-bold text-cyan-400 block tracking-widest uppercase">Shemron Support</span>
+              <h3 className="text-sm font-bold">همراه شما در سخت‌ترین شرایط اقلیمی</h3>
+            </div>
+          </div>
+
+          {/* Quick Tracking Widget */}
+          <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm space-y-4">
+            <div className="text-right space-y-1">
+              <h4 className="text-xs font-extrabold text-slate-900 flex items-center justify-end gap-1.5">
+                رهگیری سریع درخواست خدمات
+                <Search className="w-4 h-4 text-blue-600" />
+              </h4>
+              <p className="text-[10px] text-slate-400 leading-relaxed font-light">کد پیگیری دریافت شده (مانند BF-123456) را جهت استعلام وضعیت زنده کارشناس وارد کنید.</p>
+            </div>
+
+            <form onSubmit={handleSearchTracking} className="flex gap-2">
+              <input
+                type="text"
+                placeholder="کد پیگیری را وارد کنید..."
+                value={trackingCodeSearch}
+                onChange={(e) => setTrackingCodeSearch(e.target.value)}
+                className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-center font-mono font-bold uppercase"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all"
+              >
+                بررسی
+              </button>
+            </form>
+
+            {/* Tracking Search Result */}
+            {searchAttempted && (
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/50 text-right text-xs space-y-2.5 animate-fade-in">
+                {searchedRequest ? (
+                  <>
+                    <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+                      <span className="text-slate-400 text-[10px]">وضعیت فعلی:</span>
+                      {searchedRequest.status === "pending" && (
+                        <span className="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1">
+                          <Clock className="w-3 h-3 animate-pulse" />
+                          در انتظار تماس کارشناس
+                        </span>
+                      )}
+                      {searchedRequest.status === "scheduled" && (
+                        <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          تکنسین تخصیص یافت
+                        </span>
+                      )}
+                      {searchedRequest.status === "completed" && (
+                        <span className="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3" />
+                          پروژه پایان یافته
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-slate-400">کارفرما:</span>
+                      <span className="font-bold text-slate-800">{searchedRequest.fullName}</span>
+                    </div>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-slate-400">تجهیز/سرویس:</span>
+                      <span className="font-bold text-slate-800">{searchedRequest.serviceTypeLabel}</span>
+                    </div>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-slate-400">موقعیت:</span>
+                      <span className="font-bold text-slate-800">{searchedRequest.address}</span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-[10px] text-red-500 text-center font-semibold">کد پیگیری در دستگاه شما یافت نشد.</p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Bookings list of user */}
+          {myRequests.length > 0 && (
+            <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm space-y-4">
+              <h4 className="text-xs font-extrabold text-slate-900 border-r-2 border-cyan-500 pr-2 flex items-center justify-between">
+                <span>درخواست‌های ثبت شده من</span>
+                <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-mono">{myRequests.length}</span>
+              </h4>
+
+              <div className="space-y-3 max-h-[190px] overflow-y-auto">
+                {myRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="p-3 bg-slate-50 border border-slate-200/50 rounded-xl flex items-center justify-between text-right"
+                  >
+                    <div>
+                      <span className="text-xs font-bold text-slate-800 block">{req.serviceTypeLabel}</span>
+                      <span className="text-[9px] text-slate-400 block">ثبت شده در: {req.createdAt}</span>
+                      <span className="text-[10px] font-mono font-bold text-blue-600 block mt-1">{req.trackingCode}</span>
+                    </div>
+                    
+                    <button
+                      onClick={() => handleDeleteRequest(req.id)}
+                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50/50 rounded-lg transition-all shrink-0"
+                      title="حذف سابقه از این مرورگر"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+        </div>
+
+      </div>
+
+      {/* Service Coverage Areas Section */}
+      <div className="bg-white rounded-3xl border border-slate-100 p-6 sm:p-8 shadow-sm space-y-8 mt-12 text-right">
+        <div className="space-y-2">
+          <div className="flex items-center justify-end gap-2 text-blue-600 font-bold text-xs">
+            <span>گستره خدمات شمرون تاسیسات</span>
+            <Globe className="w-4 h-4 animate-spin" style={{ animationDuration: '15s' }} />
+          </div>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900">محدوده پوشش و شعب فعال خدمات فنی</h2>
+          <p className="text-xs text-slate-500 leading-relaxed font-light">
+            شمرون تاسیسات با استقرار شبکه‌ای مجهز از شعب و تکنسین‌های بومی در کلان‌شهرهای ایران، زمان پاسخ‌دهی و پشتیبانی تاسیسات شما را به حداقل رسانده است.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          
+          {/* Map Side */}
+          <div className="lg:col-span-7 bg-slate-950 rounded-2xl p-6 relative min-h-[380px] sm:min-h-[440px] flex flex-col justify-between overflow-hidden group shadow-inner">
+            
+            {/* Ambient Background Grid and Glows */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-35 z-0"></div>
+            <div className="absolute -top-16 -left-16 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl z-0"></div>
+            <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-emerald-600/10 rounded-full blur-3xl z-0"></div>
+
+            <div className="relative z-10 flex justify-between items-center bg-slate-900/85 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-800/80 self-start">
+              <span className="text-[10px] text-slate-300 font-bold">نقشه گرافیکی پراکندگی شعب خدمات</span>
+            </div>
+
+            {/* Map Nodes Layer */}
+            <div className="absolute inset-0 z-10">
+              
+              {/* Caspian Sea label */}
+              <div className="absolute top-[6%] right-[40%] text-[10px] font-bold text-blue-400/20 select-none tracking-widest">CASPIAN SEA (دریای خزر)</div>
+
+              {/* Persian Gulf label */}
+              <div className="absolute bottom-[6%] right-[32%] text-[10px] font-bold text-cyan-400/20 select-none tracking-widest">PERSIAN GULF (خلیج همیشه فارس)</div>
+
+              {REGIONS_DATA.map((region) => {
+                const isActive = activeRegion === region.id;
+                // Determine CSS colors for borders/glows based on region ID to avoid dynamic Tailwind class generation issues
+                const dotColorClass = isActive
+                  ? region.id === "capital"
+                    ? "border-blue-500 bg-slate-950 text-blue-400 scale-125"
+                    : region.id === "north"
+                    ? "border-emerald-500 bg-slate-950 text-emerald-400 scale-125"
+                    : region.id === "center"
+                    ? "border-amber-500 bg-slate-950 text-amber-400 scale-125"
+                    : region.id === "south"
+                    ? "border-rose-500 bg-slate-950 text-rose-400 scale-125"
+                    : region.id === "west"
+                    ? "border-cyan-500 bg-slate-950 text-cyan-400 scale-125"
+                    : "border-purple-500 bg-slate-950 text-purple-400 scale-125"
+                  : "bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200";
+
+                return (
+                  <button
+                    key={region.id}
+                    type="button"
+                    onClick={() => setActiveRegion(region.id)}
+                    style={{
+                      top: region.mapPos.top,
+                      right: region.mapPos.right,
+                    }}
+                    className="absolute transform translate-x-1/2 -translate-y-1/2 transition-all duration-300 flex flex-col items-center cursor-pointer z-20 focus:outline-none"
+                  >
+                    {/* Pulsing glow behind active node */}
+                    <span className="absolute w-8 h-8 rounded-full -m-2 flex items-center justify-center pointer-events-none">
+                      <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping ${
+                        isActive ? region.glowColor : "bg-transparent"
+                      }`}></span>
+                    </span>
+
+                    {/* Main Node Point */}
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-300 ${dotColorClass}`}>
+                      <MapPin className="w-3 h-3" />
+                    </div>
+
+                    {/* Small text label under node */}
+                    <div className={`mt-2.5 px-2 py-1 rounded-md text-[9px] font-extrabold whitespace-nowrap transition-all duration-200 shadow-lg border ${
+                      isActive
+                        ? "bg-slate-900 text-slate-100 border-slate-700 scale-105"
+                        : "bg-slate-950/40 text-slate-500 border-transparent hover:bg-slate-900 hover:text-slate-300"
+                    }`}>
+                      {region.title.replace("شعبه ", "")}
+                    </div>
+                  </button>
+                );
+              })}
+
+            </div>
+
+            {/* Interactive Map Guideline */}
+            <div className="relative z-10 mt-auto text-right bg-slate-900/60 backdrop-blur-md p-3 rounded-xl border border-slate-800/80 max-w-sm">
+              <span className="text-[10px] text-slate-300 font-bold block mb-1">💡 راهنمای نقشه تعاملی:</span>
+              <p className="text-[9px] text-slate-400 leading-relaxed font-light">
+                روی نقاط نورانی شعب روی نقشه کلیک کنید تا جزئیات شعب بومی، تعداد تکنسین‌های در دسترس و تمرکز خدماتی همان منطقه نمایش داده شود.
+              </p>
+            </div>
+
+          </div>
+
+          {/* Details Column */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+            
+            {/* Horizontal Region Selection Tabs */}
+            <div className="grid grid-cols-3 gap-2">
+              {REGIONS_DATA.map((region) => {
+                const isActive = activeRegion === region.id;
+                return (
+                  <button
+                    key={region.id}
+                    type="button"
+                    onClick={() => setActiveRegion(region.id)}
+                    className={`py-2 px-1 text-[10px] font-extrabold rounded-xl border text-center transition-all cursor-pointer ${
+                      isActive
+                        ? "bg-slate-900 border-slate-900 text-white shadow-sm"
+                        : "bg-slate-50 text-slate-600 border-slate-200/50 hover:bg-slate-100"
+                    }`}
+                  >
+                    {region.title.replace("شعبه ", "")}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Region info panel */}
+            {(() => {
+              const region = REGIONS_DATA.find((r) => r.id === activeRegion) || REGIONS_DATA[0];
+              return (
+                <div className="flex-1 bg-slate-50 border border-slate-200/50 rounded-2xl p-5 flex flex-col justify-between space-y-5 animate-fade-in text-right">
+                  
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-center">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${region.badgeColor}`}>
+                        Behafarin-{region.id.toUpperCase()}
+                      </span>
+                      <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                        {region.title}
+                        <MapPin className="w-4 h-4 text-blue-600" />
+                      </h3>
+                    </div>
+                    <p className="text-[10px] text-slate-400 leading-relaxed font-light">
+                      این شعبه پشتیبان و متولی اصلی پاسخ‌دهی به پروژه‌های صنعتی و ساختمانی محدوده اقلیمی مربوطه می‌باشد.
+                    </p>
+                  </div>
+
+                  {/* Core parameters with icons */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-white p-3 rounded-xl border border-slate-100/80 space-y-1">
+                      <span className="text-[10px] text-slate-400 block font-bold">تکنسین‌های مستقر:</span>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <span className="text-xs font-mono font-bold text-slate-800">{region.techs} نفر متخصص</span>
+                        <Users className="w-3.5 h-3.5 text-slate-500" />
+                      </div>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-slate-100/80 space-y-1">
+                      <span className="text-[10px] text-slate-400 block font-bold">اعزام فوری طلایی:</span>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <span className="text-xs font-mono font-bold text-slate-800">{region.responseTime}</span>
+                        <Clock className="w-3.5 h-3.5 text-slate-500" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Cities Tags */}
+                  <div className="space-y-2 bg-white p-3 rounded-xl border border-slate-100/80">
+                    <span className="text-[10px] text-slate-400 block font-extrabold">شهرهای کلیدی تحت پوشش اعزام بومی:</span>
+                    <div className="flex flex-wrap gap-1.5 justify-start">
+                      {region.cities.map((city) => (
+                        <span key={city} className="text-[10px] bg-slate-50 hover:bg-blue-50 hover:text-blue-600 text-slate-700 px-2 py-0.5 rounded-md font-bold transition-all border border-slate-100 hover:border-blue-100">
+                          {city}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Focus points of HVAC in that region */}
+                  <div className="space-y-1 bg-blue-50/20 p-3 rounded-xl border border-blue-100/30">
+                    <span className="text-[10px] text-blue-800 block font-black">تمرکز فنی و اقلیمی شعبه:</span>
+                    <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
+                      {region.focus}
+                    </p>
+                  </div>
+
+                  {/* Auto-fill and Schedule trigger */}
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCity(region.cities[0]);
+                        setStep(2); // Jump direct to client info / location step
+                        // smooth scroll up to scheduling section
+                        window.scrollTo({ top: 180, behavior: "smooth" });
+                      }}
+                      className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                    >
+                      تنظیم موقعیت رزرو به {region.cities[0]} و شروع نوبت‌دهی
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                </div>
+              );
+            })()}
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  );
+}
