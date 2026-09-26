@@ -647,6 +647,30 @@ export default function AuthModal({
           }
 
           // Fallback to local registered users
+          if (cleanEmail.toLowerCase() === "admin") {
+            if (cleanPassword === "Asd471024@") {
+              const seoAdminUser: User = {
+                uid: "usr-seo-admin",
+                username: "admin",
+                email: "admin@shemron-tasisat.ir",
+                displayName: "مدیر سئو و هوش مصنوعی (SEO Admin)",
+                role: "seo_admin",
+              };
+              if (rememberMe) {
+                localStorage.setItem("behafarin_remembered_login", cleanEmail);
+              }
+              setSuccessMsg("ورود به پنل مدیریت سئو با موفقیت انجام شد. در حال انتقال...");
+              setTimeout(() => {
+                onLoginSuccess(seoAdminUser);
+                onClose();
+              }, 700);
+              return;
+            } else {
+              setError("کلمه عبور وارد شده برای حساب مدیریت سئو (admin) صحیح نمی‌باشد.");
+              return;
+            }
+          }
+
           const storedUsersStr = localStorage.getItem("behafarin_registered_users");
           const storedUsers: User[] = storedUsersStr ? JSON.parse(storedUsersStr) : [];
           const found = storedUsers.find(

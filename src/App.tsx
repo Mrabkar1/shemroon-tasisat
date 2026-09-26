@@ -43,6 +43,33 @@ export default function App() {
     return saved === "true";
   });
 
+  const [siteSettings, setSiteSettings] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchSiteSettings = async () => {
+      try {
+        const res = await fetch("/api/site-settings");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.settings) setSiteSettings(data.settings);
+        }
+      } catch {
+        // Ignore
+      }
+    };
+    fetchSiteSettings();
+
+    const handleSettingsUpdated = (e: any) => {
+      if (e?.detail) {
+        setSiteSettings(e.detail);
+      } else {
+        fetchSiteSettings();
+      }
+    };
+    window.addEventListener("behafarin-site-settings-updated", handleSettingsUpdated);
+    return () => window.removeEventListener("behafarin-site-settings-updated", handleSettingsUpdated);
+  }, []);
+
   const addToast = (
     type: "success" | "info" | "error" | "cart",
     message: string,
@@ -67,7 +94,10 @@ export default function App() {
     setUser(loggedInUser);
     localStorage.setItem("behafarin_user", JSON.stringify(loggedInUser));
 
-    if (loggedInUser.role === "admin") {
+    if (loggedInUser.role === "seo_admin") {
+      addToast("success", "خوش آمدید، مدیر محترم سئو — پنل اختصاصی سئو و Agentic AI فعال شد");
+      handleSetCurrentTab("seo_panel");
+    } else if (loggedInUser.role === "admin") {
       addToast("success", `خوش آمدید، مدیر محترم سیستم`);
       handleSetCurrentTab("admin");
     } else {
@@ -88,16 +118,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Guard: If someone attempts to view admin tab without admin role, redirect away.
-  // If admin attempts to view customer tab, redirect to admin tab (admin has exclusively the management panel).
+  // Guard: If someone attempts to view admin or seo_panel tab without admin or seo_admin role, redirect away.
   useEffect(() => {
-    if (currentTab === "admin") {
-      if (!user || user.role !== "admin") {
+    const hasAdminAccess = user?.role === "admin" || user?.role === "seo_admin";
+    if (currentTab === "admin" || currentTab === "seo_panel") {
+      if (!hasAdminAccess) {
         setCurrentTab(user ? "customer" : "home");
       }
     } else if (currentTab === "customer") {
-      if (user?.role === "admin") {
-        setCurrentTab("admin");
+      if (hasAdminAccess) {
+        setCurrentTab(user?.role === "seo_admin" ? "seo_panel" : "admin");
       }
     }
   }, [currentTab, user]);
@@ -189,7 +219,39 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-transparent flex flex-col justify-between selection:bg-[#E0680E] selection:text-white">
-      
+      {/* Live Site-Wide Announcement Banner (Controlled from Admin Support Panel) */}
+      {siteSettings?.announcementBanner?.enabled && (
+        <div
+          className={`w-full py-2 px-4 text-xs font-bold text-white flex flex-wrap items-center justify-center gap-3 dir-rtl transition-all ${
+            siteSettings.announcementBanner.type === "urgent"
+              ? "bg-red-600"
+              : siteSettings.announcementBanner.type === "warning"
+              ? "bg-amber-600"
+              : siteSettings.announcementBanner.type === "info"
+              ? "bg-[#183142] border-b border-cyan-500/30"
+              : "bg-gradient-to-r from-[#E0680E] via-[#c6580a] to-[#E0680E]"
+          }`}
+        >
+          {siteSettings.announcementBanner.badge && (
+            <span className="px-2 py-0.5 rounded-md bg-black/25 text-[10px] font-black">
+              {siteSettings.announcementBanner.badge}
+            </span>
+          )}
+          <span className="text-center">{siteSettings.announcementBanner.text}</span>
+          {siteSettings.announcementBanner.actionLabel && (
+            <button
+              type="button"
+              onClick={() =>
+                handleSetCurrentTab(siteSettings.announcementBanner.targetTab || "store")
+              }
+              className="px-2.5 py-0.5 rounded-lg bg-white text-[#112532] hover:bg-slate-100 text-[10px] font-black transition-colors cursor-pointer"
+            >
+              {siteSettings.announcementBanner.actionLabel}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Dynamic Header */}
       <Header
         currentTab={currentTab}
@@ -232,9 +294,11 @@ export default function App() {
             onLogout={handleLogout}
           />
         )}
-        {currentTab === "admin" && (
+        {(currentTab === "admin" || currentTab === "seo_panel") && (
           <AdminView
             user={user}
+            panelMode={currentTab === "seo_panel" ? "seo" : "admin"}
+            onNavigateSiteTab={handleSetCurrentTab}
             onOpenAuth={() => setIsAuthModalOpen(true)}
             onRedirectToCustomer={() => {
               handleSetCurrentTab("customer");
@@ -263,7 +327,7 @@ export default function App() {
       <Footer setCurrentTab={handleSetCurrentTab} />
 
       {/* Floating Technician Support Chat & FAB */}
-      <SupportChat />
+      {siteSettings?.modules?.supportChatEnabled !== false && <SupportChat />}
 
       {/* Toast Notification Container */}
       <ToastContainer toasts={toasts} onDismiss={removeToast} />

@@ -49,7 +49,10 @@ import {
   Palette,
   Settings,
   Monitor,
-  BrainCircuit
+  BrainCircuit,
+  Image as ImageIcon,
+  Upload,
+  Headphones
 } from "lucide-react";
 import { User, Order, ServiceRequest, Product, RagDocument } from "../types";
 import AdminSeoContentGenerator from "./AdminSeoContentGenerator";
@@ -61,6 +64,8 @@ import AdminDemandForecastingWidget from "./AdminDemandForecastingWidget";
 import AdminInventoryCards from "./AdminInventoryCards";
 import AdminDiscountsManager from "./AdminDiscountsManager";
 import AdminNotificationCenter, { SystemNotificationEvent } from "./AdminNotificationCenter";
+import AdminSiteSupportControlCenter from "./AdminSiteSupportControlCenter";
+import CustomerSupportCenter from "./CustomerSupportCenter";
 import ProtectedRoute from "./ProtectedRoute";
 import { downloadSalesAndInventoryCsv, downloadSalesReportCsv, downloadInventoryReportCsv } from "../utils/csvExport";
 
@@ -69,6 +74,8 @@ interface AdminViewProps {
   onOpenAuth: () => void;
   onLoginAsAdmin?: (adminUser?: User) => void;
   onRedirectToCustomer?: () => void;
+  panelMode?: "admin" | "seo";
+  onNavigateSiteTab?: (tab: string) => void;
 }
 
 interface AdminProtectedRouteWrapperProps {
@@ -84,7 +91,9 @@ function AdminProtectedRouteWrapper({
   onRedirectToCustomer,
   children,
 }: AdminProtectedRouteWrapperProps) {
-  const isAdmin = Boolean(user && user.role === "admin");
+  const isAdmin = Boolean(
+    user && (user.role === "admin" || user.role === "seo_admin")
+  );
 
   useEffect(() => {
     if (user && !isAdmin && onRedirectToCustomer) {
@@ -95,18 +104,25 @@ function AdminProtectedRouteWrapper({
   return (
     <ProtectedRoute
       user={user}
-      requiredRole="admin"
+      requiredRole={user?.role === "seo_admin" ? "seo_admin" : "admin"}
       onOpenAuth={onOpenAuth}
       onUnauthorizedRedirect={onRedirectToCustomer}
-      title="احراز هویت مدیریت ارشد سامانه"
-      description="دسترسی به داشبورد اتوماسیون مرکزی، مدیریت سفارشات، انبار تجهیزات و اسناد RAG صرفاً برای مدیران سیستم (نقش Admin) مجاز است."
+      title="احراز هویت مدیریت ارشد و سئو سامانه"
+      description="دسترسی به داشبورد اتوماسیون مرکزی یا پنل اختصاصی سئو (SEO Admin) صرفاً برای مدیران مجاز سیستم امکان‌پذیر است."
     >
       {isAdmin && user ? children(user) : null}
     </ProtectedRoute>
   );
 }
 
-export default function AdminView({ user, onOpenAuth, onLoginAsAdmin, onRedirectToCustomer }: AdminViewProps) {
+export default function AdminView({
+  user,
+  onOpenAuth,
+  onLoginAsAdmin,
+  onRedirectToCustomer,
+  panelMode = "admin",
+  onNavigateSiteTab,
+}: AdminViewProps) {
   return (
     <AdminProtectedRouteWrapper
       user={user}
@@ -119,16 +135,25 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin, onRedirect
           onOpenAuth={onOpenAuth}
           onLoginAsAdmin={onLoginAsAdmin}
           onRedirectToCustomer={onRedirectToCustomer}
+          panelMode={panelMode}
+          onNavigateSiteTab={onNavigateSiteTab}
         />
       )}
     </AdminProtectedRouteWrapper>
   );
 }
 
-function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
+function AdminDashboardContent({
+  user,
+  onOpenAuth,
+  panelMode = "admin",
+  onNavigateSiteTab,
+}: AdminViewProps & { user: User }) {
+  const isSeoAdminExclusive = panelMode === "seo";
+
   const [activeSubTab, setActiveSubTab] = useState<
-    "overview" | "notifications" | "demand_forecast" | "sales_reports" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
-  >("overview");
+    "overview" | "site_support" | "customer_support" | "notifications" | "demand_forecast" | "sales_reports" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
+  >(isSeoAdminExclusive ? "seo" : "overview");
 
   // Independent Admin Dashboard Theme State (stored separately from global behafarin_dark_mode)
   type AdminDashboardTheme = "dark" | "light" | "midnight" | "global";
@@ -439,14 +464,115 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
   // Product Modal State
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
+  const [productCrudToast, setProductCrudToast] = useState<string | null>(null);
+  const [productSearchFilter, setProductSearchFilter] = useState("");
+  const [productCategoryFilter, setProductCategoryFilter] = useState<string>("all");
   const [productForm, setProductForm] = useState({
     persianName: "",
     category: "cooling",
     price: "",
     brand: "شمرون تاسیسات (SHEMRON)",
     capacity: "",
-    description: ""
+    description: "",
+    inStock: true,
+    imageUrl: "",
   });
+
+  const openAddProductModal = () => {
+    setEditingProduct(null);
+    setProductForm({
+      persianName: "",
+      category: "cooling",
+      price: "",
+      brand: "شمرون تاسیسات (SHEMRON)",
+      capacity: "استاندارد مهندسی",
+      description: "",
+      inStock: true,
+      imageUrl: "",
+    });
+    setIsProductModalOpen(true);
+  };
+
+  const openEditProductModal = (p: Product) => {
+    setEditingProduct(p);
+    setProductForm({
+      persianName: p.persianName || "",
+      category: p.category || "cooling",
+      price: String(p.price || ""),
+      brand: p.brand || "شمرون تاسیسات (SHEMRON)",
+      capacity: p.capacity || "",
+      description: p.description || "",
+      inStock: p.inStock !== false,
+      imageUrl: p.image || p.imageUrl || "",
+    });
+    setIsProductModalOpen(true);
+  };
+
+  const PRESET_PRODUCT_IMAGES = [
+    { label: "زنت افقی آرون", url: "/src/assets/images/arun_zent_horizontal_1789981155787.jpg" },
+    { label: "زنت عمودی دوطبقه", url: "/src/assets/images/arun_zent_vertical_1789981168226.jpg" },
+    { label: "ترموستات هوشمند", url: "/src/assets/images/arun_smart_thermostat_1789981180115.jpg" },
+    { label: "پد سلولزی زنت", url: "/src/assets/images/arun_cellulose_pad_1789981191538.jpg" },
+    { label: "تصفیه آب آنماکس", url: "/src/assets/images/anmax_ro_system_1790169852889.jpg" },
+    { label: "تصفیه آب آکوا-ای", url: "/src/assets/images/aquae_ro_purifier_1790169875325.jpg" },
+    { label: "فیلتر سرامیکی دالتون", url: "/src/assets/images/doulton_filter_candle_1790169807990.jpg" },
+    { label: "ممبران فیلمتک داپونت", url: "/src/assets/images/dupont_filmtec_membrane_1790169831222.jpg" },
+  ];
+
+  const isRenderableProductImage = (img?: string) => {
+    if (!img) return false;
+    return (
+      img.startsWith("/") ||
+      img.startsWith("data:") ||
+      img.startsWith("http://") ||
+      img.startsWith("https://") ||
+      img.includes("assets") ||
+      /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(img)
+    );
+  };
+
+  // Handle file upload inside Add/Edit modal
+  const handleProductModalImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setProductForm((prev) => ({ ...prev, imageUrl: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Handle direct 1-click image file upload on any product card in the Gateway
+  const handleDirectCardImageUpload = (productId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      if (typeof reader.result === "string") {
+        try {
+          const res = await fetch(`/api/admin/products/${productId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: reader.result, imageUrl: reader.result }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setProducts((prev) => prev.map((p) => (p.id === productId ? data.product : p)));
+            setProductCrudToast(`تصویر جدید برای محصول «${data.product.persianName}» با موفقیت درج و در فروشگاه به‌روزرسانی شد.`);
+            setTimeout(() => setProductCrudToast(null), 4000);
+            window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
+          }
+        } catch (err) {
+          console.error("Failed to upload product image:", err);
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
 
   // RAG Modal State
   const [isRagModalOpen, setIsRagModalOpen] = useState(false);
@@ -515,7 +641,7 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
   };
 
   // Verified Admin Access guaranteed by AdminProtectedRouteWrapper
-  const isAdmin = user.role === "admin";
+  const isAdmin = user.role === "admin" || user.role === "seo_admin";
 
   // Fetch initial data
   const fetchAllAdminData = async () => {
@@ -635,6 +761,9 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
         if (res.ok) {
           const data = await res.json();
           setProducts(prev => prev.map(p => (p.id === editingProduct.id ? data.product : p)));
+          setProductCrudToast(`محصول «${data.product.persianName}» با موفقیت ویرایش و در کاتالوگ فروشگاه به‌روزرسانی شد.`);
+          setTimeout(() => setProductCrudToast(null), 4000);
+          window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
         }
       } else {
         const res = await fetch("/api/admin/products", {
@@ -645,11 +774,23 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
         if (res.ok) {
           const data = await res.json();
           setProducts(prev => [data.product, ...prev]);
+          setProductCrudToast(`محصول جدید «${data.product.persianName}» با موفقیت به انبار و فروشگاه اضافه شد.`);
+          setTimeout(() => setProductCrudToast(null), 4000);
+          window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
         }
       }
       setIsProductModalOpen(false);
       setEditingProduct(null);
-      setProductForm({ persianName: "", category: "cooling", price: "", brand: "شمرون تاسیسات (SHEMRON)", capacity: "", description: "" });
+      setProductForm({
+        persianName: "",
+        category: "cooling",
+        price: "",
+        brand: "شمرون تاسیسات (SHEMRON)",
+        capacity: "",
+        description: "",
+        inStock: true,
+        imageUrl: "",
+      });
     } catch (err) {
       console.error("Error saving product:", err);
     }
@@ -657,11 +798,85 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
 
   // Delete Product
   const handleDeleteProduct = async (id: string) => {
-    if (!confirm("آیا از حذف این محصول مطمئن هستید؟")) return;
     try {
+      const target = products.find(p => p.id === id);
       const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
       if (res.ok) {
         setProducts(prev => prev.filter(p => p.id !== id));
+        setDeletingProductId(null);
+        setProductCrudToast(`محصول «${target?.persianName || id}» از کاتالوگ و انبار حذف شد.`);
+        setTimeout(() => setProductCrudToast(null), 4000);
+        window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Toggle Product Stock Status (1-Click)
+  const handleToggleProductStock = async (id: string) => {
+    try {
+      const res = await fetch(`/api/admin/products/${id}/toggle-stock`, { method: "PUT" });
+      if (res.ok) {
+        const data = await res.json();
+        setProducts(prev => prev.map(p => (p.id === id ? data.product : p)));
+        setProductCrudToast(
+          `وضعیت موجودی «${data.product.persianName}» به «${data.product.inStock ? "موجود در انبار" : "ناموجود"}» تغییر یافت.`
+        );
+        setTimeout(() => setProductCrudToast(null), 3500);
+        window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Delete Order
+  const handleDeleteOrder = async (orderId: string) => {
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}`, { method: "DELETE" });
+      if (res.ok) {
+        setOrders(prev => prev.filter(o => o.id !== orderId));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Delete Service Request
+  const handleDeleteService = async (serviceId: string) => {
+    try {
+      const res = await fetch(`/api/admin/service-bookings/${serviceId}`, { method: "DELETE" });
+      if (res.ok) {
+        setServices(prev => prev.filter(s => s.id !== serviceId));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Update User Role (Live RBAC Control)
+  const handleUpdateUserRole = async (uid: string, role: string) => {
+    try {
+      const res = await fetch(`/api/admin/users/${uid}/role`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      if (res.ok) {
+        setUsersList(prev => prev.map(u => (u.uid === uid ? { ...u, role: role as any } : u)));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Delete User
+  const handleDeleteUser = async (uid: string) => {
+    try {
+      const res = await fetch(`/api/admin/users/${uid}`, { method: "DELETE" });
+      if (res.ok) {
+        setUsersList(prev => prev.filter(u => u.uid !== uid));
       }
     } catch (err) {
       console.error(err);
@@ -744,6 +959,76 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
     }
   };
 
+  // EXCLUSIVE SEO ADMIN VIEW: When logged in specifically with username "admin" & password "Asd471024@",
+  // bring up ONLY these two SEO panels (SEOControlPanel & AdminSeoContentAnalyzerWidget).
+  if (isSeoAdminExclusive) {
+    return (
+      <div
+        data-admin-theme={adminTheme}
+        className={`min-h-screen ${getAdminThemeContainerClass()} text-right dir-rtl py-8 px-4 sm:px-6 lg:px-8 transition-colors duration-300`}
+      >
+        <div className="max-w-7xl mx-auto space-y-8">
+          {/* Exclusive SEO Admin Header */}
+          <div className="bg-[#112532] text-white p-6 sm:p-8 rounded-3xl border border-[#88A5B7]/25 shadow-xl flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-64 h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="space-y-2 z-10">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3 py-1 rounded-full text-xs font-bold border border-[#E0680E]/30">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>پنل اختصاصی مدیریت سئو و هوش مصنوعی (SEO Admin)</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-500/30 font-mono">
+                  دسترسی فعال: admin
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+                میز کار اختصاصی سئو، پروتکل Agentic AI و آنالیز ایندکس صفحات
+              </h1>
+              <p className="text-xs text-[#88A5B7] font-light max-w-2xl leading-relaxed">
+                این محیط به صورت انحصاری برای حساب کاربری <span className="font-mono text-white font-bold">admin</span> فعال شده و شامل دو پنل تخصصی «کنترل Agentic AI و ممیزی جامع سایت» و «تحلیلگر تطابق محتوا با متادیتا» است.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 z-10">
+              <button
+                type="button"
+                onClick={handleToggleQuickAdminTheme}
+                className="px-3.5 py-2.5 rounded-xl bg-[#183142] hover:bg-[#234358] text-[#F4B044] border border-[#88A5B7]/30 transition-all cursor-pointer flex items-center gap-2 text-xs font-bold"
+              >
+                {adminTheme === "light" ? (
+                  <>
+                    <Sun className="w-4 h-4 text-amber-400" />
+                    <span>پوسته روشن</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-4 h-4 text-cyan-400" />
+                    <span>پوسته تیره</span>
+                  </>
+                )}
+              </button>
+
+              <div className="bg-[#183142] px-4 py-2.5 rounded-2xl border border-[#88A5B7]/30 text-xs">
+                <span className="text-[#88A5B7] block text-[10px]">حساب متصل:</span>
+                <span className="font-bold text-white block">
+                  {user.displayName} (admin)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Panel 1: Agentic AI SEO Connection Status, Full Site Audit, Tiered Keywords & Competitor Comparison */}
+          <SEOControlPanel />
+
+          {/* Panel 2: On-Page SEO Content vs. Defined Metadata Indexing Analyzer Widget */}
+          <AdminSeoContentAnalyzerWidget />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       data-admin-theme={adminTheme}
@@ -759,18 +1044,21 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3 py-1 rounded-full text-xs font-bold border border-[#E0680E]/30">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>پنل اختصاصی مدیریت و ناظر فنی شمرون تاسیسات</span>
+                <span>پنل ادمین و مرکز فرماندهی پشتیبان سایت (Full Site Support & Control)</span>
               </div>
+              <span className="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-500/30">
+                <span>سطح دسترسی: پشتیبان ارشد و کنترل کامل کل سایت</span>
+              </span>
               <span className="inline-flex items-center gap-1.5 bg-[#183142] text-cyan-300 px-3 py-1 rounded-full text-[11px] font-bold border border-cyan-500/30">
                 <Palette className="w-3.5 h-3.5 text-[#F4B044]" />
                 <span>پوسته داشبورد: {getAdminThemeLabel(adminTheme)}</span>
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-              داشبورد اتوماسیون مرکزی و کنترلی
+              داشبورد مدیریت کل، پشتیبانی سایت و کنترل مستقیم ماژول‌ها
             </h1>
-            <p className="text-xs text-[#88A5B7] font-light max-w-xl leading-relaxed">
-              مدیریت سفارشات خرید چیلر و پکیج، وضعیت پیش‌فاکتورها، برنامه زمانی اعزام تکنسین، کاتالوگ انبار و اسناد یادگیری هوش مصنوعی RAG.
+            <p className="text-xs text-[#88A5B7] font-light max-w-2xl leading-relaxed">
+              دسترسی ۱۰۰٪ پشتیبان سایت به مدیریت محصولات (افزودن/ویرایش/حذف و تعدیل گروهی قیمت)، کنترل زنده بنر اطلاع‌رسانی و ماژول‌های سایت، پاسخگویی تیکت‌های پشتیبانی، مدیریت سفارشات، اعزام تکنسین، کاربران، کش سرور و فول‌بکاپ.
             </p>
           </div>
 
@@ -1033,7 +1321,31 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
             }`}
           >
             <LayoutDashboard className="w-4 h-4" />
-            <span>آمار کلی و KPIs</span>
+            <span>میز کار کلی پشتیبان</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("site_support")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "site_support"
+                ? "bg-gradient-to-r from-[#E0680E] to-[#F4B044] text-white shadow-lg shadow-[#E0680E]/30"
+                : "bg-white dark:bg-[#112532] text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/30 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>کنترل کامل و پشتیبانی سایت</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("customer_support")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "customer_support"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/25"
+                : "bg-white dark:bg-[#112532] text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Headphones className="w-4 h-4" />
+            <span>مرکز پشتیبانی مشتریان و چت (SupportChat)</span>
           </button>
 
           <button
@@ -1332,9 +1644,7 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setEditingProduct(null);
-                        setProductForm({ persianName: "", category: "cooling", price: "", brand: "شمرون تاسیسات (SHEMRON)", capacity: "", description: "" });
-                        setIsProductModalOpen(true);
+                        openAddProductModal();
                       }}
                       className="text-[11px] font-bold text-[#E0680E] hover:underline flex items-center gap-1 cursor-pointer"
                     >
@@ -1489,6 +1799,262 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
               </div>
             </div>
 
+            {/* SITE SUPPORT & MASTER CONTROL CENTER (مرکز فرماندهی و کنترل کامل پشتیبان سایت) */}
+            <AdminSiteSupportControlCenter
+              products={products}
+              onProductsUpdated={(updated) => {
+                if (updated) setProducts(updated);
+                else fetchAllAdminData();
+              }}
+              onOrderCreated={(newOrder) => setOrders((prev) => [newOrder, ...prev])}
+              onServiceCreated={(newBooking) => setServices((prev) => [newBooking, ...prev])}
+              onNavigateAdminTab={(tab) => setActiveSubTab(tab)}
+              onNavigateSiteTab={onNavigateSiteTab}
+            />
+
+            {/* CUSTOMER SUPPORT CENTER (تجمیع پیام‌های SupportChat، تگ‌گذاری موضوعی و ردیابی وضعیت حل مسئله) */}
+            <CustomerSupportCenter adminDisplayName={user.displayName} />
+
+            {/* DIRECT PRODUCT CRUD GATEWAY (درگاه مدیریت مستقیم محصولات: افزودن، ویرایش و حذف کالا) */}
+            <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border-2 border-[#E0680E]/35 shadow-lg space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-[#E0680E]/15 border border-[#E0680E]/30 flex items-center justify-center text-[#E0680E]">
+                    <Package className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                        درگاه مدیریت مستقیم محصولات (افزودن، ویرایش و حذف کالا)
+                      </h2>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 font-mono">
+                        {products.length} محصول فعال
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-[#88A5B7] mt-0.5">
+                      مدیریت آنی کاتالوگ فروشگاه شمرون تاسیسات — هرگونه افزودن، ویرایش قیمت/مشخصات یا حذف کالا بلافاصله در فروشگاه اعمال می‌شود
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={openAddProductModal}
+                    className="px-4 py-2.5 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl shadow-md shadow-[#E0680E]/25 transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>افزودن محصول جدید</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubTab("products")}
+                    className="px-3.5 py-2.5 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl border border-slate-300 dark:border-[#88A5B7]/30 transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>نمای کامل انبار</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {productCrudToast && (
+                <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{productCrudToast}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setProductCrudToast(null)}
+                    className="text-xs opacity-75 hover:opacity-100 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Search & Category Filter Bar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={productSearchFilter}
+                    onChange={(e) => setProductSearchFilter(e.target.value)}
+                    placeholder="جستجوی نام محصول، کد کالا، برند یا ظرفیت برای ویرایش / حذف..."
+                    className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl pr-10 pl-4 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                  {[
+                    { id: "all", label: "همه دسته‌ها" },
+                    { id: "zent", label: "زنت" },
+                    { id: "cooling", label: "سرمایش" },
+                    { id: "heating", label: "گرمایش" },
+                    { id: "ventilation", label: "تهویه" },
+                    { id: "water", label: "تصفیه آب" },
+                    { id: "automation", label: "هوشمندسازی" },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setProductCategoryFilter(cat.id)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+                        productCategoryFilter === cat.id
+                          ? "bg-[#E0680E] text-white shadow-sm"
+                          : "bg-slate-100 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Products Quick Management Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[560px] overflow-y-auto pr-1">
+                {products
+                  .filter((p) => {
+                    const matchesCategory =
+                      productCategoryFilter === "all" || p.category === productCategoryFilter;
+                    const q = productSearchFilter.trim().toLowerCase();
+                    const matchesQuery =
+                      !q ||
+                      p.persianName.toLowerCase().includes(q) ||
+                      p.id.toLowerCase().includes(q) ||
+                      (p.brand && p.brand.toLowerCase().includes(q)) ||
+                      (p.capacity && p.capacity.toLowerCase().includes(q));
+                    return matchesCategory && matchesQuery;
+                  })
+                  .map((p) => (
+                    <div
+                      key={p.id}
+                      className="bg-slate-50 dark:bg-[#183142]/90 p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex flex-col justify-between gap-3 hover:border-[#E0680E]/50 transition-all"
+                    >
+                      <div className="space-y-2.5">
+                        {/* Product Image Preview & Direct Image Upload Trigger */}
+                        <div className="relative h-32 w-full rounded-xl bg-white dark:bg-[#0d1c26] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-center overflow-hidden group/img">
+                          {isRenderableProductImage(p.image) ? (
+                            <img
+                              src={p.image}
+                              alt={p.persianName}
+                              className="max-h-28 max-w-full object-contain p-1.5 transition-transform duration-300 group-hover/img:scale-105"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center justify-center text-slate-400 dark:text-[#88A5B7]/60 gap-1">
+                              <ImageIcon className="w-7 h-7 text-[#E0680E]/70" />
+                              <span className="text-[10px] font-bold">آیکون پیش‌فرض ({p.image || "بدون تصویر"})</span>
+                            </div>
+                          )}
+
+                          {/* Direct 1-Click File Upload Overlay Button */}
+                          <label
+                            className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-[#112532]/90 hover:bg-[#E0680E] text-white text-[10px] font-bold flex items-center gap-1 shadow-md cursor-pointer transition-colors border border-white/15"
+                            title="آپلود و درج مستقیم تصویر جدید برای این محصول"
+                          >
+                            <Upload className="w-3 h-3" />
+                            <span>درج / تغییر تصویر</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleDirectCardImageUpload(p.id, e)}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E0680E]/15 text-[#E0680E]">
+                            {p.categoryLabel || p.category}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                                p.inStock !== false
+                                  ? "bg-emerald-500/15 text-emerald-500"
+                                  : "bg-red-500/15 text-red-400"
+                              }`}
+                            >
+                              {p.inStock !== false ? "موجود" : "ناموجود"}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">{p.id}</span>
+                          </div>
+                        </div>
+
+                        <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug">
+                          {p.persianName}
+                        </h3>
+
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7]">
+                          {p.brand && <span>برند: {p.brand}</span>}
+                          {p.capacity && <span>• ظرفیت: {p.capacity}</span>}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2">
+                        <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                          {p.priceFormatted || Number(p.price).toLocaleString("fa-IR-u-nu-latn") + " تومان"}
+                        </span>
+
+                        {deletingProductId === p.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(p.id)}
+                              className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[10px] font-bold cursor-pointer"
+                            >
+                              تأیید حذف
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingProductId(null)}
+                              className="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[10px] font-bold cursor-pointer"
+                            >
+                              انصراف
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleProductStock(p.id)}
+                              className={`px-2 py-1.5 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                                p.inStock !== false
+                                  ? "bg-amber-500/15 text-amber-500 hover:bg-amber-500 hover:text-white"
+                                  : "bg-emerald-500/15 text-emerald-500 hover:bg-emerald-600 hover:text-white"
+                              }`}
+                              title="تغییر سریع وضعیت موجودی در فروشگاه"
+                            >
+                              {p.inStock !== false ? "ناموجود کردن" : "موجود کردن"}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => openEditProductModal(p)}
+                              className="px-2.5 py-1.5 bg-slate-200 dark:bg-[#112532] hover:bg-[#E0680E] hover:text-white rounded-lg text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                              title="ویرایش مشخصات و تصویر محصول"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span>ویرایش</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setDeletingProductId(p.id)}
+                              className="px-2.5 py-1.5 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                              title="حذف محصول"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>حذف</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
             {/* Monthly Product Sales Chart (Recharts) */}
             <AdminMonthlySalesChart orders={orders} products={products} />
 
@@ -1540,12 +2106,6 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
 
             {/* Discount Codes & Timed Product Flash Sales Manager */}
             <AdminDiscountsManager products={products} />
-
-            {/* Agentic AI SEO Connection Status & Full Site Audit Control Panel */}
-            <SEOControlPanel />
-
-            {/* On-Page SEO Content vs. Defined Metadata Indexing Analyzer Widget */}
-            <AdminSeoContentAnalyzerWidget />
 
             {/* System Statistics Summary Report Card */}
             <div className="bg-gradient-to-br from-[#112532] to-[#183142] text-white p-6 sm:p-8 rounded-3xl border border-[#88A5B7]/30 shadow-xl space-y-6 relative overflow-hidden">
@@ -1709,6 +2269,31 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
           </div>
         )}
 
+        {/* TAB 1.1: DEDICATED SITE SUPPORT & MASTER CONTROL CENTER */}
+        {activeSubTab === "site_support" && (
+          <div className="space-y-8 animate-fade-in">
+            <AdminSiteSupportControlCenter
+              products={products}
+              onProductsUpdated={(updated) => {
+                if (updated) setProducts(updated);
+                else fetchAllAdminData();
+              }}
+              onOrderCreated={(newOrder) => setOrders((prev) => [newOrder, ...prev])}
+              onServiceCreated={(newBooking) => setServices((prev) => [newBooking, ...prev])}
+              onNavigateAdminTab={(tab) => setActiveSubTab(tab)}
+              onNavigateSiteTab={onNavigateSiteTab}
+            />
+            <CustomerSupportCenter adminDisplayName={user.displayName} />
+          </div>
+        )}
+
+        {/* TAB 1.15: DEDICATED CUSTOMER SUPPORT CENTER (SUPPORTCHAT AGGREGATOR) */}
+        {activeSubTab === "customer_support" && (
+          <div className="space-y-8 animate-fade-in">
+            <CustomerSupportCenter adminDisplayName={user.displayName} />
+          </div>
+        )}
+
         {/* TAB 1.2: NOTIFICATION CENTER */}
         {activeSubTab === "notifications" && (
           <div className="space-y-8 animate-fade-in">
@@ -1824,12 +2409,21 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                           </select>
                         </td>
                         <td className="py-3.5 px-2 text-center">
-                          <button
-                            onClick={() => setSelectedOrder(ord)}
-                            className="px-3 py-1.5 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-lg font-bold text-[10px] transition-colors cursor-pointer"
-                          >
-                            مشاهده پیش‌فاکتور
-                          </button>
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              onClick={() => setSelectedOrder(ord)}
+                              className="px-3 py-1.5 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-lg font-bold text-[10px] transition-colors cursor-pointer"
+                            >
+                              مشاهده پیش‌فاکتور
+                            </button>
+                            <button
+                              onClick={() => handleDeleteOrder(ord.id)}
+                              className="p-1.5 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white rounded-lg transition-colors cursor-pointer"
+                              title="حذف سفارش"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1955,12 +2549,21 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                           </select>
                         </td>
                         <td className="py-3.5 px-2 text-center">
-                          <button
-                            onClick={() => setSelectedService(serv)}
-                            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-[10px] transition-colors cursor-pointer"
-                          >
-                            تخصیص تکنسین
-                          </button>
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              onClick={() => setSelectedService(serv)}
+                              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-[10px] transition-colors cursor-pointer"
+                            >
+                              تخصیص تکنسین
+                            </button>
+                            <button
+                              onClick={() => handleDeleteService(serv.id)}
+                              className="p-1.5 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white rounded-lg transition-colors cursor-pointer"
+                              title="حذف نوبت سرویس"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1983,11 +2586,7 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
               </div>
 
               <button
-                onClick={() => {
-                  setEditingProduct(null);
-                  setProductForm({ persianName: "", category: "cooling", price: "", brand: "شمرون تاسیسات (SHEMRON)", capacity: "", description: "" });
-                  setIsProductModalOpen(true);
-                }}
+                onClick={openAddProductModal}
                 className="px-4 py-2.5 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -1995,11 +2594,55 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
               </button>
             </div>
 
+            {productCrudToast && (
+              <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{productCrudToast}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProductCrudToast(null)}
+                  className="text-xs opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             {/* Products Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {products.map((p) => (
                 <div key={p.id} className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 space-y-4 flex flex-col justify-between">
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
+                    <div className="relative h-36 w-full rounded-xl bg-white dark:bg-[#0d1c26] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-center overflow-hidden">
+                      {isRenderableProductImage(p.image) ? (
+                        <img
+                          src={p.image}
+                          alt={p.persianName}
+                          className="max-h-32 max-w-full object-contain p-2"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center text-slate-400 dark:text-[#88A5B7]/60 gap-1">
+                          <ImageIcon className="w-8 h-8 text-[#E0680E]/70" />
+                          <span className="text-[10px] font-bold">آیکون پیش‌فرض ({p.image || "بدون تصویر"})</span>
+                        </div>
+                      )}
+                      <label
+                        className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-[#112532]/90 hover:bg-[#E0680E] text-white text-[10px] font-bold flex items-center gap-1 shadow-md cursor-pointer transition-colors border border-white/15"
+                        title="آپلود و درج مستقیم تصویر جدید"
+                      >
+                        <Upload className="w-3 h-3" />
+                        <span>درج تصویر</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleDirectCardImageUpload(p.id, e)}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E0680E]/20 text-[#E0680E]">
                         {p.categoryLabel || p.category}
@@ -2025,32 +2668,46 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                     </div>
 
                     <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => {
-                          setEditingProduct(p);
-                          setProductForm({
-                            persianName: p.persianName,
-                            category: p.category,
-                            price: String(p.price),
-                            brand: p.brand,
-                            capacity: p.capacity,
-                            description: p.description
-                          });
-                          setIsProductModalOpen(true);
-                        }}
-                        className="p-2 bg-slate-200 dark:bg-slate-800 hover:bg-[#E0680E] hover:text-white rounded-lg text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-                        title="ویرایش"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
+                      {deletingProductId === p.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProduct(p.id)}
+                            className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                          >
+                            تأیید حذف قطعی
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingProductId(null)}
+                            className="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold cursor-pointer"
+                          >
+                            انصراف
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditProductModal(p)}
+                            className="px-3 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-[#E0680E] hover:text-white rounded-lg text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                            title="ویرایش"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>ویرایش</span>
+                          </button>
 
-                      <button
-                        onClick={() => handleDeleteProduct(p.id)}
-                        className="p-2 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-lg transition-colors cursor-pointer"
-                        title="حذف"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingProductId(p.id)}
+                            className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                            title="حذف"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>حذف</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2134,7 +2791,8 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                     <th className="py-3 px-2">نام و نام خانوادگی</th>
                     <th className="py-3 px-2">پست الکترونیک</th>
                     <th className="py-3 px-2">تلفن همراه</th>
-                    <th className="py-3 px-2">نقش کاربری</th>
+                    <th className="py-3 px-2">تغییر نقش و سطح دسترسی</th>
+                    <th className="py-3 px-2 text-center">عملیات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -2145,17 +2803,27 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                       <td className="py-3.5 px-2 font-mono">{u.email}</td>
                       <td className="py-3.5 px-2 font-mono">{u.phoneNumber || "-"}</td>
                       <td className="py-3.5 px-2">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          u.role === "admin"
-                            ? "bg-red-500/10 text-red-500 border border-red-500/20"
-                            : u.role === "supervisor"
-                            ? "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20"
-                            : u.role === "engineer"
-                            ? "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-                            : "bg-slate-500/10 text-slate-500 border border-slate-500/20"
-                        }`}>
-                          {u.role === "admin" ? "مدیر ارشد" : u.role === "supervisor" ? "ناظر فنی" : u.role === "engineer" ? "تکنسین اعزامی" : "مشتری"}
-                        </span>
+                        <select
+                          value={u.role}
+                          onChange={(e) => handleUpdateUserRole(u.uid, e.target.value)}
+                          className="bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#E0680E]"
+                        >
+                          <option value="admin">مدیر ارشد / پشتیبان کل</option>
+                          <option value="seo_admin">مدیر سئو (SEO Admin)</option>
+                          <option value="supervisor">ناظر فنی (Supervisor)</option>
+                          <option value="engineer">تکنسین اعزامی</option>
+                          <option value="client">مشتری</option>
+                        </select>
+                      </td>
+                      <td className="py-3.5 px-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteUser(u.uid)}
+                          className="p-1.5 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white rounded-lg transition-colors cursor-pointer"
+                          title="حذف حساب کاربری"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -2493,10 +3161,8 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
               </button>
             </div>
 
-            {/* Agentic AI SEO Connection Status & Full Site Audit Control Panel */}
+            {/* Full Access to SEO Control Panel & Content Analyzer for Site Support Admin */}
             <SEOControlPanel />
-
-            {/* Live Page Content vs. Defined Metadata SEO Analyzer Widget */}
             <AdminSeoContentAnalyzerWidget />
 
             {/* AEO Interactive Simulator Card */}
@@ -2944,10 +3610,10 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
       {/* MODAL 3: ADD / EDIT PRODUCT */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleSaveProduct} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-md space-y-4 text-right dir-rtl shadow-2xl">
+          <form onSubmit={handleSaveProduct} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-lg space-y-4 text-right dir-rtl shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {editingProduct ? "ویرایش محصول" : "افزودن محصول جدید به انبار"}
+                {editingProduct ? `ویرایش مشخصات محصول (${editingProduct.id})` : "افزودن محصول جدید به کاتالوگ و انبار"}
               </h3>
               <button type="button" onClick={() => setIsProductModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
@@ -2955,24 +3621,24 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">نام فارسی دستگاه:</label>
+              <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">نام فارسی دستگاه / محصول:</label>
               <input
                 type="text"
                 required
                 value={productForm.persianName}
                 onChange={(e) => setProductForm({ ...productForm, persianName: e.target.value })}
-                placeholder="مثلا: چیلر اسکرال  تن"
-                className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none"
+                placeholder="مثلا: چیلر تراکمی اسکرال هواخنک ۲۰ تن"
+                className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">دسته‌بندی:</label>
                 <select
                   value={productForm.category}
                   onChange={(e) => setProductForm({ ...productForm, category: e.target.value as any })}
-                  className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
                 >
                   <option value="zent">زنت و هوارسان</option>
                   <option value="cooling">سرمایش</option>
@@ -2991,17 +3657,164 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                   value={productForm.price}
                   onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
                   placeholder="مثلا: 120000000"
-                  className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E] font-mono"
                 />
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="w-full py-2.5 bg-[#E0680E] text-white font-bold text-xs rounded-xl shadow-md cursor-pointer"
-            >
-              ذخیره تغییرات کاتالوگ
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">برند / سازنده:</label>
+                <input
+                  type="text"
+                  value={productForm.brand}
+                  onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })}
+                  placeholder="مثلا: شمرون تاسیسات (SHEMRON)"
+                  className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">ظرفیت / مدل فنی:</label>
+                <input
+                  type="text"
+                  value={productForm.capacity}
+                  onChange={(e) => setProductForm({ ...productForm, capacity: e.target.value })}
+                  placeholder="مثلا: ۲۰ تن تبرید / ۴۰۰۰ CFM"
+                  className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">توضیحات فنی محصول:</label>
+              <textarea
+                rows={3}
+                value={productForm.description}
+                onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
+                placeholder="مشخصات فنی، راندمان، کمپرسور و کاربردهای محصول..."
+                className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+              />
+            </div>
+
+            {/* PRODUCT IMAGE INSERTION SECTION (آپلود فایل، لینک مستقیم یا انتخاب از گالری) */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#183142]/80 border border-slate-200 dark:border-[#88A5B7]/30 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                  <ImageIcon className="w-4 h-4 text-[#E0680E]" />
+                  <span>درج تصویر محصول (آپلود فایل، لینک URL یا گالری آماده)</span>
+                </label>
+                {productForm.imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setProductForm({ ...productForm, imageUrl: "" })}
+                    className="text-[10px] font-bold text-red-500 hover:underline cursor-pointer"
+                  >
+                    حذف تصویر
+                  </button>
+                )}
+              </div>
+
+              {/* 1. Direct File Upload from Device + Live Preview */}
+              <div className="flex flex-col sm:flex-row items-center gap-3">
+                <div className="w-24 h-24 rounded-xl bg-white dark:bg-[#0d1c26] border border-slate-200 dark:border-[#88A5B7]/30 flex items-center justify-center overflow-hidden shrink-0">
+                  {isRenderableProductImage(productForm.imageUrl) ? (
+                    <img
+                      src={productForm.imageUrl}
+                      alt="پیش‌نمایش محصول"
+                      className="max-h-20 max-w-full object-contain p-1"
+                    />
+                  ) : (
+                    <div className="text-center p-2 text-slate-400">
+                      <ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-60" />
+                      <span className="text-[9px] block">بدون تصویر</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 w-full space-y-2">
+                  <label className="w-full py-2 px-3 rounded-xl bg-[#E0680E]/15 hover:bg-[#E0680E] text-[#E0680E] hover:text-white border border-[#E0680E]/30 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all">
+                    <Upload className="w-4 h-4" />
+                    <span>انتخاب و آپلود تصویر از کامپیوتر / موبایل</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProductModalImageFileChange}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <input
+                    type="text"
+                    value={productForm.imageUrl}
+                    onChange={(e) => setProductForm({ ...productForm, imageUrl: e.target.value })}
+                    placeholder="یا آدرس لینک تصویر (URL) را وارد کنید: https://... یا /src/assets/..."
+                    className="w-full bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3 py-1.5 text-[11px] text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E] dir-ltr text-left font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* 2. Quick Select Preset Studio Gallery */}
+              <div className="space-y-1.5 pt-1">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-[#88A5B7] block">
+                  یا انتخاب سریع از گالری تصاویر صنعتی موجود:
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {PRESET_PRODUCT_IMAGES.map((preset) => (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() => setProductForm({ ...productForm, imageUrl: preset.url })}
+                      className={`p-1.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 ${
+                        productForm.imageUrl === preset.url
+                          ? "border-[#E0680E] bg-[#E0680E]/15 ring-1 ring-[#E0680E]"
+                          : "border-slate-200 dark:border-[#88A5B7]/20 bg-white dark:bg-[#112532] hover:border-[#E0680E]/50"
+                      }`}
+                    >
+                      <img
+                        src={preset.url}
+                        alt={preset.label}
+                        className="h-9 w-full object-contain rounded"
+                      />
+                      <span className="text-[9px] font-bold text-slate-700 dark:text-slate-300 line-clamp-1">
+                        {preset.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-3.5 py-2.5">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">وضعیت موجودی در فروشگاه:</span>
+              <button
+                type="button"
+                onClick={() => setProductForm({ ...productForm, inStock: !productForm.inStock })}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  productForm.inStock
+                    ? "bg-emerald-600 text-white"
+                    : "bg-red-600/20 text-red-400 border border-red-500/30"
+                }`}
+              >
+                {productForm.inStock ? "موجود و قابل سفارش" : "ناموجود (تماس بگیرید)"}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 pt-2">
+              <button
+                type="submit"
+                className="flex-1 py-2.5 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl shadow-md cursor-pointer transition-colors"
+              >
+                {editingProduct ? "ثبت ویرایش محصول" : "افزودن محصول به کاتالوگ"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsProductModalOpen(false)}
+                className="px-4 py-2.5 bg-slate-200 dark:bg-[#183142] text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                انصراف
+              </button>
+            </div>
           </form>
         </div>
       )}

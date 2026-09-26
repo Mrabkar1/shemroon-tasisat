@@ -3,17 +3,32 @@ import { MessageCircle, X, Send, User, Phone, ShieldCheck, Clock, Headphones, Sp
 
 interface Message {
   id: string;
-  sender: "user" | "tech";
+  sender: "user" | "tech" | "admin";
+  senderName?: string;
   text: string;
   time: string;
 }
 
 export default function SupportChat() {
   const [isOpen, setIsOpen] = useState(false);
+  const [conversationId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("behafarin_support_session_id");
+      if (saved) return saved;
+      const fresh = "conv-live-" + Math.random().toString(36).substring(2, 8);
+      localStorage.setItem("behafarin_support_session_id", fresh);
+      return fresh;
+    } catch {
+      return "conv-live-session";
+    }
+  });
+  const [resolutionStatus, setResolutionStatus] = useState<string>("open");
+  const [topicTags, setTopicTags] = useState<string[]>([]);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome-1",
       sender: "tech",
+      senderName: "مهندس مهران کریمی",
       text: "سلام! من مهران کریمی، کارشناس ارشد فنی شمرون تاسیسات هستم. چطور می‌توانم در انتخاب، محاسبات ظرفیت یا عیب‌یابی سیستم‌های تهویه مطبوع و تاسیسات به شما کمک کنم؟",
       time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }),
     },
@@ -27,6 +42,51 @@ export default function SupportChat() {
   const [unreadCount, setUnreadCount] = useState(1);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Sync conversation messages & admin responses from backend
+  const syncConversationFromServer = async () => {
+    try {
+      const res = await fetch(`/api/support-chat/conversations/${conversationId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success && data.conversation && Array.isArray(data.conversation.messages)) {
+        const serverMsgs: Message[] = data.conversation.messages.map((m: any) => ({
+          id: m.id,
+          sender: m.sender,
+          senderName: m.senderName,
+          text: m.text,
+          time: m.time,
+        }));
+        setMessages((prev) => {
+          const welcome = prev[0]?.id === "welcome-1" ? [prev[0]] : [];
+          const combined = [...welcome, ...serverMsgs];
+          if (combined.length > prev.length && !isOpen) {
+            setUnreadCount((c) => c + 1);
+          }
+          return combined;
+        });
+        if (data.conversation.resolutionStatus) {
+          setResolutionStatus(data.conversation.resolutionStatus);
+        }
+        if (Array.isArray(data.conversation.topicTags)) {
+          setTopicTags(data.conversation.topicTags);
+        }
+      }
+    } catch {
+      // Ignore network polling errors
+    }
+  };
+
+  useEffect(() => {
+    syncConversationFromServer();
+    const interval = setInterval(syncConversationFromServer, 5000);
+    const handleSyncEvent = () => syncConversationFromServer();
+    window.addEventListener("behafarin-support-chat-updated", handleSyncEvent);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("behafarin-support-chat-updated", handleSyncEvent);
+    };
+  }, [conversationId, isOpen]);
 
   // Scroll to bottom whenever messages or typing status changes
   useEffect(() => {
@@ -42,14 +102,15 @@ export default function SupportChat() {
     }
   }, [isOpen]);
 
-  const handleSendMessage = (text: string) => {
+  const handleSendMessage = async (text: string) => {
     if (!text.trim()) return;
 
+    const cleanText = text.trim();
     const currentTime = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
     const userMsg: Message = {
       id: `user-${Date.now()}`,
       sender: "user",
-      text: text,
+      text: cleanText,
       time: currentTime,
     };
 
@@ -57,46 +118,95 @@ export default function SupportChat() {
     setInputText("");
     setIsTyping(true);
 
-    // Simulate technician response based on user input keywords
-    setTimeout(() => {
-      let replyText = "پیام شما دریافت شد. در حال حاضر خطوط تماس کمی شلوغ است، اما من درخواست شما را بررسی می‌کنم. برای تسریع کار می‌توانید از فرم 'درخواست تماس تلفنی' زیر چت استفاده کنید.";
-      
-      const lowerText = text.toLowerCase();
-      if (lowerText.includes("چیلر") || lowerText.includes("chiller")) {
-        replyText = "برای پروژه‌های چیلر (اعم از مینی چیلر آپارتمانی یا چیلرهای سانتریفیوژ سنگین)، محاسبات بر اساس بار برودتی ساختمان، تعداد واحدها و شرایط اقلیمی انجام می‌شود. آیا نقشه‌های معماری یا ابعاد دقیق ساختمان را آماده دارید تا براتون محاسبه رایگان ظرفیت انجام بدم؟";
-      } else if (lowerText.includes("خراب") || lowerText.includes("سرویس") || lowerText.includes("تعمیر") || lowerText.includes("ارور")) {
-        replyText = "برای ثبت درخواست سرویسکار اضطراری در محل، لطفاً شهر و نوع دقیق دستگاه خود (مثلاً داکت اسپلیت، چیلر یا VRF) را بفرمایید تا تکنسین کشیک شعبه مربوطه را فوراً با ابزار عیب‌یابی اعزام کنیم.";
-      } else if (lowerText.includes("قیمت") || lowerText.includes("خرید") || lowerText.includes("چقدر")) {
-        replyText = "لیست قیمت کاتالوگی اکثر دستگاه‌ها در بخش 'فروشگاه آنلاین' سایت قرار دارد. برای دستگاه‌های صنعتی بزرگتر به دلیل نیاز به سفارشی‌سازی بر اساس شرایط اقلیمی، پیش‌فاکتور دقیق صادر می‌شود. مایلید شماره همراه‌تان را بگذارید تا لیست قیمت نهایی را در واتساپ/ایتا ارسال کنم؟";
-      } else if (lowerText.includes("سلام") || lowerText.includes("درود")) {
-        replyText = "درود بر شما! خوشحالم که با واحد پشتیبانی مهندسی شمرون تاسیسات ارتباط برقرار کردید. آماده پاسخگویی به هرگونه سوال فنی یا مشاوره خرید سیستم‌های سرمایشی و گرمایشی هستم.";
-      }
+    let replyText = "پیام شما دریافت و در «مرکز پشتیبانی مشتریان (Customer Support Center)» پنل ادمین ثبت شد. کارشناسان ما در حال بررسی پیام شما هستند.";
+    const lowerText = cleanText.toLowerCase();
+    if (lowerText.includes("چیلر") || lowerText.includes("chiller")) {
+      replyText = "برای پروژه‌های چیلر (اعم از مینی چیلر آپارتمانی یا چیلرهای سانتریفیوژ سنگین)، محاسبات بر اساس بار برودتی ساختمان، تعداد واحدها و شرایط اقلیمی انجام می‌شود. آیا نقشه‌های معماری یا ابعاد دقیق ساختمان را آماده دارید تا براتون محاسبه رایگان ظرفیت انجام بدم؟";
+    } else if (lowerText.includes("خراب") || lowerText.includes("سرویس") || lowerText.includes("تعمیر") || lowerText.includes("ارور") || lowerText.includes("نصب")) {
+      replyText = "برای ثبت درخواست سرویسکار یا نصاب در محل، لطفاً شهر و نوع دقیق دستگاه خود را بفرمایید تا تکنسین کشیک شعبه مربوطه را فوراً اعزام کنیم.";
+    } else if (lowerText.includes("گارانتی") || lowerText.includes("ضمانت")) {
+      replyText = "کلیه تجهیزات شمرون تاسیسات و آرون تهویه دارای ۲۴ ماه گارانتی طلایی تعویض قطعات و ۱۰ سال خدمات پس از فروش هستند. کد دستگاه یا شماره فاکتور خود را ارسال فرمایید.";
+    } else if (lowerText.includes("قیمت") || lowerText.includes("خرید") || lowerText.includes("چقدر")) {
+      replyText = "لیست قیمت کاتالوگی اکثر دستگاه‌ها در بخش 'فروشگاه آنلاین' سایت قرار دارد. برای دستگاه‌های صنعتی بزرگتر پیش‌فاکتور دقیق صادر می‌شود.";
+    } else if (lowerText.includes("سلام") || lowerText.includes("درود")) {
+      replyText = "درود بر شما! خوشحالم که با واحد پشتیبانی مهندسی شمرون تاسیسات ارتباط برقرار کردید. آماده پاسخگویی به هرگونه سوال فنی، گارانتی، نصب یا مشاوره خرید هستم.";
+    }
 
+    // Persist to backend CustomerSupportCenter
+    try {
+      const res = await fetch("/api/support-chat/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversationId,
+          customerName: callbackName || "مشتری آنلاین (چت سایت)",
+          customerPhone: callbackPhone || "",
+          text: cleanText,
+          source: "support_chat",
+          autoReplyText: replyText,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.conversation?.topicTags) setTopicTags(data.conversation.topicTags);
+        if (data.conversation?.resolutionStatus) setResolutionStatus(data.conversation.resolutionStatus);
+        window.dispatchEvent(new CustomEvent("behafarin-support-chat-updated"));
+      }
+    } catch {
+      // Fallback to local state if offline
+    }
+
+    setTimeout(() => {
       const techMsg: Message = {
         id: `tech-${Date.now()}`,
         sender: "tech",
+        senderName: "پاسخگوی هوشمند شمرون تاسیسات",
         text: replyText,
         time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }),
       };
 
-      setMessages((prev) => [...prev, techMsg]);
+      setMessages((prev) => {
+        if (prev.some((m) => m.text === replyText)) return prev;
+        return [...prev, techMsg];
+      });
       setIsTyping(false);
-      
+
       if (!isOpen) {
         setUnreadCount((c) => c + 1);
       }
-    }, 1500);
+    }, 900);
   };
 
   const handleQuickQuestion = (question: string) => {
     handleSendMessage(question);
   };
 
-  const handleCallbackSubmit = (e: React.FormEvent) => {
+  const handleCallbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!callbackName || !callbackPhone) return;
 
     setIsTyping(true);
+    const confirmationText = `جناب ${callbackName} گرامی، درخواست تماس فوری شما با شماره ${callbackPhone} با موفقیت در سیستم نوبت‌دهی پشتیبان فنی شمرون تاسیسات ثبت شد. کارشناسان ما حداکثر ظرف مدت 15 دقیقه آینده با شما تماس خواهند گرفت.`;
+
+    try {
+      await fetch("/api/support-chat/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversationId,
+          customerName: callbackName,
+          customerPhone: callbackPhone,
+          text: `درخواست تماس تلفنی فوری کارشناس فنی — نام: ${callbackName} | تلفن: ${callbackPhone}`,
+          source: "callback_request",
+          priority: "urgent",
+          autoReplyText: confirmationText,
+        }),
+      });
+      window.dispatchEvent(new CustomEvent("behafarin-support-chat-updated"));
+    } catch {
+      // Ignore network error
+    }
+
     setTimeout(() => {
       setCallbackSubmitted(true);
       setIsTyping(false);
@@ -105,11 +215,11 @@ export default function SupportChat() {
       const confirmationMsg: Message = {
         id: `tech-callback-${Date.now()}`,
         sender: "tech",
-        text: `جناب ${callbackName} گرامی، درخواست تماس فوری شما با شماره ${callbackPhone} با موفقیت در سیستم نوبت‌دهی پشتیبان فنی شمرون تاسیسات ثبت شد. کارشناسان ما حداکثر ظرف مدت 15 دقیقه آینده با شما تماس خواهند گرفت.`,
+        text: confirmationText,
         time: currentTime,
       };
       setMessages((prev) => [...prev, confirmationMsg]);
-    }, 1000);
+    }, 800);
   };
 
   return (
@@ -184,36 +294,68 @@ export default function SupportChat() {
           </div>
 
           {/* Quick Stats banner */}
-          <div className="bg-[#0e1e29] px-4 py-2 border-b border-slate-800 flex justify-between items-center text-[9px] text-[#88A5B7]">
+          <div className="bg-[#0e1e29] px-4 py-2 border-b border-slate-800 flex flex-wrap justify-between items-center gap-1 text-[9px] text-[#88A5B7]">
             <span className="flex items-center gap-1">
               <Clock className="w-3 h-3 text-[#F4B044]" />
               پاسخگویی آنلاین: کمتر از 2 دقیقه
             </span>
-            <span className="flex items-center gap-1">
-              <Headphones className="w-3 h-3 text-[#F4B044]" />
-              پشتیبانی 24 ساعته
-            </span>
+            <div className="flex items-center gap-1.5">
+              {topicTags.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-[#E0680E]/20 text-[#F4B044] font-bold">
+                  {topicTags[0]}
+                </span>
+              )}
+              <span
+                className={`px-2 py-0.5 rounded-full font-bold ${
+                  resolutionStatus === "resolved"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : resolutionStatus === "in_progress"
+                    ? "bg-blue-500/20 text-blue-400"
+                    : "bg-amber-500/20 text-amber-400"
+                }`}
+              >
+                {resolutionStatus === "resolved"
+                  ? "حل‌شده"
+                  : resolutionStatus === "in_progress"
+                  ? "در حال بررسی پشتیبان"
+                  : "متصل به مرکز پشتیبانی"}
+              </span>
+            </div>
           </div>
 
           {/* Conversation Area */}
           <div className="flex-1 overflow-y-auto p-4 bg-slate-50 dark:bg-[#112532] space-y-4">
             {messages.map((msg) => {
               const isUser = msg.sender === "user";
+              const isAdmin = msg.sender === "admin";
               return (
                 <div
                   key={msg.id}
                   className={`flex ${isUser ? "justify-end" : "justify-start"} items-start gap-2.5 animate-fade-in`}
                 >
                   {!isUser && (
-                    <div className="w-7 h-7 rounded-full bg-[#112532] text-[9px] text-[#F4B044] font-bold flex items-center justify-center border border-slate-700 shrink-0">
-                      MK
+                    <div
+                      className={`w-7 h-7 rounded-full text-[9px] font-bold flex items-center justify-center border shrink-0 ${
+                        isAdmin
+                          ? "bg-[#E0680E] text-white border-[#F4B044]"
+                          : "bg-[#112532] text-[#F4B044] border-slate-700"
+                      }`}
+                    >
+                      {isAdmin ? "AD" : "MK"}
                     </div>
                   )}
                   <div className="max-w-[80%] flex flex-col">
+                    {isAdmin && (
+                      <span className="text-[9px] font-extrabold text-[#E0680E] dark:text-[#F4B044] mb-0.5">
+                        {msg.senderName || "پشتیبان ارشد سایت"}
+                      </span>
+                    )}
                     <div
                       className={`px-3.5 py-2.5 rounded-2xl text-[11px] leading-relaxed shadow-sm ${
                         isUser
                           ? "bg-[#112532] text-white rounded-tl-none border border-[#88A5B7]/30"
+                          : isAdmin
+                          ? "bg-gradient-to-br from-[#E0680E]/15 to-[#F4B044]/10 dark:from-[#E0680E]/25 dark:to-[#183142] text-slate-900 dark:text-white border border-[#E0680E]/40 rounded-tr-none font-medium"
                           : "bg-white dark:bg-[#0e1e29] text-slate-900 dark:text-white border border-slate-200/50 dark:border-[#88A5B7]/20 rounded-tr-none"
                       }`}
                     >

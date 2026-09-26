@@ -48,7 +48,8 @@ export default function Header({
     return () => clearInterval(interval);
   }, []);
 
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user?.role === "admin" || user?.role === "seo_admin";
+  const isSeoAdmin = user?.role === "seo_admin";
 
   const navItems = [
     { id: "home", label: "صفحه اصلی" },
@@ -59,7 +60,7 @@ export default function Header({
     { id: "faq", label: "سوالات متداول و گارانتی" },
     { id: "supervisor", label: "پنل همکاران" },
     ...(isAdmin
-      ? [{ id: "admin", label: "پنل مدیریت" }]
+      ? [{ id: "admin", label: isSeoAdmin ? "پنل مدیریت سئو (SEO)" : "پنل مدیریت" }]
       : user
       ? [{ id: "customer", label: "پنل کاربری من" }]
       : []
@@ -96,29 +97,72 @@ export default function Header({
             aria-label="منوی اصلی"
             className="order-3 xl:order-none w-full xl:w-auto flex items-center justify-start sm:justify-center gap-1 sm:gap-1.5 lg:gap-2 overflow-x-auto pt-2.5 pb-1 xl:p-0 border-t border-[#88A5B7]/15 xl:border-t-0"
           >
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setCurrentTab(item.id)}
-                className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs lg:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                  currentTab === item.id
-                    ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/25"
-                    : "text-slate-200 hover:text-white bg-[#183142]/60 xl:bg-transparent hover:bg-[#88A5B7]/15"
-                }`}
-              >
-                {item.id === "calculator" && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4B044] text-[#112532] animate-pulse">
-                    هوشمند
+            {navItems.map((item) =>
+              item.id === "admin" ? (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCurrentTab("admin")}
+                  className={`p-1 rounded-xl text-xs lg:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border ${
+                    currentTab === "admin" || currentTab === "seo_panel"
+                      ? "bg-[#183142] border-[#E0680E]/60 shadow-md"
+                      : "bg-[#183142]/70 border-[#88A5B7]/25 hover:border-[#88A5B7]/45"
+                  }`}
+                >
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentTab("admin");
+                      window.dispatchEvent(new CustomEvent("behafarin-open-admin-gateway"));
+                    }}
+                    title="پنل ادمین و درگاه مدیریت محصولات (افزودن، ویرایش و حذف کالا)"
+                    className={`px-2.5 py-1 rounded-lg transition-all ${
+                      currentTab === "admin"
+                        ? "bg-[#E0680E] text-white font-bold shadow-sm"
+                        : "text-slate-200 hover:text-white hover:bg-[#88A5B7]/15"
+                    }`}
+                  >
+                    پنل ادمین
                   </span>
-                )}
-                {item.id === "supervisor" && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#88A5B7] text-[#112532] animate-pulse">
-                    ویژه
+                  <span className="w-px h-4 bg-[#88A5B7]/30" aria-hidden="true" />
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentTab("seo_panel");
+                    }}
+                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 ${
+                      currentTab === "seo_panel"
+                        ? "bg-emerald-600 text-white font-bold shadow-sm"
+                        : "text-[#F4B044] hover:text-white hover:bg-[#88A5B7]/15"
+                    }`}
+                  >
+                    <span>پنل سئو (SEO)</span>
                   </span>
-                )}
-                <span>{item.label}</span>
-              </button>
-            ))}
+                </button>
+              ) : (
+                <button
+                  key={item.id}
+                  onClick={() => setCurrentTab(item.id)}
+                  className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs lg:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                    currentTab === item.id
+                      ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/25"
+                      : "text-slate-200 hover:text-white bg-[#183142]/60 xl:bg-transparent hover:bg-[#88A5B7]/15"
+                  }`}
+                >
+                  {item.id === "calculator" && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4B044] text-[#112532] animate-pulse">
+                      هوشمند
+                    </span>
+                  )}
+                  {item.id === "supervisor" && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#88A5B7] text-[#112532] animate-pulse">
+                      ویژه
+                    </span>
+                  )}
+                  <span>{item.label}</span>
+                </button>
+              )
+            )}
           </nav>
 
           {/* Left side contact, cart, theme & auth */}

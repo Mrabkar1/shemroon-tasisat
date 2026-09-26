@@ -4,7 +4,7 @@ export interface User {
   email: string;
   displayName: string;
   phoneNumber?: string;
-  role?: "engineer" | "client" | "supervisor" | "admin" | "customer";
+  role?: "engineer" | "client" | "supervisor" | "admin" | "seo_admin" | "customer";
 }
 
 export interface ProductSpecification {
@@ -27,6 +27,7 @@ export interface Product {
   specs: ProductSpecification[];
   features: string[];
   image: string; // URL or placeholder SVG representation
+  imageUrl?: string;
   capacity: string;
   inStock?: boolean;
 }

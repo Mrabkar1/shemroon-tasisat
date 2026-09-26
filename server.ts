@@ -13,8 +13,8 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
-// Body parser middleware
-app.use(express.json());
+// Body parser middleware (15mb limit to support base64 product image uploads)
+app.use(express.json({ limit: "15mb" }));
 
 // Block any public HTTP access to internal "/پنل ادمین" directory
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -241,7 +241,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 export interface UserSession {
   userId: string;
   username: string;
-  role: "admin" | "supervisor" | "customer";
+  role: "admin" | "seo_admin" | "supervisor" | "customer";
   token: string;
   expiresAt: number;
 }
@@ -257,7 +257,7 @@ interface RegisteredAccount {
   password: string;
   accountType: "individual" | "corporate" | "partner";
   companyName?: string;
-  role: "admin" | "supervisor" | "customer";
+  role: "admin" | "seo_admin" | "supervisor" | "customer";
   createdAt: string;
 }
 
@@ -326,7 +326,47 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
   const trimmedUsername = normalizeDigitsToEnglish(String(username).trim());
   const trimmedPassword = normalizeDigitsToEnglish(String(password).trim());
 
-  // EXCLUSIVE ADMIN ACCESS IN BACKEND - ONLY mr.abkar
+  // 1. EXCLUSIVE SEO ADMIN ACCESS: username "admin" and password "Asd471024@"
+  const seoAdminUsernameEnv = (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase();
+  const seoAdminPasswordEnv = (process.env.SEO_ADMIN_PASSWORD || "Asd471024@").trim();
+  const isSeoAdminUsername = trimmedUsername.toLowerCase() === seoAdminUsernameEnv;
+
+  if (isSeoAdminUsername) {
+    if (trimmedPassword === seoAdminPasswordEnv) {
+      const seoAdminToken = `jwt_seo_admin_${Date.now()}`;
+      const seoAdminSession: UserSession = {
+        userId: "usr-seo-admin",
+        username: "admin",
+        role: "seo_admin",
+        token: seoAdminToken,
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+      };
+
+      activeSessions.set(seoAdminToken, seoAdminSession);
+
+      return res.json({
+        success: true,
+        isAdmin: true,
+        isSeoAdmin: true,
+        token: seoAdminToken,
+        redirectTo: "admin",
+        user: {
+          userId: "usr-seo-admin",
+          username: "admin",
+          displayName: "مدیر سئو و هوش مصنوعی (SEO Admin)",
+          email: "admin@shemron-tasisat.ir",
+          role: "seo_admin",
+        },
+      });
+    } else {
+      return res.status(401).json({
+        success: false,
+        error: "کلمه عبور وارد شده برای حساب مدیریت سئو (admin) صحیح نمی‌باشد.",
+      });
+    }
+  }
+
+  // 2. EXCLUSIVE SENIOR SYSTEM ADMIN ACCESS - ONLY mr.abkar
   const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
   const adminPasswordEnv = (process.env.ADMIN_PASSWORD || "Msd781623@").trim();
   const isAdminUsername =
@@ -1774,57 +1814,130 @@ app.delete("/api/admin/service-bookings/:id", (req, res) => {
 });
 
 // Admin Products Catalog API
-app.get("/api/admin/products", microCacheMiddleware(4000), (req, res) => {
+app.get("/api/admin/products", (req, res) => {
   return res.json({ success: true, products: serverProducts });
 });
 
+const CATEGORY_LABELS_MAP: Record<string, string> = {
+  zent: "دستگاه زنت و هوارسان",
+  cooling: "سرمایش و چیلر",
+  heating: "گرمایش و پکیج",
+  ventilation: "تهویه و فن‌کویل",
+  water: "تصفیه و فیلتراسیون آب",
+  automation: "هوشمندسازی و ترموستات",
+};
+
 app.post("/api/admin/products", (req, res) => {
-  const { persianName, category, price, brand, capacity, description, detailedDescription, features } = req.body;
-  if (!persianName || !category || !price) {
-    return res.status(400).json({ success: false, error: "نام محصول، دسته‌بندی و قیمت الزامی است." });
+  const {
+    persianName,
+    category,
+    price,
+    brand,
+    capacity,
+    description,
+    detailedDescription,
+    features,
+    inStock,
+    image,
+    imageUrl,
+  } = req.body;
+  if (!persianName || !category || price === undefined || price === "") {
+    return res
+      .status(400)
+      .json({ success: false, error: "نام محصول، دسته‌بندی و قیمت الزامی است." });
   }
 
-  const numPrice = Number(price);
+  const customImage = String(image || imageUrl || "").trim();
+  const defaultCategoryImage =
+    category === "zent"
+      ? "/src/assets/images/arun_zent_horizontal_1789981155787.jpg"
+      : category === "cooling"
+      ? "mini-chiller"
+      : category === "heating"
+      ? "package"
+      : category === "water"
+      ? "/src/assets/images/anmax_ro_system_1790169852889.jpg"
+      : "fancoil";
+
+  const numPrice = Number(toEnglishDigits(String(price)).replace(/,/g, "")) || 0;
   const newProduct = {
     id: "prod-" + Math.random().toString(36).substring(2, 8),
     name: `Shemron ${category} - ${persianName}`,
-    persianName,
+    persianName: String(persianName).trim(),
     category,
-    categoryLabel: category === "cooling" ? "سرمایش" : category === "heating" ? "گرمایش" : "تاسیسات",
-    description: description || "تجهیزات تخصصی شمرون تاسیسات",
-    detailedDescription: detailedDescription || description || "توضیحات فنی کامل محصول شمرون تاسیسات",
+    categoryLabel: CATEGORY_LABELS_MAP[category] || "تجهیزات تاسیساتی",
+    description: description || "تجهیزات تخصصی شمرون تاسیسات و آرون تهویه با گارانتی معتبر.",
+    detailedDescription:
+      detailedDescription ||
+      description ||
+      "توضیحات فنی کامل محصول شمرون تاسیسات و آرون تهویه با ۲۴ ماه گارانتی طلایی.",
     price: numPrice,
     priceFormatted: numPrice.toLocaleString("fa-IR-u-nu-latn") + " تومان",
     brand: brand || "شمرون تاسیسات (SHEMRON)",
     rating: 5.0,
-    capacity: capacity || "استاندارد",
-    specs: [{ label: "تضمین اصالت", value: "اصلی شمرون تاسیسات" }],
-    features: Array.isArray(features) ? features : ["کیفیت بالای قطعات", "ضمانت کتبی"],
-    image: category === "cooling" ? "mini-chiller" : category === "heating" ? "package" : "fancoil",
-    inStock: true
+    capacity: capacity || "استاندارد مهندسی",
+    specs: [
+      { label: "ظرفیت / توان", value: capacity || "استاندارد مهندسی" },
+      { label: "تضمین اصالت و گارانتی", value: "۲۴ ماه گارانتی طلایی شمرون تاسیسات" },
+    ],
+    features: Array.isArray(features) && features.length > 0
+      ? features
+      : ["راندمان انرژی بالا", "گارانتی ۲۴ ماهه طلایی", "نصب توسط تکنسین مجاز"],
+    image: customImage || defaultCategoryImage,
+    inStock: inStock !== undefined ? Boolean(inStock) : true,
   };
 
   serverProducts.unshift(newProduct);
+  invalidateApiCache();
+  recordAdminAuditLog("PRODUCT_CREATED", `افزودن محصول جدید به کاتالوگ: ${newProduct.persianName}`);
   return res.json({ success: true, product: newProduct });
 });
 
 app.put("/api/admin/products/:id", (req, res) => {
   const { id } = req.params;
-  const prod = serverProducts.find(p => p.id === id);
-  if (!prod) return res.status(404).json({ success: false, error: "محصول یافت نشد." });
+  const prod = serverProducts.find((p) => p.id === id);
+  if (!prod)
+    return res.status(404).json({ success: false, error: "محصول یافت نشد." });
 
-  const { persianName, price, category, brand, capacity, inStock, description } = req.body;
-  if (persianName) prod.persianName = persianName;
-  if (price !== undefined) {
-    prod.price = Number(price);
-    prod.priceFormatted = Number(price).toLocaleString("fa-IR-u-nu-latn") + " تومان";
+  const {
+    persianName,
+    price,
+    category,
+    brand,
+    capacity,
+    inStock,
+    description,
+    detailedDescription,
+    features,
+    image,
+    imageUrl,
+  } = req.body;
+  if (persianName !== undefined) prod.persianName = String(persianName).trim();
+  if (price !== undefined && price !== "") {
+    const cleanPrice = Number(toEnglishDigits(String(price)).replace(/,/g, "")) || 0;
+    prod.price = cleanPrice;
+    prod.priceFormatted = cleanPrice.toLocaleString("fa-IR-u-nu-latn") + " تومان";
   }
-  if (category) prod.category = category;
-  if (brand) prod.brand = brand;
-  if (capacity) prod.capacity = capacity;
+  if (category) {
+    prod.category = category;
+    prod.categoryLabel = CATEGORY_LABELS_MAP[category] || prod.categoryLabel;
+  }
+  if (brand !== undefined) prod.brand = brand;
+  if (capacity !== undefined) prod.capacity = capacity;
   if (inStock !== undefined) prod.inStock = Boolean(inStock);
-  if (description) prod.description = description;
+  if (description !== undefined) prod.description = description;
+  if (detailedDescription !== undefined)
+    prod.detailedDescription = detailedDescription;
+  if (Array.isArray(features)) prod.features = features;
+  if (image !== undefined || imageUrl !== undefined) {
+    const nextImg = String(image ?? imageUrl ?? "").trim();
+    if (nextImg) {
+      prod.image = nextImg;
+    }
+  }
 
+  invalidateApiCache();
+  recordAdminAuditLog("PRODUCT_UPDATED", `ویرایش مشخصات/تصویر محصول: ${prod.persianName}`);
   return res.json({ success: true, product: prod });
 });
 
@@ -1895,7 +2008,921 @@ app.post("/api/admin/users", (req, res) => {
     phoneNumber: phoneNumber || "09120000000"
   };
   adminUsers.push(newUser);
+  recordAdminAuditLog("USER_CREATED", `تعریف کاربر جدید: ${displayName} (${role || "client"})`);
   return res.json({ success: true, user: newUser });
+});
+
+app.put("/api/admin/users/:uid", (req, res) => {
+  const { uid } = req.params;
+  const { displayName, email, role, phoneNumber } = req.body;
+  const u = adminUsers.find((usr) => usr.uid === uid);
+  if (!u) return res.status(404).json({ success: false, error: "کاربر پیدا نشد." });
+  if (displayName !== undefined) u.displayName = String(displayName).trim();
+  if (email !== undefined) u.email = String(email).trim();
+  if (role !== undefined) u.role = role;
+  if (phoneNumber !== undefined) u.phoneNumber = String(phoneNumber).trim();
+  recordAdminAuditLog("USER_UPDATED", `ویرایش دسترسی/مشخصات کاربر: ${u.displayName} به نقش ${u.role}`);
+  return res.json({ success: true, user: u });
+});
+
+app.delete("/api/admin/users/:uid", (req, res) => {
+  const { uid } = req.params;
+  const idx = adminUsers.findIndex((usr) => usr.uid === uid);
+  if (idx !== -1) {
+    const removed = adminUsers[idx];
+    adminUsers.splice(idx, 1);
+    recordAdminAuditLog("USER_DELETED", `حذف حساب کاربری: ${removed.displayName} (${removed.email})`);
+    return res.json({ success: true, message: "کاربر حذف شد." });
+  }
+  return res.status(404).json({ success: false, error: "کاربر پیدا نشد." });
+});
+
+// ============================================================================
+// 5.5 SITE SUPPORT & MASTER ADMIN CONTROL ENGINE (پشتیبان و کنترل کامل سایت)
+// ============================================================================
+interface GlobalSiteSettings {
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+  announcementBanner: {
+    enabled: boolean;
+    badge: string;
+    text: string;
+    type: "promo" | "info" | "warning" | "urgent";
+    actionLabel: string;
+    targetTab: string;
+  };
+  modules: {
+    storeEnabled: boolean;
+    serviceBookingEnabled: boolean;
+    calculatorEnabled: boolean;
+    supportChatEnabled: boolean;
+    orderTrackingEnabled: boolean;
+  };
+  supportContact: {
+    primaryPhone: string;
+    emergencyPhone: string;
+    factoryPhone: string;
+    whatsappNumber: string;
+    workingHours: string;
+    warrantyLabel: string;
+    address: string;
+  };
+  updatedAt: string;
+}
+
+let globalSiteSettings: GlobalSiteSettings = {
+  maintenanceMode: false,
+  maintenanceMessage: "سامانه شمرون تاسیسات در حال بروزرسانی فنی زیرساخت است. لطفاً دقایقی دیگر مراجعه فرمایید.",
+  announcementBanner: {
+    enabled: true,
+    badge: "اطلاعیه پشتیبانی",
+    text: "فروش مستقیم دستگاه‌های زنت کوپل مستقیم آرون تهویه و تصفیه آب ۶ مرحله‌ای تایوانی با ۲۴ ماه گارانتی طلایی و نصب رایگان",
+    type: "promo",
+    actionLabel: "مشاهده کاتالوگ",
+    targetTab: "store",
+  },
+  modules: {
+    storeEnabled: true,
+    serviceBookingEnabled: true,
+    calculatorEnabled: true,
+    supportChatEnabled: true,
+    orderTrackingEnabled: true,
+  },
+  supportContact: {
+    primaryPhone: "۰۲۱-۲۲۴۵۸۹۰۰",
+    emergencyPhone: "۰۹۱۲-۱۱۱-۲۲۳۳",
+    factoryPhone: "۰۲۱-۵۶۲۳۴۵۰۰",
+    whatsappNumber: "09121112233",
+    workingHours: "شنبه تا چهارشنبه ۸:۰۰ الی ۲۰:۰۰ | پنجشنبه و جمعه‌ها کشیک پشتیبانی ۲۴ ساعته",
+    warrantyLabel: "۲۴ ماه گارانتی طلایی تعویض قطعات و ۱۰ سال خدمات پس از فروش",
+    address: "تهران، شمیرانات، بلوار ارتش، مرکز مهندسی شمرون تاسیسات | کارخانه: شهرک صنعتی شمس‌آباد",
+  },
+  updatedAt: new Date().toLocaleTimeString("fa-IR-u-nu-latn"),
+};
+
+interface SupportTicketItem {
+  id: string;
+  ticketCode: string;
+  customerName: string;
+  phone: string;
+  subject: string;
+  category: "technical" | "sales" | "warranty" | "installation" | "complaint";
+  priority: "urgent" | "high" | "normal";
+  status: "open" | "answered" | "resolved";
+  message: string;
+  adminReply?: string;
+  repliedBy?: string;
+  createdAt: string;
+}
+
+const supportTickets: SupportTicketItem[] = [
+  {
+    id: "tkt-101",
+    ticketCode: "SUP-84920",
+    customerName: "مهندس کسری تهرانی (پروژه زعفرانیه)",
+    phone: "09123456789",
+    subject: "استعلام ابعاد کانال‌کشی و برق سه‌فاز برای زنت ۱۲۰۰۰ کوپل مستقیم",
+    category: "technical",
+    priority: "urgent",
+    status: "open",
+    message: "سلام، برای پنت‌هاوس ۳۲۰ متری در زعفرانیه قصد سفارش ۲ دستگاه زنت افقی کوپل مستقیم آرون تهویه را داریم. لطفاً ابعاد دقیق دهانه کانال و آمپراژ مصرفی را تایید فرمایید.",
+    createdAt: "۱۰ دقیقه پیش",
+  },
+  {
+    id: "tkt-102",
+    ticketCode: "SUP-84915",
+    customerName: "خانم دکتر شریفی",
+    phone: "09128884411",
+    subject: "هماهنگی زمان تعویض فیلترها و تست سختی آب دستگاه AQUA-e تایوان",
+    category: "warranty",
+    priority: "high",
+    status: "open",
+    message: "دستگاه تصفیه آب آکوا-ای نانوسیلور را ۶ ماه پیش نصب کردیم. برای سرویس دوره‌ای و تست TDS چه روزی تکنسین اعزام می‌شود؟",
+    createdAt: "۴۵ دقیقه پیش",
+  },
+  {
+    id: "tkt-103",
+    ticketCode: "SUP-84890",
+    customerName: "شرکت ابنیه سازان پارس",
+    phone: "09121122334",
+    subject: "درخواست صدور پیش‌فاکتور رسمی با ارزش افزوده برای ۸ دستگاه فن‌کویل و مینی‌چیلر",
+    category: "sales",
+    priority: "normal",
+    status: "answered",
+    message: "لطفاً پیش‌فاکتور رسمی ممهور به مهر شرکت جهت ارائه به واحد مالی پروژه نیاوران ارسال گردد.",
+    adminReply: "پیش‌فاکتور رسمی شما صادر و در بخش سفارشات تایید گردید. کارشناس فروش با شما در ارتباط است.",
+    repliedBy: "پشتیبان ارشد سایت",
+    createdAt: "۲ ساعت پیش",
+  },
+];
+
+interface AdminAuditLogItem {
+  id: string;
+  actionType: string;
+  description: string;
+  timestamp: string;
+  actor: string;
+}
+
+const adminAuditLogs: AdminAuditLogItem[] = [
+  {
+    id: "log-1",
+    actionType: "SYSTEM_BOOT",
+    description: "راه‌اندازی هسته مرکزی سرور، کش میکروسکوپی و فایروال محافظتی ۶۰۰ درخواست/دقیقه",
+    timestamp: "امروز - ۰۸:۰۰",
+    actor: "سیستم اتوماسیون",
+  },
+  {
+    id: "log-2",
+    actionType: "SEO_INDEX_SYNC",
+    description: "همگام‌سازی خودکار نقشه سایت (sitemap.xml) و فیدهای ماشین‌خوان هوش مصنوعی (llms.txt)",
+    timestamp: "امروز - ۰۹:۱۵",
+    actor: "موتور سئو و AEO",
+  },
+];
+
+function recordAdminAuditLog(actionType: string, description: string, actor = "پشتیبان ارشد سایت") {
+  adminAuditLogs.unshift({
+    id: "log-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+    actionType,
+    description,
+    timestamp: new Date().toLocaleTimeString("fa-IR-u-nu-latn"),
+    actor,
+  });
+  if (adminAuditLogs.length > 80) {
+    adminAuditLogs.pop();
+  }
+}
+
+// Public & Admin Site Settings Endpoints
+app.get("/api/site-settings", (req, res) => {
+  return res.json({ success: true, settings: globalSiteSettings });
+});
+
+app.put("/api/admin/site-settings", (req, res) => {
+  const updates = req.body || {};
+  globalSiteSettings = {
+    ...globalSiteSettings,
+    ...updates,
+    announcementBanner: {
+      ...globalSiteSettings.announcementBanner,
+      ...(updates.announcementBanner || {}),
+    },
+    modules: {
+      ...globalSiteSettings.modules,
+      ...(updates.modules || {}),
+    },
+    supportContact: {
+      ...globalSiteSettings.supportContact,
+      ...(updates.supportContact || {}),
+    },
+    updatedAt: new Date().toLocaleTimeString("fa-IR-u-nu-latn"),
+  };
+  invalidateApiCache();
+  recordAdminAuditLog(
+    "SITE_SETTINGS_UPDATED",
+    `بروزرسانی تنظیمات سراسری سایت (بنر اطلاع‌رسانی: ${globalSiteSettings.announcementBanner.enabled ? "فعال" : "غیرفعال"} | حالت تعمیرات: ${globalSiteSettings.maintenanceMode ? "فعال" : "غیرفعال"})`
+  );
+  return res.json({ success: true, settings: globalSiteSettings });
+});
+
+// Support Tickets Endpoints
+app.get("/api/admin/support-tickets", (req, res) => {
+  return res.json({ success: true, tickets: supportTickets });
+});
+
+app.post("/api/admin/support-tickets", (req, res) => {
+  const { customerName, phone, subject, category, priority, message } = req.body || {};
+  if (!customerName || !subject) {
+    return res.status(400).json({ success: false, error: "نام مشتری و موضوع تیکت الزامی است." });
+  }
+  const newTicket: SupportTicketItem = {
+    id: "tkt-" + Math.random().toString(36).substring(2, 7),
+    ticketCode: "SUP-" + Math.floor(10000 + Math.random() * 90000),
+    customerName: String(customerName).trim(),
+    phone: String(phone || "09120000000").trim(),
+    subject: String(subject).trim(),
+    category: category || "technical",
+    priority: priority || "normal",
+    status: "open",
+    message: String(message || subject).trim(),
+    createdAt: "لحظاتی پیش",
+  };
+  supportTickets.unshift(newTicket);
+  recordAdminAuditLog("TICKET_CREATED", `ثبت تیکت پشتیبانی جدید (${newTicket.ticketCode}) برای ${newTicket.customerName}`);
+  return res.json({ success: true, ticket: newTicket });
+});
+
+app.put("/api/admin/support-tickets/:id", (req, res) => {
+  const { id } = req.params;
+  const ticket = supportTickets.find((t) => t.id === id);
+  if (!ticket) {
+    return res.status(404).json({ success: false, error: "تیکت یافت نشد." });
+  }
+  const { status, priority, adminReply, subject } = req.body || {};
+  if (status) ticket.status = status;
+  if (priority) ticket.priority = priority;
+  if (subject) ticket.subject = subject;
+  if (adminReply !== undefined) {
+    ticket.adminReply = String(adminReply).trim();
+    ticket.repliedBy = "پشتیبان ارشد سایت";
+    if (!status && ticket.status === "open") {
+      ticket.status = "answered";
+    }
+  }
+  recordAdminAuditLog("TICKET_UPDATED", `پاسخگویی/تغییر وضعیت تیکت ${ticket.ticketCode} (${ticket.customerName}) به وضعیت ${ticket.status}`);
+  return res.json({ success: true, ticket });
+});
+
+app.delete("/api/admin/support-tickets/:id", (req, res) => {
+  const { id } = req.params;
+  const idx = supportTickets.findIndex((t) => t.id === id);
+  if (idx !== -1) {
+    const removed = supportTickets[idx];
+    supportTickets.splice(idx, 1);
+    recordAdminAuditLog("TICKET_DELETED", `حذف تیکت پشتیبانی ${removed.ticketCode}`);
+    return res.json({ success: true, message: "تیکت حذف شد." });
+  }
+  return res.status(404).json({ success: false, error: "تیکت یافت نشد." });
+});
+
+// ============================================================================
+// 5.6 CUSTOMER SUPPORT CENTER & LIVE SUPPORT CHAT AGGREGATION ENGINE
+// ============================================================================
+export interface SupportChatMessageEntry {
+  id: string;
+  sender: "user" | "tech" | "admin";
+  senderName: string;
+  text: string;
+  time: string;
+  isAutoReply?: boolean;
+}
+
+export interface SupportChatConversation {
+  id: string;
+  ticketCode: string;
+  customerName: string;
+  customerPhone: string;
+  source: "support_chat" | "callback_request" | "direct_inquiry";
+  topicTags: string[];
+  resolutionStatus: "open" | "in_progress" | "pending_customer" | "resolved";
+  priority: "urgent" | "high" | "normal";
+  assignedTo: string;
+  unreadByAdmin: number;
+  createdAt: string;
+  updatedAt: string;
+  messages: SupportChatMessageEntry[];
+}
+
+const supportChatConversations: SupportChatConversation[] = [
+  {
+    id: "conv-chat-101",
+    ticketCode: "CHAT-9041",
+    customerName: "مهندس آرش کامرانی (پروژه الهیه)",
+    customerPhone: "09123456789",
+    source: "support_chat",
+    topicTags: ["Installation", "Technical"],
+    resolutionStatus: "open",
+    priority: "urgent",
+    assignedTo: "مهندس مهران کریمی",
+    unreadByAdmin: 2,
+    createdAt: "۱۰ دقیقه پیش",
+    updatedAt: "۱۰ دقیقه پیش",
+    messages: [
+      {
+        id: "m-101-1",
+        sender: "tech",
+        senderName: "مهندس مهران کریمی (پاسخگوی خودکار)",
+        text: "سلام! من مهران کریمی، کارشناس ارشد فنی شمرون تاسیسات هستم. چطور می‌توانم به شما کمک کنم؟",
+        time: "10:12",
+        isAutoReply: true,
+      },
+      {
+        id: "m-101-2",
+        sender: "user",
+        senderName: "مهندس آرش کامرانی",
+        text: "سلام وقت بخیر، ما ۲ دستگاه زنت کوپل مستقیم افقی آرون تهویه تحویل گرفتیم. برای نصب و راه‌اندازی و تایید برگ گارانتی چه زمانی تکنسین اعزام می‌شود؟",
+        time: "10:14",
+      },
+      {
+        id: "m-101-3",
+        sender: "user",
+        senderName: "مهندس آرش کامرانی",
+        text: "لطفاً نقشه فونداسیون و ابعاد دقیق دهانه کانال رفت و برگشت را هم ارسال بفرمایید.",
+        time: "10:15",
+      },
+    ],
+  },
+  {
+    id: "conv-chat-102",
+    ticketCode: "CHAT-9038",
+    customerName: "خانم دکتر سهیلا شریفی",
+    customerPhone: "09128884411",
+    source: "support_chat",
+    topicTags: ["Warranty", "Parts & Filters"],
+    resolutionStatus: "in_progress",
+    priority: "high",
+    assignedTo: "پشتیبان ارشد سایت",
+    unreadByAdmin: 1,
+    createdAt: "۳۵ دقیقه پیش",
+    updatedAt: "۲۰ دقیقه پیش",
+    messages: [
+      {
+        id: "m-102-1",
+        sender: "user",
+        senderName: "دکتر سهیلا شریفی",
+        text: "سلام، دستگاه تصفیه آب ۶ مرحله‌ای آکوا-ای (AQUA-e) را ۵ ماه پیش از سایت خریدیم. آیا تعویض فیلترهای مرحله ۱ تا ۳ شامل گارانتی و سرویس دوره‌ای است؟",
+        time: "09:40",
+      },
+      {
+        id: "m-102-2",
+        sender: "admin",
+        senderName: "پشتیبان ارشد سایت",
+        text: "سلام خانم دکتر شریفی عزیز، بله دستگاه شما دارای ۲۴ ماه گارانتی طلایی شمرون تاسیسات است و تست سختی آب (TDS) به صورت رایگان توسط تکنسین انجام می‌شود.",
+        time: "09:50",
+      },
+      {
+        id: "m-102-3",
+        sender: "user",
+        senderName: "دکتر سهیلا شریفی",
+        text: "ممنون، لطفاً برای فردا صبح نوبت اعزام تکنسین ثبت کنید و پک فیلتر اورجینال LK-33 هم همراهشان باشد.",
+        time: "09:55",
+      },
+    ],
+  },
+  {
+    id: "conv-chat-103",
+    ticketCode: "CHAT-9032",
+    customerName: "مهندس پیمان نادری",
+    customerPhone: "09121122334",
+    source: "callback_request",
+    topicTags: ["Pricing & Sales", "Installation"],
+    resolutionStatus: "pending_customer",
+    priority: "normal",
+    assignedTo: "واحد فروش مهندسی",
+    unreadByAdmin: 0,
+    createdAt: "۱ ساعت پیش",
+    updatedAt: "۴۰ دقیقه پیش",
+    messages: [
+      {
+        id: "m-103-1",
+        sender: "user",
+        senderName: "مهندس پیمان نادری",
+        text: "قیمت مینی چیلر ۵ تن اینورتر و ۸ عدد فن‌کویل سقفی توکار ۶۰۰ CFM همراه با نصب کامل چقدر می‌شود؟",
+        time: "09:10",
+      },
+      {
+        id: "m-103-2",
+        sender: "admin",
+        senderName: "پشتیبان ارشد سایت",
+        text: "جناب مهندس نادری، پیش‌فاکتور رسمی با احتساب تخفیف همکاری پروژه صادر شد. در صورت تایید نهایی، بارگیری از انبار شمس‌آباد فردا انجام می‌گردد.",
+        time: "09:25",
+      },
+    ],
+  },
+  {
+    id: "conv-chat-104",
+    ticketCode: "CHAT-9019",
+    customerName: "رضا محمدی (مجتمع مسکونی سروستان)",
+    customerPhone: "09127776655",
+    source: "support_chat",
+    topicTags: ["Warranty", "Maintenance"],
+    resolutionStatus: "resolved",
+    priority: "normal",
+    assignedTo: "مهندس مهران کریمی",
+    unreadByAdmin: 0,
+    createdAt: "۳ ساعت پیش",
+    updatedAt: "۲ ساعت پیش",
+    messages: [
+      {
+        id: "m-104-1",
+        sender: "user",
+        senderName: "رضا محمدی",
+        text: "سلام، ترموستات لمسی وای‌فای زنت آرون تهویه چطور به گوشی متصل می‌شود و آیا گارانتی تعویض دارد؟",
+        time: "08:15",
+      },
+      {
+        id: "m-104-2",
+        sender: "admin",
+        senderName: "مهندس مهران کریمی (پشتیبان)",
+        text: "با نگه داشتن دکمه وای‌فای به مدت ۵ ثانیه روی پنل لمسی، آیکون چشمک‌زن فعال شده و از طریق اپلیکیشن Smart Life متصل می‌شود. همچنین دارای ۲۴ ماه گارانتی تعویض بی‌قید و شرط است.",
+        time: "08:22",
+      },
+      {
+        id: "m-104-3",
+        sender: "user",
+        senderName: "رضا محمدی",
+        text: "متصل شد! خیلی ممنون از راهنمایی سریع و دقیق شما.",
+        time: "08:30",
+      },
+    ],
+  },
+];
+
+function inferTopicTagsFromText(text: string): string[] {
+  const lower = text.toLowerCase();
+  const detected: string[] = [];
+  if (
+    lower.includes("نصب") ||
+    lower.includes("راه اندازی") ||
+    lower.includes("راه‌اندازی") ||
+    lower.includes("کانال") ||
+    lower.includes("لوله") ||
+    lower.includes("install")
+  ) {
+    detected.push("Installation");
+  }
+  if (
+    lower.includes("گارانتی") ||
+    lower.includes("ضمانت") ||
+    lower.includes("خدمات پس از") ||
+    lower.includes("تعویض") ||
+    lower.includes("warranty")
+  ) {
+    detected.push("Warranty");
+  }
+  if (
+    lower.includes("خراب") ||
+    lower.includes("تعمیر") ||
+    lower.includes("ارور") ||
+    lower.includes("خطا") ||
+    lower.includes("عیب") ||
+    lower.includes("فنی")
+  ) {
+    detected.push("Technical");
+  }
+  if (
+    lower.includes("قیمت") ||
+    lower.includes("خرید") ||
+    lower.includes("پیش‌فاکتور") ||
+    lower.includes("فاکتور") ||
+    lower.includes("چقدر")
+  ) {
+    detected.push("Pricing & Sales");
+  }
+  if (
+    lower.includes("سرویس") ||
+    lower.includes("نگهداری") ||
+    lower.includes("اسیدشویی") ||
+    lower.includes("دوره‌ای")
+  ) {
+    detected.push("Maintenance");
+  }
+  if (
+    lower.includes("فیلتر") ||
+    lower.includes("ممبران") ||
+    lower.includes("پد سلولزی") ||
+    lower.includes("قطعه")
+  ) {
+    detected.push("Parts & Filters");
+  }
+  if (detected.length === 0) {
+    detected.push("Technical");
+  }
+  return detected;
+}
+
+// Get all aggregated SupportChat conversations + KPI stats
+app.get("/api/support-chat/conversations", (req, res) => {
+  const totalCount = supportChatConversations.length;
+  const openCount = supportChatConversations.filter((c) => c.resolutionStatus === "open").length;
+  const inProgressCount = supportChatConversations.filter((c) => c.resolutionStatus === "in_progress").length;
+  const pendingCustomerCount = supportChatConversations.filter((c) => c.resolutionStatus === "pending_customer").length;
+  const resolvedCount = supportChatConversations.filter((c) => c.resolutionStatus === "resolved").length;
+  const totalUnread = supportChatConversations.reduce((acc, c) => acc + (c.unreadByAdmin || 0), 0);
+
+  return res.json({
+    success: true,
+    conversations: supportChatConversations,
+    summary: {
+      totalCount,
+      openCount,
+      inProgressCount,
+      pendingCustomerCount,
+      resolvedCount,
+      totalUnread,
+      resolutionRatePercent: totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 100,
+    },
+  });
+});
+
+// Get single SupportChat conversation by ID (for live customer widget sync)
+app.get("/api/support-chat/conversations/:id", (req, res) => {
+  const conv = supportChatConversations.find((c) => c.id === req.params.id);
+  if (!conv) {
+    return res.status(404).json({ success: false, error: "گفتگو یافت نشد." });
+  }
+  return res.json({ success: true, conversation: conv });
+});
+
+// Customer sends a message or callback inquiry from SupportChat widget
+app.post("/api/support-chat/messages", (req, res) => {
+  const {
+    conversationId,
+    customerName,
+    customerPhone,
+    text,
+    source,
+    topicTags,
+    priority,
+    autoReplyText,
+  } = req.body || {};
+
+  if (!text || !String(text).trim()) {
+    return res.status(400).json({ success: false, error: "متن پیام الزامی است." });
+  }
+
+  const cleanText = String(text).trim();
+  const nowTime = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const faNow = "لحظاتی پیش";
+
+  let conv = conversationId
+    ? supportChatConversations.find((c) => c.id === conversationId)
+    : undefined;
+
+  const inferredTags = inferTopicTagsFromText(cleanText);
+
+  if (!conv) {
+    const newId = conversationId || "conv-chat-" + Math.random().toString(36).substring(2, 8);
+    const ticketCode = "CHAT-" + Math.floor(1000 + Math.random() * 9000);
+    const initialTags = Array.isArray(topicTags) && topicTags.length > 0 ? topicTags : inferredTags;
+
+    conv = {
+      id: newId,
+      ticketCode,
+      customerName: String(customerName || "مشتری آنلاین (گفتگوی زنده سایت)").trim(),
+      customerPhone: String(customerPhone || "ثبت‌نشده در چت").trim(),
+      source: source || "support_chat",
+      topicTags: initialTags,
+      resolutionStatus: "open",
+      priority: priority || (cleanText.includes("فوری") || cleanText.includes("خراب") ? "urgent" : "normal"),
+      assignedTo: "مهندس مهران کریمی",
+      unreadByAdmin: 1,
+      createdAt: faNow,
+      updatedAt: faNow,
+      messages: [
+        {
+          id: "msg-u-" + Date.now(),
+          sender: "user",
+          senderName: String(customerName || "مشتری آنلاین").trim(),
+          text: cleanText,
+          time: nowTime,
+        },
+      ],
+    };
+
+    if (autoReplyText) {
+      conv.messages.push({
+        id: "msg-t-" + (Date.now() + 1),
+        sender: "tech",
+        senderName: "پاسخگوی هوشمند شمرون تاسیسات",
+        text: String(autoReplyText).trim(),
+        time: nowTime,
+        isAutoReply: true,
+      });
+    }
+
+    supportChatConversations.unshift(conv);
+    recordAdminAuditLog(
+      "SUPPORT_CHAT_NEW",
+      `دریافت گفتگوی جدید از چت آنلاین (${conv.ticketCode}) از طرف ${conv.customerName}`
+    );
+  } else {
+    if (customerName && customerName.trim()) conv.customerName = String(customerName).trim();
+    if (customerPhone && customerPhone.trim()) conv.customerPhone = String(customerPhone).trim();
+    if (source) conv.source = source;
+
+    // Merge any newly detected topic tags
+    inferredTags.forEach((tag) => {
+      if (!conv!.topicTags.includes(tag)) {
+        conv!.topicTags.push(tag);
+      }
+    });
+
+    conv.messages.push({
+      id: "msg-u-" + Date.now(),
+      sender: "user",
+      senderName: conv.customerName,
+      text: cleanText,
+      time: nowTime,
+    });
+
+    if (autoReplyText) {
+      conv.messages.push({
+        id: "msg-t-" + (Date.now() + 1),
+        sender: "tech",
+        senderName: "پاسخگوی هوشمند شمرون تاسیسات",
+        text: String(autoReplyText).trim(),
+        time: nowTime,
+        isAutoReply: true,
+      });
+    }
+
+    conv.unreadByAdmin = (conv.unreadByAdmin || 0) + 1;
+    conv.updatedAt = faNow;
+    if (conv.resolutionStatus === "resolved") {
+      conv.resolutionStatus = "open";
+    }
+  }
+
+  return res.json({ success: true, conversation: conv });
+});
+
+// Admin replies to a SupportChat conversation from CustomerSupportCenter
+app.post("/api/admin/support-chat/:id/reply", (req, res) => {
+  const { id } = req.params;
+  const { replyText, adminName, resolutionStatus, topicTags } = req.body || {};
+
+  const conv = supportChatConversations.find((c) => c.id === id);
+  if (!conv) {
+    return res.status(404).json({ success: false, error: "گفتگو یافت نشد." });
+  }
+  if (!replyText || !String(replyText).trim()) {
+    return res.status(400).json({ success: false, error: "متن پاسخ ادمین الزامی است." });
+  }
+
+  const nowTime = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const senderLabel = String(adminName || "پشتیبان ارشد سایت (Admin)").trim();
+
+  conv.messages.push({
+    id: "msg-adm-" + Date.now(),
+    sender: "admin",
+    senderName: senderLabel,
+    text: String(replyText).trim(),
+    time: nowTime,
+  });
+
+  conv.unreadByAdmin = 0;
+  conv.updatedAt = "هم‌اکنون";
+  if (resolutionStatus) {
+    conv.resolutionStatus = resolutionStatus;
+  } else if (conv.resolutionStatus === "open") {
+    conv.resolutionStatus = "in_progress";
+  }
+
+  if (Array.isArray(topicTags)) {
+    conv.topicTags = topicTags;
+  }
+
+  recordAdminAuditLog(
+    "SUPPORT_CHAT_REPLY",
+    `ارسال پاسخ پشتیبان به گفتگوی ${conv.ticketCode} (${conv.customerName}) - وضعیت: ${conv.resolutionStatus}`
+  );
+
+  return res.json({ success: true, conversation: conv });
+});
+
+// Admin updates tags, resolution status, priority, or assignee of a conversation
+app.put("/api/admin/support-chat/:id", (req, res) => {
+  const { id } = req.params;
+  const conv = supportChatConversations.find((c) => c.id === id);
+  if (!conv) {
+    return res.status(404).json({ success: false, error: "گفتگو یافت نشد." });
+  }
+
+  const {
+    topicTags,
+    resolutionStatus,
+    priority,
+    assignedTo,
+    customerName,
+    customerPhone,
+    markRead,
+  } = req.body || {};
+
+  if (Array.isArray(topicTags)) conv.topicTags = topicTags;
+  if (resolutionStatus) conv.resolutionStatus = resolutionStatus;
+  if (priority) conv.priority = priority;
+  if (assignedTo !== undefined) conv.assignedTo = String(assignedTo).trim();
+  if (customerName !== undefined) conv.customerName = String(customerName).trim();
+  if (customerPhone !== undefined) conv.customerPhone = String(customerPhone).trim();
+  if (markRead) conv.unreadByAdmin = 0;
+
+  conv.updatedAt = "هم‌اکنون";
+  recordAdminAuditLog(
+    "SUPPORT_CHAT_UPDATED",
+    `بروزرسانی گفتگوی ${conv.ticketCode} (تگ‌ها: [${conv.topicTags.join(", ")}] | وضعیت: ${conv.resolutionStatus})`
+  );
+
+  return res.json({ success: true, conversation: conv });
+});
+
+// Admin deletes a SupportChat conversation
+app.delete("/api/admin/support-chat/:id", (req, res) => {
+  const { id } = req.params;
+  const idx = supportChatConversations.findIndex((c) => c.id === id);
+  if (idx !== -1) {
+    const removed = supportChatConversations[idx];
+    supportChatConversations.splice(idx, 1);
+    recordAdminAuditLog("SUPPORT_CHAT_DELETED", `حذف پرونده گفتگوی پشتیبانی ${removed.ticketCode}`);
+    return res.json({ success: true, message: "گفتگو با موفقیت حذف شد." });
+  }
+  return res.status(404).json({ success: false, error: "گفتگو یافت نشد." });
+});
+
+// Product Quick Stock Toggle & Bulk Percentage Price Adjustment
+app.put("/api/admin/products/:id/toggle-stock", (req, res) => {
+  const { id } = req.params;
+  const prod = serverProducts.find((p) => p.id === id);
+  if (!prod) return res.status(404).json({ success: false, error: "محصول یافت نشد." });
+  prod.inStock = !prod.inStock;
+  invalidateApiCache();
+  recordAdminAuditLog(
+    "PRODUCT_STOCK_TOGGLED",
+    `تغییر وضعیت موجودی «${prod.persianName}» به ${prod.inStock ? "موجود در انبار" : "ناموجود"}`
+  );
+  return res.json({ success: true, product: prod });
+});
+
+app.post("/api/admin/products/bulk-price", (req, res) => {
+  const { percentChange, category } = req.body || {};
+  const pct = Number(percentChange);
+  if (isNaN(pct) || pct === 0 || pct < -80 || pct > 200) {
+    return res.status(400).json({ success: false, error: "درصد تغییر قیمت باید عددی معتبر (بین ۸۰- تا ۲۰۰+) باشد." });
+  }
+
+  let updatedCount = 0;
+  serverProducts.forEach((p) => {
+    if (!category || category === "all" || p.category === category) {
+      const rawNewPrice = p.price * (1 + pct / 100);
+      // Round to nearest 50,000 Tomans for clean commercial pricing
+      const roundedPrice = Math.max(50000, Math.round(rawNewPrice / 50000) * 50000);
+      p.price = roundedPrice;
+      p.priceFormatted = roundedPrice.toLocaleString("fa-IR-u-nu-latn") + " تومان";
+      updatedCount++;
+    }
+  });
+
+  invalidateApiCache();
+  recordAdminAuditLog(
+    "BULK_PRICE_UPDATE",
+    `اعمال تغییر قیمت گروهی (${pct > 0 ? "+" : ""}${pct}%) روی ${updatedCount} محصول (دسته‌بندی: ${category === "all" || !category ? "کل کاتالوگ" : category})`
+  );
+  return res.json({
+    success: true,
+    updatedCount,
+    products: serverProducts,
+    message: `قیمت ${updatedCount} محصول با موفقیت به میزان ${pct > 0 ? "+" : ""}${pct}% تعدیل و رند شد.`,
+  });
+});
+
+// Admin Manual Order & Service Creation Endpoints (Phone Support Desk)
+app.post("/api/admin/orders", (req, res) => {
+  const { buyerName, phone, nationalId, productId, quantity, status } = req.body || {};
+  if (!buyerName || !phone) {
+    return res.status(400).json({ success: false, error: "نام خریدار و شماره تماس الزامی است." });
+  }
+  const selectedProd = serverProducts.find((p) => p.id === productId) || serverProducts[0];
+  const qty = Math.max(1, Number(quantity) || 1);
+  const totalAmount = (selectedProd?.price || 45000000) * qty;
+
+  const newOrder = {
+    id: "INV-" + Math.floor(100000 + Math.random() * 900000),
+    buyerName: String(buyerName).trim(),
+    nationalId: String(nationalId || "0012345678").trim(),
+    phone: String(phone).trim(),
+    address: "تهران - ثبت تلفنی توسط پشتیبان سایت",
+    totalAmount,
+    status: status || "pending_review",
+    createdAt: new Date().toLocaleDateString("fa-IR-u-nu-latn"),
+    items: [
+      {
+        id: selectedProd.id,
+        persianName: `${selectedProd.persianName} (${qty} دستگاه)`,
+        price: totalAmount,
+        capacity: selectedProd.capacity,
+      },
+    ],
+  };
+
+  orders.unshift(newOrder as any);
+  invalidateApiCache();
+  recordAdminAuditLog("MANUAL_ORDER_CREATED", `ثبت پیش‌فاکتور تلفنی جدید (${newOrder.id}) برای ${newOrder.buyerName}`);
+  return res.json({ success: true, order: newOrder });
+});
+
+app.post("/api/admin/service-bookings", (req, res) => {
+  const { fullName, phoneNumber, city, serviceTypeLabel, preferredDate, assignedTechnician } = req.body || {};
+  if (!fullName || !phoneNumber) {
+    return res.status(400).json({ success: false, error: "نام متقاضی و شماره تلفن الزامی است." });
+  }
+  const newBooking = {
+    id: "srv-" + Math.random().toString(36).substring(2, 8),
+    trackingCode: "SHM-" + Math.floor(10000 + Math.random() * 90000),
+    fullName: String(fullName).trim(),
+    phoneNumber: String(phoneNumber).trim(),
+    city: String(city || "تهران - شمیرانات").trim(),
+    address: "ثبت‌شده توسط واحد پشتیبانی تلفنی سایت",
+    serviceType: "installation",
+    serviceTypeLabel: String(serviceTypeLabel || "نصب و راه‌اندازی تخصصی دستگاه زنت / چیلر").trim(),
+    preferredDate: String(preferredDate || new Date().toLocaleDateString("fa-IR-u-nu-latn")).trim(),
+    preferredTime: "۰۹:۰۰ الی ۱۲:۰۰",
+    status: assignedTechnician ? "scheduled" : "pending",
+    assignedTechnician: assignedTechnician ? String(assignedTechnician).trim() : undefined,
+    createdAt: new Date().toISOString(),
+  };
+
+  serviceBookings.unshift(newBooking as any);
+  invalidateApiCache();
+  recordAdminAuditLog("MANUAL_SERVICE_CREATED", `ثبت نوبت اعزام تکنسین (${newBooking.trackingCode}) برای ${newBooking.fullName}`);
+  return res.json({ success: true, booking: newBooking });
+});
+
+// System Maintenance: Cache Purge, Firewall Unblock, Audit Logs & Full JSON Backup
+app.post("/api/admin/system/clear-cache", (req, res) => {
+  const previousSize = apiResponseCache.size;
+  invalidateApiCache();
+  recordAdminAuditLog("CACHE_PURGED", `پاکسازی کامل کش میکروسکوپی سرور (${previousSize} کلید فعال آزاد شد)`);
+  return res.json({
+    success: true,
+    clearedEntries: previousSize,
+    message: "حافظه کش سرور (API Micro-Cache) با موفقیت پاکسازی و همگام‌سازی شد.",
+  });
+});
+
+app.post("/api/admin/system/reset-rate-limits", (req, res) => {
+  let clearedIps = 0;
+  for (const store of rateLimitStores.values()) {
+    clearedIps += store.size;
+    store.clear();
+  }
+  otpChallenges.clear();
+  recordAdminAuditLog("FIREWALL_RATE_LIMIT_RESET", `رفع مسدودیت IPها و بازنشانی شمارنده‌های فایروال (${clearedIps} رکورد)`);
+  return res.json({
+    success: true,
+    clearedIps,
+    message: "کلیه محدودیت‌های Rate Limiter و مسدودیت‌های موقت ورود کاربران با موفقیت رفع شدند.",
+  });
+});
+
+app.get("/api/admin/system/audit-logs", (req, res) => {
+  return res.json({ success: true, logs: adminAuditLogs });
+});
+
+app.get("/api/admin/system/full-backup", (req, res) => {
+  const backupPayload = {
+    backupMeta: {
+      system: "Shemron Tasisat & Arun HVAC Enterprise Platform",
+      exportedAtIso: new Date().toISOString(),
+      exportedAtPersian: new Date().toLocaleString("fa-IR-u-nu-latn"),
+      exportedBy: "Site Support Master Admin (پنل ادمین پشتیبان سایت)",
+    },
+    siteSettings: globalSiteSettings,
+    products: serverProducts,
+    orders,
+    serviceBookings,
+    users: adminUsers,
+    supportTickets,
+    ragKnowledgeBase,
+    auditLogs: adminAuditLogs,
+  };
+  recordAdminAuditLog("FULL_BACKUP_EXPORTED", "دریافت نسخه پشتیبان کامل (Full JSON Snapshot) از کل دیتابیس سایت");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="shemron-full-site-backup-${new Date().toISOString().slice(0, 10)}.json"`
+  );
+  return res.send(JSON.stringify(backupPayload, null, 2));
 });
 
 // ============================================================================

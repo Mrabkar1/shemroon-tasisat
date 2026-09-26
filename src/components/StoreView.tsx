@@ -16,6 +16,41 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
   const [showNotification, setShowNotification] = useState(false);
   const [notifiedProductName, setNotifiedProductName] = useState("");
   const [timedDiscounts, setTimedDiscounts] = useState<TimedProductDiscount[]>([]);
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(HVAC_PRODUCTS);
+
+  useEffect(() => {
+    const loadLiveCatalog = async () => {
+      try {
+        const res = await fetch("/api/admin/products");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.products) && data.products.length > 0) {
+            setCatalogProducts(data.products);
+            return;
+          }
+        }
+      } catch {
+        // Fallback to localStorage or default catalog
+      }
+
+      try {
+        const cached = localStorage.getItem("behafarin_custom_products_catalog");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setCatalogProducts(parsed);
+          }
+        }
+      } catch {
+        // Ignore parse error
+      }
+    };
+
+    loadLiveCatalog();
+    window.addEventListener("behafarin-products-updated", loadLiveCatalog);
+    return () =>
+      window.removeEventListener("behafarin-products-updated", loadLiveCatalog);
+  }, []);
 
   useEffect(() => {
     const loadDiscounts = () => {
@@ -45,7 +80,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
   ];
 
   // Filter products based on search and category selection
-  const filteredProducts = HVAC_PRODUCTS.filter((product) => {
+  const filteredProducts = catalogProducts.filter((product) => {
     const matchesSearch =
       product.persianName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -175,7 +210,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                 </span>
 
                 {/* Product Photo or Dynamic SVG representation */}
-                {product.image && (product.image.startsWith("/") || product.image.startsWith("data:") || product.image.includes("assets") || product.image.includes(".jpg") || product.image.includes(".png")) ? (
+                {product.image && (product.image.startsWith("/") || product.image.startsWith("data:") || product.image.startsWith("http://") || product.image.startsWith("https://") || product.image.includes("assets") || /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(product.image)) ? (
                   <div className="w-full h-full flex items-center justify-center overflow-hidden rounded-xl bg-white/50 dark:bg-[#0c1820]">
                     <img
                       src={product.image}
@@ -329,7 +364,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
             <div className="p-6 overflow-y-auto max-h-[460px] space-y-6">
               
               {/* Image banner if available */}
-              {selectedProduct.image && (selectedProduct.image.startsWith("/") || selectedProduct.image.startsWith("data:") || selectedProduct.image.includes("assets") || selectedProduct.image.includes(".jpg")) && (
+              {selectedProduct.image && (selectedProduct.image.startsWith("/") || selectedProduct.image.startsWith("data:") || selectedProduct.image.startsWith("http://") || selectedProduct.image.startsWith("https://") || selectedProduct.image.includes("assets") || /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(selectedProduct.image)) && (
                 <div className="w-full bg-slate-50 dark:bg-[#112532] rounded-2xl p-4 flex items-center justify-center border border-slate-100 max-h-56 overflow-hidden">
                   <img
                     src={selectedProduct.image}
