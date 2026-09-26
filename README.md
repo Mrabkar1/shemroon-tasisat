@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/cover.jpg" alt="Shemron Tasisat" width="100%">
+</p>
+
 # شمیران تأسیسات
 
 سایت خصوصی شمیران تأسیسات برای تهویه، سرمایش، گرمایش و لوله‌کشی.
