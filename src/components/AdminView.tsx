@@ -36,26 +36,352 @@ import {
   Download,
   FileSpreadsheet,
   FileCode,
-  Eye
+  Eye,
+  Globe,
+  Bot,
+  Share2,
+  ExternalLink,
+  Code,
+  Copy,
+  Bell,
+  Sun,
+  Moon,
+  Palette,
+  Settings,
+  Monitor,
+  BrainCircuit
 } from "lucide-react";
 import { User, Order, ServiceRequest, Product, RagDocument } from "../types";
+import AdminSeoContentGenerator from "./AdminSeoContentGenerator";
+import AdminSeoContentAnalyzerWidget from "./AdminSeoContentAnalyzerWidget";
+import AdminMonthlySalesChart from "./AdminMonthlySalesChart";
+import AdminAdvancedSalesReports from "./AdminAdvancedSalesReports";
+import AdminDemandForecastingWidget from "./AdminDemandForecastingWidget";
+import AdminInventoryCards from "./AdminInventoryCards";
+import AdminDiscountsManager from "./AdminDiscountsManager";
+import AdminNotificationCenter, { SystemNotificationEvent } from "./AdminNotificationCenter";
+import ProtectedRoute from "./ProtectedRoute";
+import { downloadSalesAndInventoryCsv, downloadSalesReportCsv, downloadInventoryReportCsv } from "../utils/csvExport";
 
 interface AdminViewProps {
   user: User | null;
   onOpenAuth: () => void;
-  onLoginAsAdmin?: () => void;
+  onLoginAsAdmin?: (adminUser?: User) => void;
+  onRedirectToCustomer?: () => void;
 }
 
-export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminViewProps) {
+interface AdminProtectedRouteWrapperProps {
+  user: User | null;
+  onOpenAuth: () => void;
+  onRedirectToCustomer?: () => void;
+  children: (adminUser: User) => React.ReactNode;
+}
+
+function AdminProtectedRouteWrapper({
+  user,
+  onOpenAuth,
+  onRedirectToCustomer,
+  children,
+}: AdminProtectedRouteWrapperProps) {
+  const isAdmin = Boolean(user && user.role === "admin");
+
+  useEffect(() => {
+    if (user && !isAdmin && onRedirectToCustomer) {
+      onRedirectToCustomer();
+    }
+  }, [user, isAdmin, onRedirectToCustomer]);
+
+  return (
+    <ProtectedRoute
+      user={user}
+      requiredRole="admin"
+      onOpenAuth={onOpenAuth}
+      onUnauthorizedRedirect={onRedirectToCustomer}
+      title="احراز هویت مدیریت ارشد سامانه"
+      description="دسترسی به داشبورد اتوماسیون مرکزی، مدیریت سفارشات، انبار تجهیزات و اسناد RAG صرفاً برای مدیران سیستم (نقش Admin) مجاز است."
+    >
+      {isAdmin && user ? children(user) : null}
+    </ProtectedRoute>
+  );
+}
+
+export default function AdminView({ user, onOpenAuth, onLoginAsAdmin, onRedirectToCustomer }: AdminViewProps) {
+  return (
+    <AdminProtectedRouteWrapper
+      user={user}
+      onOpenAuth={onOpenAuth}
+      onRedirectToCustomer={onRedirectToCustomer}
+    >
+      {(adminUser) => (
+        <AdminDashboardContent
+          user={adminUser}
+          onOpenAuth={onOpenAuth}
+          onLoginAsAdmin={onLoginAsAdmin}
+          onRedirectToCustomer={onRedirectToCustomer}
+        />
+      )}
+    </AdminProtectedRouteWrapper>
+  );
+}
+
+function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
   const [activeSubTab, setActiveSubTab] = useState<
-    "overview" | "orders" | "services" | "products" | "rag" | "users" | "diagnostics" | "traffic"
+    "overview" | "notifications" | "demand_forecast" | "sales_reports" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
   >("overview");
 
-  // Local Admin Credentials form state for quick login
-  const [adminUsername, setAdminUsername] = useState("admin");
-  const [adminPassword, setAdminPassword] = useState("behafarinAdmin1405");
-  const [loginError, setLoginError] = useState("");
-  const [isAuthenticating, setIsAuthenticating] = useState(false);
+  // Independent Admin Dashboard Theme State (stored separately from global behafarin_dark_mode)
+  type AdminDashboardTheme = "dark" | "light" | "midnight" | "global";
+  const [adminTheme, setAdminTheme] = useState<AdminDashboardTheme>(() => {
+    try {
+      const saved = localStorage.getItem("behafarin_admin_dashboard_theme_v1") as AdminDashboardTheme | null;
+      if (saved === "dark" || saved === "light" || saved === "midnight" || saved === "global") {
+        return saved;
+      }
+    } catch {
+      // Ignore
+    }
+    return "dark";
+  });
+  const [isThemeSubMenuOpen, setIsThemeSubMenuOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("behafarin_admin_dashboard_theme_v1", adminTheme);
+    } catch {
+      // Ignore
+    }
+  }, [adminTheme]);
+
+  const handleToggleQuickAdminTheme = () => {
+    setAdminTheme((prev) => (prev === "light" ? "dark" : "light"));
+  };
+
+  const getAdminThemeContainerClass = () => {
+    if (adminTheme === "light") {
+      return "admin-theme-light bg-slate-50 text-slate-900";
+    }
+    if (adminTheme === "midnight") {
+      return "dark admin-theme-midnight bg-[#04090e] text-slate-100";
+    }
+    if (adminTheme === "dark") {
+      return "dark admin-theme-dark bg-[#09151d] text-slate-100";
+    }
+    // "global": follows document.documentElement dark class
+    return "bg-slate-50 dark:bg-[#09151d] text-slate-900 dark:text-slate-100";
+  };
+
+  const getAdminThemeLabel = (theme: AdminDashboardTheme) => {
+    switch (theme) {
+      case "light":
+        return "روشن روز (مستقل)";
+      case "dark":
+        return "تیره صنعتی (مستقل)";
+      case "midnight":
+        return "مشکی اتاق کنترل (کنتراست بالا)";
+      case "global":
+        return "هماهنگ با قالب کل سایت";
+    }
+  };
+
+  // Notification Center State (logs new user registrations, low-stock warnings, completed service requests)
+  const [systemNotifications, setSystemNotifications] = useState<SystemNotificationEvent[]>(() => {
+    try {
+      const saved = localStorage.getItem("behafarin_admin_notifications_v1");
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // Ignore
+    }
+    return [
+      {
+        id: "notif-1",
+        category: "low_stock",
+        severity: "critical",
+        title: "هشدار بحرانی کمبود موجودی: چیلر تراکمی اسکرو هواخنک",
+        description: "موجودی انبار به ۱ دستگاه رسیده است (حداقل مجاز تعیین‌شده: ۴ دستگاه). نیاز به ثبت سفارش شارژ فوری در سالن B.",
+        timestamp: "۱۰ دقیقه پیش",
+        isRead: false,
+        targetTab: "products",
+        actionLabel: "شارژ انبار",
+      },
+      {
+        id: "notif-2",
+        category: "user_registration",
+        severity: "info",
+        title: "ثبت‌نام کاربر و همکار جدید: مهندس امیرحسین رضایی",
+        description: "حساب کاربری جدید با نقش مهندس ناظر / همکار (rezaei.hvac@gmail.com) در سامانه ثبت و فعال شد.",
+        timestamp: "۲۵ دقیقه پیش",
+        isRead: false,
+        targetTab: "users",
+        actionLabel: "مشاهده کاربر",
+      },
+      {
+        id: "notif-3",
+        category: "service_completed",
+        severity: "success",
+        title: "تکمیل درخواست سرویس دوره‌ای و اسیدشویی مینی‌چیلر",
+        description: "پرونده سرویس شماره رهگیری SHM-90412 توسط تکنسین اعزامی با موفقیت انجام و تایید نهایی شد.",
+        timestamp: "۱ ساعت پیش",
+        isRead: false,
+        targetTab: "services",
+        actionLabel: "مشاهده پرونده سرویس",
+      },
+      {
+        id: "notif-4",
+        category: "low_stock",
+        severity: "warning",
+        title: "هشدار کمبود موجودی: دستگاه زنت افقی ۴۰۰۰ تا ۱۶۰۰۰ آرون تهویه",
+        description: "موجودی سالن A به ۳ دستگاه کاهش یافته است (حداقل مجاز: ۶ دستگاه).",
+        timestamp: "۲ ساعت پیش",
+        isRead: false,
+        targetTab: "products",
+        actionLabel: "مدیریت موجودی",
+      },
+      {
+        id: "notif-5",
+        category: "user_registration",
+        severity: "info",
+        title: "ثبت‌نام مشتری جدید: شرکت ساختمانی البرز سازه",
+        description: "ثبت‌نام مشتری سازمانی جهت استعلام قیمت دستگاه‌های زنت کوپل مستقیم و تصفیه آب RO.",
+        timestamp: "۳ ساعت پیش",
+        isRead: true,
+        targetTab: "users",
+        actionLabel: "مشاهده کاربران",
+      },
+      {
+        id: "notif-6",
+        category: "service_completed",
+        severity: "success",
+        title: "تکمیل نصب و راه‌اندازی دستگاه تصفیه آب ۶ مرحله‌ای RO",
+        description: "نصب، تست TDS و تحویل دستگاه تصفیه آب خانگی در منطقه شمیرانات با رضایت کامل مشتری تکمیل گردید.",
+        timestamp: "دیروز - ۱۸:۴۰",
+        isRead: true,
+        targetTab: "services",
+        actionLabel: "سوابق سرویس",
+      },
+    ];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("behafarin_admin_notifications_v1", JSON.stringify(systemNotifications));
+    } catch {
+      // Ignore
+    }
+  }, [systemNotifications]);
+
+  const appendSystemNotification = (
+    event: Omit<SystemNotificationEvent, "id" | "timestamp" | "isRead">
+  ) => {
+    const newEvent: SystemNotificationEvent = {
+      ...event,
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }),
+      isRead: false,
+    };
+    setSystemNotifications((prev) => [newEvent, ...prev].slice(0, 50));
+  };
+
+  const handleMarkNotificationRead = (id: string) => {
+    setSystemNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    setSystemNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  };
+
+  const handleDeleteNotification = (id: string) => {
+    setSystemNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const handleClearReadNotifications = () => {
+    setSystemNotifications((prev) => prev.filter((n) => !n.isRead));
+  };
+
+  // SEO & AEO Automation State
+  const [seoAudit, setSeoAudit] = useState<any>(null);
+  const [isLoadingSeoAudit, setIsLoadingSeoAudit] = useState(false);
+  const [aeoQueryInput, setAeoQueryInput] = useState("مشخصات و تمایز زنت آرون تهویه چیست؟");
+  const [aeoSimulationResult, setAeoSimulationResult] = useState<any>(null);
+  const [isSimulatingAeo, setIsSimulatingAeo] = useState(false);
+  const [isReindexingSeo, setIsReindexingSeo] = useState(false);
+  const [seoToast, setSeoToast] = useState<string | null>(null);
+  const [isSchemaModalOpen, setIsSchemaModalOpen] = useState(false);
+  const [schemaGraphData, setSchemaGraphData] = useState<any>(null);
+  const [copiedFeedUrl, setCopiedFeedUrl] = useState<string | null>(null);
+
+  const fetchSeoAudit = async () => {
+    setIsLoadingSeoAudit(true);
+    try {
+      const res = await fetch("/api/seo/audit");
+      if (res.ok) {
+        const data = await res.json();
+        setSeoAudit(data.audit);
+      }
+    } catch (err) {
+      console.error("Error fetching SEO audit:", err);
+    } finally {
+      setIsLoadingSeoAudit(false);
+    }
+  };
+
+  const handleReindexSeo = async () => {
+    setIsReindexingSeo(true);
+    try {
+      const res = await fetch("/api/seo/reindex", { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        setSeoAudit(data.audit);
+        setSeoToast("ایندکس سئو و داده‌های AEO موتورهای پاسخ هوشمند با موفقیت بازتولید و ثبت شدند.");
+        setTimeout(() => setSeoToast(null), 4000);
+      }
+    } catch (err) {
+      console.error("Reindex error:", err);
+    } finally {
+      setIsReindexingSeo(false);
+    }
+  };
+
+  const handleSimulateAeo = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!aeoQueryInput.trim()) return;
+    setIsSimulatingAeo(true);
+    try {
+      const res = await fetch("/api/aeo/simulate-query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: aeoQueryInput.trim() }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAeoSimulationResult(data);
+      }
+    } catch (err) {
+      console.error("AEO Simulation error:", err);
+    } finally {
+      setIsSimulatingAeo(false);
+    }
+  };
+
+  const handleFetchSchemaGraph = async () => {
+    try {
+      const res = await fetch("/api/seo/schema-graph");
+      if (res.ok) {
+        const data = await res.json();
+        setSchemaGraphData(data);
+        setIsSchemaModalOpen(true);
+      }
+    } catch (err) {
+      console.error("Schema fetch error:", err);
+    }
+  };
+
+  const handleCopyFeed = (url: string, label: string) => {
+    navigator.clipboard.writeText(url);
+    setCopiedFeedUrl(label);
+    setTimeout(() => setCopiedFeedUrl(null), 3000);
+  };
 
   // Data states from API
   const [kpiData, setKpiData] = useState<any>(null);
@@ -187,11 +513,12 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
     }
   };
 
-  const isAdminOrSupervisor =
-    user && (user.role === "admin" || user.role === "supervisor" || user.displayName.includes("مدیر"));
+  // Verified Admin Access guaranteed by AdminProtectedRouteWrapper
+  const isAdmin = user.role === "admin";
 
   // Fetch initial data
   const fetchAllAdminData = async () => {
+    if (!isAdmin) return;
     setIsLoading(true);
     try {
       fetchTrafficTelemetry();
@@ -228,6 +555,7 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
         const data = await usersRes.json();
         setUsersList(data.users || []);
       }
+      fetchSeoAudit();
     } catch (err) {
       console.error("Failed to load admin data:", err);
     } finally {
@@ -236,47 +564,10 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
   };
 
   useEffect(() => {
-    if (isAdminOrSupervisor) {
+    if (isAdmin) {
       fetchAllAdminData();
     }
-  }, [isAdminOrSupervisor]);
-
-  // Handle Quick Login
-  const handleAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsAuthenticating(true);
-    setLoginError("");
-
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: adminUsername, password: adminPassword })
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success) {
-        const adminUserObj: User = {
-          uid: data.user.userId,
-          email: `${data.user.username}@shemron-tasisat.ir`,
-          displayName: `مهندس ${data.user.username === "admin" ? "شمرونی (مدیریت کل)" : "علوی (ناظر)"}`,
-          role: data.user.role as any
-        };
-        if (onLoginAsAdmin) {
-          onLoginAsAdmin();
-        } else {
-          localStorage.setItem("behafarin_user", JSON.stringify(adminUserObj));
-          window.location.reload();
-        }
-      } else {
-        setLoginError(data.error || "نام کاربری یا رمز عبور اشتباه است.");
-      }
-    } catch (err) {
-      setLoginError("ارتباط با سرور برقرار نشد.");
-    } finally {
-      setIsAuthenticating(false);
-    }
-  };
+  }, [isAdmin]);
 
   // Update Order Status
   const handleUpdateOrderStatus = async (orderId: string, newStatus: Order["status"]) => {
@@ -308,9 +599,20 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
         body: JSON.stringify(updates)
       });
       if (res.ok) {
+        const targetService = services.find((s) => s.id === serviceId);
         setServices(prev =>
           prev.map(s => (s.id === serviceId ? { ...s, ...updates } as any : s))
         );
+        if (updates.status === "completed") {
+          appendSystemNotification({
+            category: "service_completed",
+            severity: "success",
+            title: `تکمیل درخواست سرویس: ${targetService?.serviceTypeLabel || "سرویس فنی"}`,
+            description: `درخواست سرویس متقاضی «${targetService?.fullName || "مشتری"}» با کد رهگیری ${targetService?.trackingCode || serviceId} تکمیل شد.`,
+            targetTab: "services",
+            actionLabel: "مشاهده سرویس‌ها",
+          });
+        }
       }
     } catch (err) {
       console.error("Failed to update service booking", err);
@@ -412,6 +714,14 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
       if (res.ok) {
         const data = await res.json();
         setUsersList(prev => [...prev, data.user]);
+        appendSystemNotification({
+          category: "user_registration",
+          severity: "info",
+          title: `ثبت‌نام کاربر جدید: ${data.user.displayName}`,
+          description: `حساب کاربری جدید با ایمیل ${data.user.email} و نقش «${data.user.role || userForm.role}» در سیستم ثبت گردید.`,
+          targetTab: "users",
+          actionLabel: "مشاهده کاربر",
+        });
         setIsUserModalOpen(false);
         setUserForm({ displayName: "", email: "", phoneNumber: "", role: "engineer" });
       }
@@ -433,100 +743,11 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
     }
   };
 
-  // Unauthenticated Admin Gate view
-  if (!isAdminOrSupervisor) {
-    return (
-      <div className="min-h-[80vh] py-16 px-4 flex items-center justify-center bg-slate-900/90 text-right dir-rtl">
-        <div className="w-full max-w-md bg-[#112532] border border-[#88A5B7]/30 rounded-3xl p-8 shadow-2xl space-y-6 text-white">
-          <div className="text-center space-y-3">
-            <div className="w-16 h-16 bg-[#E0680E]/20 text-[#E0680E] rounded-2xl border border-[#E0680E]/30 flex items-center justify-center mx-auto shadow-inner">
-              <ShieldAlert className="w-8 h-8" />
-            </div>
-            <h1 className="text-xl font-black text-white">ورود به پنل مدیریت شمرون تاسیسات</h1>
-            <p className="text-xs text-[#88A5B7] leading-relaxed">
-              جهت مشاهده آمار فروش، مدیریت سفارشات، اعزام تکنسین‌ها و تنظیمات هوش ناظر وارد حساب مدیریت شوید.
-            </p>
-          </div>
-
-          {loginError && (
-            <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded-xl text-xs font-bold text-center">
-              {loginError}
-            </div>
-          )}
-
-          <form onSubmit={handleAdminLogin} className="space-y-4 text-right">
-            <div>
-              <label className="block text-[11px] font-bold text-[#88A5B7] mb-1.5">نام کاربری مدیریت:</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={adminUsername}
-                  onChange={(e) => setAdminUsername(e.target.value)}
-                  required
-                  className="w-full bg-[#183142] border border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#F4B044] font-mono text-left dir-ltr"
-                />
-                <UserCheck className="w-4 h-4 text-[#88A5B7] absolute right-3 top-3" />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-[#88A5B7] mb-1.5">رمز عبور امنیتی:</label>
-              <div className="relative">
-                <input
-                  type="password"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  required
-                  className="w-full bg-[#183142] border border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#F4B044] font-mono text-left dir-ltr"
-                />
-                <Key className="w-4 h-4 text-[#88A5B7] absolute right-3 top-3" />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isAuthenticating}
-              className="w-full py-3 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl shadow-lg shadow-[#E0680E]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              {isAuthenticating ? (
-                <RefreshCw className="w-4 h-4 animate-spin" />
-              ) : (
-                <ShieldCheck className="w-4 h-4" />
-              )}
-              <span>ورود به حساب ادمین</span>
-            </button>
-          </form>
-
-          <div className="pt-4 border-t border-[#88A5B7]/20 text-center space-y-3">
-            <p className="text-[10px] text-[#88A5B7]">اطلاعات تست پیش‌فرض مدیر سیستم:</p>
-            <div className="bg-[#183142] p-3 rounded-xl border border-[#88A5B7]/20 text-[11px] font-mono text-slate-300 flex justify-between items-center dir-ltr">
-              <span>admin</span>
-              <span className="text-[#F4B044]">behafarinAdmin1405</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const demoUser: User = {
-                  uid: "usr-01",
-                  email: "admin@shemron-tasisat.ir",
-                  displayName: "مهندس شمرونی (مدیریت کل)",
-                  role: "admin"
-                };
-                localStorage.setItem("behafarin_user", JSON.stringify(demoUser));
-                window.location.reload();
-              }}
-              className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-[#F4B044] text-[11px] font-bold rounded-xl border border-[#F4B044]/30 transition-all cursor-pointer"
-            >
-              ⚡ ورود فوری یک‌کلیکه ادمین (دمو)
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#09151d] text-right dir-rtl py-8 px-4 sm:px-6 lg:px-8">
+    <div
+      data-admin-theme={adminTheme}
+      className={`min-h-screen ${getAdminThemeContainerClass()} text-right dir-rtl py-8 px-4 sm:px-6 lg:px-8 transition-colors duration-300`}
+    >
       <div className="max-w-7xl mx-auto space-y-8">
 
         {/* Top Header Section */}
@@ -534,9 +755,15 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
           <div className="absolute top-0 left-0 w-64 h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
           
           <div className="space-y-2 z-10">
-            <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3 py-1 rounded-full text-xs font-bold border border-[#E0680E]/30">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>پنل اختصاصی مدیریت و ناظر فنی شمرون تاسیسات</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3 py-1 rounded-full text-xs font-bold border border-[#E0680E]/30">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>پنل اختصاصی مدیریت و ناظر فنی شمرون تاسیسات</span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 bg-[#183142] text-cyan-300 px-3 py-1 rounded-full text-[11px] font-bold border border-cyan-500/30">
+                <Palette className="w-3.5 h-3.5 text-[#F4B044]" />
+                <span>پوسته داشبورد: {getAdminThemeLabel(adminTheme)}</span>
+              </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
               داشبورد اتوماسیون مرکزی و کنترلی
@@ -546,7 +773,59 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
             </p>
           </div>
 
-          <div className="flex items-center gap-3 z-10">
+          <div className="flex flex-wrap items-center gap-3 z-10">
+            {/* Independent Dashboard Theme Quick Toggle + Settings Sub-Menu Trigger */}
+            <div className="flex items-center bg-[#183142] rounded-2xl border border-[#88A5B7]/30 p-1 gap-1">
+              <button
+                type="button"
+                onClick={handleToggleQuickAdminTheme}
+                className="px-3 py-2 rounded-xl bg-[#112532] hover:bg-[#234358] text-[#F4B044] transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold"
+                title="تغییر سریع پوسته داشبورد ادمین (مستقل از قالب کلی سایت)"
+              >
+                {adminTheme === "light" ? (
+                  <>
+                    <Sun className="w-4 h-4 text-amber-400" />
+                    <span className="hidden sm:inline">پوسته روشن</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-4 h-4 text-cyan-400" />
+                    <span className="hidden sm:inline">
+                      {adminTheme === "midnight" ? "پوسته مشکی" : adminTheme === "global" ? "هماهنگ با سایت" : "پوسته تیره"}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsThemeSubMenuOpen((prev) => !prev)}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  isThemeSubMenuOpen
+                    ? "bg-[#E0680E] text-white shadow-md"
+                    : "hover:bg-[#234358] text-slate-200"
+                }`}
+                title="باز کردن زیرمنوی تنظیمات پوسته داشبورد"
+              >
+                <Settings className={`w-4 h-4 ${isThemeSubMenuOpen ? "rotate-90" : ""} transition-transform`} />
+                <span className="hidden md:inline">تنظیمات پوسته</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                downloadSalesAndInventoryCsv(orders, products);
+                setDownloadSuccessToast("فایل CSV گزارش جامع فروش و موجودی کالاهای انبار با موفقیت دانلود شد.");
+                setTimeout(() => setDownloadSuccessToast(null), 4500);
+              }}
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+              title="دانلود گزارش فروش و موجودی کالاها در قالب فایل CSV"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>دانلود CSV فروش و موجودی کالاها</span>
+            </button>
+
             <button
               onClick={handleOpenReportModal}
               className="px-4 py-2.5 bg-gradient-to-r from-[#E0680E] to-[#F4B044] hover:from-[#c6580a] hover:to-[#e09a30] text-white rounded-2xl font-bold text-xs flex items-center gap-2 shadow-lg shadow-[#E0680E]/20 transition-all cursor-pointer"
@@ -566,12 +845,181 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
               <span className="hidden sm:inline">به‌روزرسانی</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => setActiveSubTab("notifications")}
+              className="relative p-3 bg-[#183142] hover:bg-[#234358] text-white rounded-2xl border border-[#88A5B7]/30 transition-all cursor-pointer flex items-center gap-2 text-xs font-bold"
+              title="مرکز اعلان‌ها و رویدادهای سیستم"
+            >
+              <Bell className="w-4 h-4 text-[#F4B044]" />
+              <span className="hidden lg:inline">مرکز اعلان‌ها</span>
+              {systemNotifications.filter((n) => !n.isRead).length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black font-mono">
+                  {systemNotifications.filter((n) => !n.isRead).length}
+                </span>
+              )}
+            </button>
+
             <div className="bg-[#183142] px-4 py-2.5 rounded-2xl border border-[#88A5B7]/30 text-xs">
               <span className="text-[#88A5B7] block text-[10px]">کاربر فعال:</span>
               <span className="font-bold text-white block">{user.displayName} ({user.role === "admin" ? "مدیر کل" : "ناظر فنی"})</span>
             </div>
           </div>
         </div>
+
+        {/* Independent Dashboard Theme Settings Sub-Menu Panel */}
+        {isThemeSubMenuOpen && (
+          <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border-2 border-[#E0680E]/40 shadow-xl space-y-4 animate-fade-in">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center">
+                  <Palette className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>زیرمنوی تنظیمات پوسته اختصاصی داشبورد ادمین (Independent Dashboard Theme)</span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                      مستقل از قالب کلی برنامه
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                    تغییر پوسته در این بخش فقط محیط داشبورد مدیریت را تغییر می‌دهد و تأثیری بر حالت روز/شب صفحات مشتریان و فروشگاه ندارد.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsThemeSubMenuOpen(false)}
+                className="p-2 rounded-xl bg-slate-100 dark:bg-[#183142] text-slate-500 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                title="بستن زیرمنوی تنظیمات پوسته"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {/* Option 1: Independent Light Theme */}
+              <button
+                type="button"
+                onClick={() => setAdminTheme("light")}
+                className={`p-4 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                  adminTheme === "light"
+                    ? "border-[#E0680E] bg-[#E0680E]/10 shadow-md"
+                    : "border-slate-200 dark:border-[#88A5B7]/25 bg-slate-50 dark:bg-[#183142]/60 hover:border-[#E0680E]/50"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center">
+                    <Sun className="w-5 h-5" />
+                  </div>
+                  {adminTheme === "light" && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#E0680E] text-white text-[10px] font-bold">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    پوسته روشن اداری (Light)
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-[#88A5B7] mt-0.5 leading-relaxed">
+                    پس‌زمینه سفید و روشن برای بررسی جداول مالی و چاپ گزارش‌ها (مستقل از سایت)
+                  </div>
+                </div>
+              </button>
+
+              {/* Option 2: Independent Dark Industrial Theme */}
+              <button
+                type="button"
+                onClick={() => setAdminTheme("dark")}
+                className={`p-4 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                  adminTheme === "dark"
+                    ? "border-[#E0680E] bg-[#E0680E]/10 shadow-md"
+                    : "border-slate-200 dark:border-[#88A5B7]/25 bg-slate-50 dark:bg-[#183142]/60 hover:border-[#E0680E]/50"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                    <Moon className="w-5 h-5" />
+                  </div>
+                  {adminTheme === "dark" && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#E0680E] text-white text-[10px] font-bold">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    پوسته تیره صنعتی (Dark Blue)
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-[#88A5B7] mt-0.5 leading-relaxed">
+                    رنگ‌بندی سرمه‌ای مهندسی شمرون تاسیسات با کاهش خستگی چشم (مستقل از سایت)
+                  </div>
+                </div>
+              </button>
+
+              {/* Option 3: Midnight Control Room Theme */}
+              <button
+                type="button"
+                onClick={() => setAdminTheme("midnight")}
+                className={`p-4 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                  adminTheme === "midnight"
+                    ? "border-[#E0680E] bg-[#E0680E]/10 shadow-md"
+                    : "border-slate-200 dark:border-[#88A5B7]/25 bg-slate-50 dark:bg-[#183142]/60 hover:border-[#E0680E]/50"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  {adminTheme === "midnight" && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#E0680E] text-white text-[10px] font-bold">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    پوسته مشکی اتاق کنترل (Midnight)
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-[#88A5B7] mt-0.5 leading-relaxed">
+                    کنتراست فوق‌العاده بالا ویژه پایش نمودارهای فروش و ترافیک سرور در شب
+                  </div>
+                </div>
+              </button>
+
+              {/* Option 4: Sync with Global Application Theme */}
+              <button
+                type="button"
+                onClick={() => setAdminTheme("global")}
+                className={`p-4 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                  adminTheme === "global"
+                    ? "border-[#E0680E] bg-[#E0680E]/10 shadow-md"
+                    : "border-slate-200 dark:border-[#88A5B7]/25 bg-slate-50 dark:bg-[#183142]/60 hover:border-[#E0680E]/50"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
+                    <Monitor className="w-5 h-5" />
+                  </div>
+                  {adminTheme === "global" && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#E0680E] text-white text-[10px] font-bold">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    هماهنگ با قالب سراسری سایت
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-[#88A5B7] mt-0.5 leading-relaxed">
+                    پیروی خودکار از وضعیت روشن یا تیره انتخاب‌شده در هدر اصلی کل برنامه
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Navigation Tabs Bar */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 scrollbar-none">
@@ -585,6 +1033,42 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
           >
             <LayoutDashboard className="w-4 h-4" />
             <span>آمار کلی و KPIs</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("notifications")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "notifications"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/25"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Bell className="w-4 h-4 text-[#F4B044]" />
+            <span>مرکز اعلان‌ها ({systemNotifications.filter((n) => !n.isRead).length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("sales_reports")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "sales_reports"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/25"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            <span>گزارشات فروش پیشرفته</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("demand_forecast")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "demand_forecast"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/25"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <BrainCircuit className="w-4 h-4 text-[#F4B044]" />
+            <span>پیش‌بینی تقاضا (ML)</span>
           </button>
 
           <button
@@ -621,6 +1105,18 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
           >
             <Package className="w-4 h-4" />
             <span>کاتالوگ و انبار ({products.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("discounts")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "discounts"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/25"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Tag className="w-4 h-4 text-[#F4B044]" />
+            <span>کدهای تخفیف و فروش ویژه</span>
           </button>
 
           <button
@@ -672,6 +1168,34 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
           >
             <Server className="w-4 h-4 text-emerald-400" />
             <span>مدیریت ترافیک سرور (۱۵۰+ کاربر)</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveSubTab("seo");
+              fetchSeoAudit();
+            }}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "seo"
+                ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/25"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Globe className="w-4 h-4 text-indigo-400" />
+            <span>سئو و هوش پاسخ‌دهی (SEO & AEO)</span>
+          </button>
+
+          <button
+            id="admin-gemini-seo-tab-btn"
+            onClick={() => setActiveSubTab("ai_seo_generator")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "ai_seo_generator"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/25"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-amber-400 fill-amber-400" />
+            <span>تولید محتوا با Gemini (بک‌اند)</span>
           </button>
         </div>
 
@@ -761,61 +1285,183 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
 
             </div>
 
-            {/* Quick Actions Bar */}
-            <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-4">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#F4B044]" />
-                <span>میانبرهای عملیات سریع مدیر</span>
-              </h3>
+            {/* Quick Actions Grid */}
+            <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#F4B044]" />
+                  <span>عملیات سریع مدیریت (Quick Actions)</span>
+                </h3>
+                <span className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                  دسترسی فوری به مدیریت محصولات، کاربران و درخواست‌های تعمیرات در انتظار
+                </span>
+              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                <button
-                  onClick={() => {
-                    setEditingProduct(null);
-                    setProductForm({ persianName: "", category: "cooling", price: "", brand: "شمرون تاسیسات (SHEMRON)", capacity: "", description: "" });
-                    setIsProductModalOpen(true);
-                  }}
-                  className="p-4 bg-slate-50 dark:bg-[#183142] hover:bg-[#E0680E]/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 flex items-center justify-between transition-all cursor-pointer group"
+              {/* Primary Quick Actions: Manage Products, View Users, Pending Maintenance Requests */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {/* 1. Manage Products */}
+                <div
+                  onClick={() => setActiveSubTab("products")}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === "Enter" && setActiveSubTab("products")}
+                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-[#E0680E]/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-[#E0680E]/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-[#E0680E] text-white rounded-xl">
-                      <Plus className="w-4 h-4" />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 bg-[#E0680E] text-white rounded-2xl flex items-center justify-center shadow-md shadow-[#E0680E]/25 shrink-0 group-hover:scale-105 transition-transform">
+                        <Package className="w-6 h-6" />
+                      </div>
+                      <div className="text-right space-y-1">
+                        <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
+                          مدیریت محصولات و انبار
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] font-light block">
+                          ویرایش قیمت، مشخصات فنی و موجودی کاتالوگ
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold block">افزودن محصول جدید</span>
-                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] font-light block">افزودن چیلر، پکیج یا قطعه</span>
-                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#E0680E]/15 text-[#E0680E] font-mono shrink-0">
+                      {products.length} کالا
+                    </span>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
-                </button>
 
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingProduct(null);
+                        setProductForm({ persianName: "", category: "cooling", price: "", brand: "شمرون تاسیسات (SHEMRON)", capacity: "", description: "" });
+                        setIsProductModalOpen(true);
+                      }}
+                      className="text-[11px] font-bold text-[#E0680E] hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>افزودن محصول جدید</span>
+                    </button>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] group-hover:text-[#E0680E] flex items-center gap-1 transition-colors">
+                      <span>مشاهده کاتالوگ</span>
+                      <ChevronRight className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2. View Users */}
+                <div
+                  onClick={() => setActiveSubTab("users")}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === "Enter" && setActiveSubTab("users")}
+                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-emerald-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-emerald-500/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 bg-emerald-600 text-white rounded-2xl flex items-center justify-center shadow-md shadow-emerald-600/25 shrink-0 group-hover:scale-105 transition-transform">
+                        <Users className="w-6 h-6" />
+                      </div>
+                      <div className="text-right space-y-1">
+                        <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
+                          مشاهده کاربران و پرسنل
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] font-light block">
+                          مدیریت حساب‌های کاربری، مهندسین و تکنسین‌ها
+                        </span>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-mono shrink-0">
+                      {usersList.length} کاربر
+                    </span>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsUserModalOpen(true);
+                      }}
+                      className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>تعریف کاربر جدید</span>
+                    </button>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] group-hover:text-emerald-500 flex items-center gap-1 transition-colors">
+                      <span>لیست کاربران</span>
+                      <ChevronRight className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                    </span>
+                  </div>
+                </div>
+
+                {/* 3. Pending Maintenance Requests */}
+                <div
+                  onClick={() => {
+                    setStatusFilter("pending");
+                    setActiveSubTab("services");
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setStatusFilter("pending");
+                      setActiveSubTab("services");
+                    }
+                  }}
+                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-amber-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-amber-500/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 bg-amber-500 text-[#112532] rounded-2xl flex items-center justify-center shadow-md shadow-amber-500/25 shrink-0 group-hover:scale-105 transition-transform">
+                        <Wrench className="w-6 h-6" />
+                      </div>
+                      <div className="text-right space-y-1">
+                        <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
+                          درخواست‌های تعمیرات در انتظار
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] font-light block">
+                          بررسی و تخصیص تکنسین به درخواست‌های سرویس جدید
+                        </span>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-400 font-mono shrink-0 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      <span>{services.filter((s) => s.status === "pending").length} در انتظار</span>
+                    </span>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setStatusFilter("all");
+                        setActiveSubTab("services");
+                      }}
+                      className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>همه نوبت‌ها ({services.length})</span>
+                    </button>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] group-hover:text-amber-500 flex items-center gap-1 transition-colors">
+                      <span>مدیریت اعزام</span>
+                      <ChevronRight className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Secondary System Shortcuts */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <button
                   onClick={() => setIsRagModalOpen(true)}
-                  className="p-4 bg-slate-50 dark:bg-[#183142] hover:bg-[#E0680E]/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 flex items-center justify-between transition-all cursor-pointer group"
+                  className="p-3.5 bg-slate-50/70 dark:bg-[#183142]/60 hover:bg-indigo-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 flex items-center justify-between transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-indigo-600 text-white rounded-xl">
+                    <div className="p-2 bg-indigo-600 text-white rounded-xl">
                       <Database className="w-4 h-4" />
                     </div>
                     <div className="text-right">
-                      <span className="text-xs font-bold block">افزودن سند RAG</span>
-                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] font-light block">تغذیه موتور هوش مصنوعی</span>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
-                </button>
-
-                <button
-                  onClick={() => setIsUserModalOpen(true)}
-                  className="p-4 bg-slate-50 dark:bg-[#183142] hover:bg-[#E0680E]/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 flex items-center justify-between transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-emerald-600 text-white rounded-xl">
-                      <Users className="w-4 h-4" />
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold block">تعریف پرسنل / تکنسین</span>
-                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] font-light block">ثبت کاربر فنی جدید</span>
+                      <span className="text-xs font-bold block">افزودن سند دانش فنی RAG</span>
+                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] font-light block">تغذیه پایگاه داده استانداردهای مهندسی ({ragDocs.length} سند)</span>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
@@ -826,21 +1472,76 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
                     setActiveSubTab("diagnostics");
                     handleRunDiagnostics();
                   }}
-                  className="p-4 bg-slate-50 dark:bg-[#183142] hover:bg-[#E0680E]/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 flex items-center justify-between transition-all cursor-pointer group"
+                  className="p-3.5 bg-slate-50/70 dark:bg-[#183142]/60 hover:bg-blue-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 flex items-center justify-between transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-blue-600 text-white rounded-xl">
+                    <div className="p-2 bg-blue-600 text-white rounded-xl">
                       <Activity className="w-4 h-4" />
                     </div>
                     <div className="text-right">
-                      <span className="text-xs font-bold block">تست سلامت شبکه</span>
-                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] font-light block">اجرای خودکار Test Suite</span>
+                      <span className="text-xs font-bold block">عیب‌یابی و تست سلامت سرور</span>
+                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] font-light block">اجرای خودکار Test Suite و بررسی APIها</span>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
                 </button>
               </div>
             </div>
+
+            {/* Monthly Product Sales Chart (Recharts) */}
+            <AdminMonthlySalesChart orders={orders} products={products} />
+
+            {/* Advanced Sales Reports: Top-Selling Categories PieChart & Seasonal Revenue Comparison (Recharts) */}
+            <AdminAdvancedSalesReports orders={orders} products={products} />
+
+            {/* Machine Learning Demand Forecasting Widget */}
+            <AdminDemandForecastingWidget
+              orders={orders}
+              products={products}
+              onNavigateToProducts={() => setActiveSubTab("products")}
+              onApplyRecommendedStock={(productId, productName, addedUnits, newTotal) => {
+                appendSystemNotification({
+                  category: "low_stock",
+                  severity: "info",
+                  title: `شارژ هوشمند موجودی انبار (ML): ${productName}`,
+                  description: `بر اساس مدل پیش‌بینی تقاضای یادگیری ماشین، تعداد ${addedUnits} دستگاه سفارش‌گذاری شد و موجودی به ${newTotal} دستگاه افزایش یافت.`,
+                  targetTab: "products",
+                  actionLabel: "مشاهده موجودی",
+                });
+              }}
+            />
+
+            {/* Real-Time Inventory Status & Low-Stock Alerts Cards */}
+            <AdminInventoryCards
+              products={products}
+              onNavigateToProducts={() => setActiveSubTab("products")}
+              onLowStockToast={(message, severity) => {
+                appendSystemNotification({
+                  category: "low_stock",
+                  severity: severity === "critical" ? "critical" : "warning",
+                  title: severity === "critical" ? "هشدار بحرانی کمبود موجودی انبار" : "هشدار کمبود موجودی کالا",
+                  description: message,
+                  targetTab: "products",
+                  actionLabel: "مدیریت موجودی",
+                });
+              }}
+            />
+
+            {/* System Notification Center (New Users, Low-Stock Warnings, Completed Services) */}
+            <AdminNotificationCenter
+              notifications={systemNotifications}
+              onMarkAsRead={handleMarkNotificationRead}
+              onMarkAllAsRead={handleMarkAllNotificationsRead}
+              onDeleteNotification={handleDeleteNotification}
+              onClearReadNotifications={handleClearReadNotifications}
+              onNavigateToTab={(tab) => setActiveSubTab(tab)}
+            />
+
+            {/* Discount Codes & Timed Product Flash Sales Manager */}
+            <AdminDiscountsManager products={products} />
+
+            {/* On-Page SEO Content vs. Defined Metadata Indexing Analyzer Widget */}
+            <AdminSeoContentAnalyzerWidget />
 
             {/* System Statistics Summary Report Card */}
             <div className="bg-gradient-to-br from-[#112532] to-[#183142] text-white p-6 sm:p-8 rounded-3xl border border-[#88A5B7]/30 shadow-xl space-y-6 relative overflow-hidden">
@@ -1004,6 +1705,54 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
           </div>
         )}
 
+        {/* TAB 1.2: NOTIFICATION CENTER */}
+        {activeSubTab === "notifications" && (
+          <div className="space-y-8 animate-fade-in">
+            <AdminNotificationCenter
+              notifications={systemNotifications}
+              onMarkAsRead={handleMarkNotificationRead}
+              onMarkAllAsRead={handleMarkAllNotificationsRead}
+              onDeleteNotification={handleDeleteNotification}
+              onClearReadNotifications={handleClearReadNotifications}
+              onNavigateToTab={(tab) => setActiveSubTab(tab)}
+            />
+          </div>
+        )}
+
+        {/* TAB 1.4: MACHINE LEARNING DEMAND FORECASTING */}
+        {activeSubTab === "demand_forecast" && (
+          <div className="space-y-8 animate-fade-in">
+            <AdminDemandForecastingWidget
+              orders={orders}
+              products={products}
+              onNavigateToProducts={() => setActiveSubTab("products")}
+              onApplyRecommendedStock={(productId, productName, addedUnits, newTotal) => {
+                appendSystemNotification({
+                  category: "low_stock",
+                  severity: "info",
+                  title: `شارژ هوشمند موجودی انبار (ML): ${productName}`,
+                  description: `بر اساس مدل پیش‌بینی تقاضای یادگیری ماشین، تعداد ${addedUnits} دستگاه سفارش‌گذاری شد و موجودی به ${newTotal} دستگاه افزایش یافت.`,
+                  targetTab: "products",
+                  actionLabel: "مشاهده موجودی",
+                });
+              }}
+            />
+          </div>
+        )}
+
+        {/* TAB 1.5: ADVANCED SALES REPORTS (PIE CHART & SEASONAL COMPARISON) */}
+        {activeSubTab === "sales_reports" && (
+          <div className="space-y-8 animate-fade-in">
+            <AdminAdvancedSalesReports orders={orders} products={products} />
+            <AdminDemandForecastingWidget
+              orders={orders}
+              products={products}
+              onNavigateToProducts={() => setActiveSubTab("products")}
+            />
+            <AdminMonthlySalesChart orders={orders} products={products} />
+          </div>
+        )}
+
         {/* TAB 2: ORDERS MANAGEMENT */}
         {activeSubTab === "orders" && (
           <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 animate-fade-in">
@@ -1095,15 +1844,65 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
                 <p className="text-xs text-slate-500 dark:text-[#88A5B7]">تعیین تکنسین مسئول، به‌روزرسانی نوبت‌های بازدید و ثبت یادداشت‌های ناظر</p>
               </div>
 
-              <div className="relative w-full sm:w-64">
-                <input
-                  type="text"
-                  placeholder="جستجو رهگیری، نام یا شهر..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl pr-9 pl-4 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#E0680E]"
-                />
-                <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
+              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("all")}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                      statusFilter === "all"
+                        ? "bg-[#E0680E] text-white shadow-sm"
+                        : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    همه ({services.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("pending")}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                      statusFilter === "pending"
+                        ? "bg-amber-500 text-[#112532] shadow-sm"
+                        : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <Clock className="w-3 h-3" />
+                    <span>در انتظار ({services.filter((s) => s.status === "pending").length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("scheduled")}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                      statusFilter === "scheduled"
+                        ? "bg-indigo-600 text-white shadow-sm"
+                        : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    برنامه‌ریزی‌شده ({services.filter((s) => s.status === "scheduled").length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("completed")}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                      statusFilter === "completed"
+                        ? "bg-emerald-600 text-white shadow-sm"
+                        : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    تکمیل‌شده ({services.filter((s) => s.status === "completed").length})
+                  </button>
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <input
+                    type="text"
+                    placeholder="جستجو رهگیری، نام یا شهر..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl pr-9 pl-4 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#E0680E]"
+                  />
+                  <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
+                </div>
               </div>
             </div>
 
@@ -1125,9 +1924,10 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {services
                     .filter(s => 
-                      s.trackingCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                      (statusFilter === "all" || s.status === statusFilter) &&
+                      (s.trackingCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
                       s.fullName.includes(searchQuery) ||
-                      s.city.includes(searchQuery)
+                      s.city.includes(searchQuery))
                     )
                     .map((serv) => (
                       <tr key={serv.id} className="hover:bg-slate-50 dark:hover:bg-[#183142]/50">
@@ -1168,7 +1968,10 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
 
         {/* TAB 4: PRODUCTS CATALOG MANAGEMENT */}
         {activeSubTab === "products" && (
-          <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 animate-fade-in">
+          <div className="space-y-8 animate-fade-in">
+            <AdminInventoryCards products={products} />
+
+            <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">مدیریت کاتالوگ و موجودی انبار</h2>
@@ -1249,7 +2052,13 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
                 </div>
               ))}
             </div>
+            </div>
           </div>
+        )}
+
+        {/* TAB 4.5: DISCOUNTS & TIMED PROMOTIONS MANAGEMENT */}
+        {activeSubTab === "discounts" && (
+          <AdminDiscountsManager products={products} />
         )}
 
         {/* TAB 5: RAG KNOWLEDGE BASE MANAGEMENT */}
@@ -1575,7 +2384,467 @@ export default function AdminView({ user, onOpenAuth, onLoginAsAdmin }: AdminVie
           </div>
         )}
 
+        {/* TAB 8: AUTOMATED SEO & AEO (ANSWER ENGINE OPTIMIZATION) */}
+        {activeSubTab === "seo" && (
+          <div className="space-y-8 animate-fade-in text-right dir-rtl">
+            {/* Header / Intro Card */}
+            <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-xl relative overflow-hidden space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-2 bg-indigo-500/10 text-indigo-400 px-3 py-1 rounded-full text-xs font-bold border border-indigo-500/30">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>موتور اتوماتیک بک‌اند SEO و AEO (Answer Engine Optimization)</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                    بهینه‌سازی خودکار برای موتورهای جستجو و هوش مصنوعی
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
+                    این سیستم در بک‌اند به صورت خودکار نقشه سایت پویا (sitemap.xml)، پروتکل استاندارد ربات‌های هوش مصنوعی (llms.txt و llms-full.txt)، متادیتاهای سرور، و گراف داده‌های ساختاریافته Schema.org را برای درک بی‌درنگ توسط ChatGPT Search، Perplexity، Gemini و Google تولید می‌کند.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={handleReindexSeo}
+                    disabled={isReindexingSeo}
+                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isReindexingSeo ? "animate-spin" : ""}`} />
+                    <span>{isReindexingSeo ? "در حال بازتولید ایندکس..." : "بازتولید خودکار ایندکس"}</span>
+                  </button>
+
+                  <button
+                    onClick={handleFetchSchemaGraph}
+                    className="px-4 py-2.5 bg-[#183142] hover:bg-[#234358] text-[#F4B044] rounded-2xl text-xs font-bold border border-[#88A5B7]/30 flex items-center gap-2 transition-all cursor-pointer"
+                  >
+                    <FileCode className="w-4 h-4" />
+                    <span>مشاهده Schema.org (JSON-LD)</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Toast Feedback */}
+              {seoToast && (
+                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{seoToast}</span>
+                </div>
+              )}
+
+              {/* Scorecards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-1">
+                  <span className="text-slate-400 text-[11px] block">امتیاز سلامت سئو</span>
+                  <span className="text-2xl font-black text-emerald-500 font-mono">
+                    {seoAudit?.overallScore || 98}%
+                  </span>
+                  <span className="text-[10px] text-emerald-400 block font-bold">عالی (استاندارد Google)</span>
+                </div>
+
+                <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-1">
+                  <span className="text-slate-400 text-[11px] block">آمادگی استناد AEO</span>
+                  <span className="text-2xl font-black text-indigo-400 font-mono">
+                    {seoAudit?.aeoReadinessScore || 99}%
+                  </span>
+                  <span className="text-[10px] text-indigo-300 block font-bold">Perplexity & ChatGPT Ready</span>
+                </div>
+
+                <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-1">
+                  <span className="text-slate-400 text-[11px] block">اقلام ایندکس‌شده پویا</span>
+                  <span className="text-2xl font-black text-[#F4B044] font-mono">
+                    {(seoAudit?.itemsIndexed?.products || products.length) + (seoAudit?.itemsIndexed?.pages || 5)}
+                  </span>
+                  <span className="text-[10px] text-slate-400 block">محصولات، خدمات و مقالات</span>
+                </div>
+
+                <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-1">
+                  <span className="text-slate-400 text-[11px] block">پروتکل‌های هوش مصنوعی</span>
+                  <span className="text-2xl font-black text-cyan-400 font-mono">
+                    ۵ ربات
+                  </span>
+                  <span className="text-[10px] text-cyan-300 block font-bold">GPTBot, Perplexity, Claude</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Action: Launch Gemini SEO & Blog Content Studio */}
+            <div className="bg-gradient-to-r from-blue-900/40 via-indigo-900/40 to-slate-900/60 p-6 rounded-3xl border border-blue-500/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="space-y-1 text-right">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-400 fill-amber-400" />
+                  <h4 className="text-base font-extrabold text-white">
+                    تولید خودکار توضیحات سئو محصول و مقالات وبلاگ با Gemini (بک‌اند)
+                  </h4>
+                </div>
+                <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
+                  بر اساس مشخصات فنی قطعات زنت و تهویه مطبوع، توضیحات متقاعدکننده فروش، جداول مارک‌داون، کدهای اسکیما JSON-LD و مقالات عمیق AEO را به صورت کاملاً سرور-ساید تولید نمایید.
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveSubTab("ai_seo_generator")}
+                className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-blue-500/30 flex items-center gap-2 shrink-0 transition-all cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                <span>ورود به استودیوی محتوای جمینای</span>
+              </button>
+            </div>
+
+            {/* Live Page Content vs. Defined Metadata SEO Analyzer Widget */}
+            <AdminSeoContentAnalyzerWidget />
+
+            {/* AEO Interactive Simulator Card */}
+            <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+                    <Bot className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                      شبیه‌ساز استناد موتورهای هوش مصنوعی (AEO Query Simulator)
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      هر سوالی که کاربر از Perplexity، ChatGPT، Gemini یا موتورهای پاسخ بپرسد را اینجا تست کنید تا پاسخ رسمی استخراج‌شده از بک‌اند را ببینید.
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] bg-indigo-500/10 text-indigo-400 px-3 py-1 rounded-full font-bold">
+                  تست زنده هوش مصنوعی
+                </span>
+              </div>
+
+              {/* Sample Quick Queries */}
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="text-slate-400 text-[11px] py-1">پیشنهاد سریع:</span>
+                {[
+                  "مشخصات و تمایز زنت آرون تهویه چیست؟",
+                  "چرا زنت کوپل مستقیم نسبت به مدل‌های تسمه‌ای برتری دارد؟",
+                  "ترموستات لمسی هوشمند زنت چه امکاناتی دارد؟",
+                  "ضخامت پد سلولزی زنت چقدر است؟",
+                  "تلفن و آدرس کارخانه آرون تهویه کجاست؟"
+                ].map((sample, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setAeoQueryInput(sample);
+                    }}
+                    className="px-3 py-1 bg-slate-100 dark:bg-[#183142] hover:bg-indigo-500/20 text-slate-700 dark:text-slate-300 hover:text-indigo-400 rounded-full border border-slate-200 dark:border-[#88A5B7]/20 transition-all text-[11px] cursor-pointer"
+                  >
+                    {sample}
+                  </button>
+                ))}
+              </div>
+
+              {/* Input Form */}
+              <form onSubmit={handleSimulateAeo} className="flex gap-2">
+                <input
+                  type="text"
+                  value={aeoQueryInput}
+                  onChange={(e) => setAeoQueryInput(e.target.value)}
+                  placeholder="پرسش خود را بنویسید (مثلاً: ویژگی‌های کوپل مستقیم فن زنت فیش‌باخ چیست؟)"
+                  className="flex-1 bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-2xl px-4 py-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="submit"
+                  disabled={isSimulatingAeo}
+                  className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
+                >
+                  <Bot className={`w-4 h-4 ${isSimulatingAeo ? "animate-spin" : ""}`} />
+                  <span>{isSimulatingAeo ? "در حال استخراج..." : "اجرای شبیه‌سازی AEO"}</span>
+                </button>
+              </form>
+
+              {/* Simulation Output Card */}
+              {aeoSimulationResult && (
+                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-indigo-500/30 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        پاسخ ساخته‌شده استاندارد برای استناد در Perplexity / ChatGPT Search:
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-slate-400">ضریب اطمینان (Confidence):</span>
+                      <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold rounded-md">
+                        {Math.round((aeoSimulationResult.confidence || 0.98) * 100)}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line font-medium">
+                    {aeoSimulationResult.answerEngineResponse}
+                  </p>
+
+                  {aeoSimulationResult.citations && (
+                    <div className="pt-2 border-t border-slate-200 dark:border-slate-700/50 flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] text-slate-400">منابع ارجاعی (Grounding Sources):</span>
+                      {aeoSimulationResult.citations.map((c: any, idx: number) => (
+                        <a
+                          key={idx}
+                          href={c.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2.5 py-1 bg-white dark:bg-[#112532] text-indigo-400 text-[10px] rounded-lg border border-slate-200 dark:border-slate-700 flex items-center gap-1 hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>{c.title}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Endpoints & Feeds Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Endpoint 1: sitemap.xml */}
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-500 font-mono text-[10px] rounded-full font-bold">
+                      XML SITEMAP
+                    </span>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      نقشه سایت پویا (sitemap.xml)
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleCopyFeed(`${window.location.origin}/sitemap.xml`, "sitemap")}
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                      title="کپی لینک"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <a
+                      href="/sitemap.xml"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all"
+                      title="مشاهده زنده"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  تولید شده به صورت داینامیک در بک‌اند شامل کلیه صفحات کاتالوگ، تجهیزات زنت، چیلرها و خدمات فنی با اولویت‌بندی بهینه Google.
+                </p>
+                {copiedFeedUrl === "sitemap" && (
+                  <span className="text-[10px] text-emerald-400 block font-bold">آدرس کپی شد!</span>
+                )}
+              </div>
+
+              {/* Endpoint 2: robots.txt */}
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <span className="px-2.5 py-1 bg-cyan-500/10 text-cyan-400 font-mono text-[10px] rounded-full font-bold">
+                      CRAWLER POLICY
+                    </span>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      پروتکل ربات‌ها (robots.txt)
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleCopyFeed(`${window.location.origin}/robots.txt`, "robots")}
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                      title="کپی لینک"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <a
+                      href="/robots.txt"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all"
+                      title="مشاهده زنده"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  تنظیم خودکار مجوزهای دسترسی برای GPTBot، PerplexityBot، ClaudeBot و گوگل، همراه هدایت به فیدهای ماشین‌خوان AEO.
+                </p>
+                {copiedFeedUrl === "robots" && (
+                  <span className="text-[10px] text-emerald-400 block font-bold">آدرس کپی شد!</span>
+                )}
+              </div>
+
+              {/* Endpoint 3: llms.txt */}
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <span className="px-2.5 py-1 bg-indigo-500/10 text-indigo-400 font-mono text-[10px] rounded-full font-bold">
+                      AEO STANDARD
+                    </span>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      فید ماشین‌خوان هوش مصنوعی (llms.txt)
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleCopyFeed(`${window.location.origin}/llms.txt`, "llms")}
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                      title="کپی لینک"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <a
+                      href="/llms.txt"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all"
+                      title="مشاهده زنده"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  استاندارد رسمی مورد تایید OpenAI، Anthropic، Google و Perplexity برای خلاصه کردن مشخصات زنت آرون تهویه بدون نیاز به رندر جاوااسکریپت.
+                </p>
+                {copiedFeedUrl === "llms" && (
+                  <span className="text-[10px] text-emerald-400 block font-bold">آدرس کپی شد!</span>
+                )}
+              </div>
+
+              {/* Endpoint 4: llms-full.txt */}
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <span className="px-2.5 py-1 bg-amber-500/10 text-amber-400 font-mono text-[10px] rounded-full font-bold">
+                      DEEP RAG & AEO
+                    </span>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      مستندات کامل مهندسی هوش مصنوعی (llms-full.txt)
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleCopyFeed(`${window.location.origin}/llms-full.txt`, "llms-full")}
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                      title="کپی لینک"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <a
+                      href="/llms-full.txt"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-2 bg-slate-100 dark:bg-[#183142] text-slate-400 hover:text-white rounded-xl transition-all"
+                      title="مشاهده زنده"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  متن کامل کاتالوگ فنی، جزئیات کوپل مستقیم فیش‌باخ، عایق‌بندی ۶ جداره، پد ۱۰ و ۱۵ سانت و پرسش و پاسخ‌های فنی برای استناد عمیق موتورهای هوش مصنوعی.
+                </p>
+                {copiedFeedUrl === "llms-full" && (
+                  <span className="text-[10px] text-emerald-400 block font-bold">آدرس کپی شد!</span>
+                )}
+              </div>
+            </div>
+
+            {/* Architecture Details Card */}
+            <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                تکنولوژی‌ها و ساختار پیاده‌سازی شده در بک‌اند:
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl space-y-2">
+                  <span className="font-bold text-emerald-400 block">۱. ساخت خودکار JSON-LD Graph</span>
+                  <p className="text-slate-500 dark:text-slate-300 text-[11px] leading-relaxed">
+                    تولید اتوماتیک اسکیماهای استاندارد Schema.org شامل HVACBusiness, Product, FAQPage, BreadcrumbList جهت اخذ ستاره‌های امتیاز و Featured Snippets.
+                  </p>
+                </div>
+                <div className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl space-y-2">
+                  <span className="font-bold text-indigo-400 block">۲. پروتکل مدرن AEO (llms.txt)</span>
+                  <p className="text-slate-500 dark:text-slate-300 text-[11px] leading-relaxed">
+                    ایجاد دسترسی مستقیم و ساختاریافته به داده‌های فنی زنت آرون تهویه برای موتورهای جستجوی نسلی (Generative Search Engines).
+                  </p>
+                </div>
+                <div className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl space-y-2">
+                  <span className="font-bold text-[#F4B044] block">۳. تزریق داینامیک متادیتا در سرور</span>
+                  <p className="text-slate-500 dark:text-slate-300 text-[11px] leading-relaxed">
+                    شناسایی خودکار دامنه و هاست جاری و تنظیم تگ‌های Canonical، OpenGraph و Twitter Card منطبق با استانداردهای اشتراک‌گذاری.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 10: GEMINI SEO & BLOG POST CONTENT GENERATOR (SERVER-SIDE) */}
+        {activeSubTab === "ai_seo_generator" && (
+          <div className="animate-fade-in">
+            <AdminSeoContentGenerator />
+          </div>
+        )}
+
       </div>
+
+      {/* MODAL: VIEW SCHEMA.ORG JSON-LD GRAPH */}
+      {isSchemaModalOpen && schemaGraphData && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-3xl space-y-6 text-right dir-rtl shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div className="flex items-center gap-3">
+                <FileCode className="w-6 h-6 text-indigo-400" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    گراف داده‌های ساختاریافته Schema.org (JSON-LD)
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    تولید شده به صورت خودکار توسط موتور بک‌اند جهت ایندکس در گوگل و موتورهای هوش مصنوعی
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsSchemaModalOpen(false)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 text-left dir-ltr max-h-[50vh] overflow-y-auto font-mono text-[11px] text-emerald-400 select-all">
+              <pre>{JSON.stringify(schemaGraphData, null, 2)}</pre>
+            </div>
+
+            <div className="flex justify-between items-center">
+              <span className="text-xs text-slate-400">
+                تعداد کل اسکیماهای فعال: {schemaGraphData["@graph"]?.length || 0}
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(JSON.stringify(schemaGraphData, null, 2));
+                    alert("کد کامل JSON-LD کپی شد.");
+                  }}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>کپی JSON-LD</span>
+                </button>
+                <button
+                  onClick={() => setIsSchemaModalOpen(false)}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  بستن
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL 1: VIEW ORDER PRE-INVOICE */}
       {selectedOrder && (

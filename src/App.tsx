@@ -8,8 +8,10 @@ import CalculatorView from "./components/CalculatorView";
 import CartView from "./components/CartView";
 import SupportChat from "./components/SupportChat";
 import TrackView from "./components/TrackView";
+import FAQView from "./components/FAQView";
 import SupervisorView from "./components/SupervisorView";
 import AdminView from "./components/AdminView";
+import CustomerDashboard from "./components/CustomerDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AuthModal from "./components/AuthModal";
 import Breadcrumbs from "./components/Breadcrumbs";
@@ -64,7 +66,14 @@ export default function App() {
   const handleLoginSuccess = (loggedInUser: User) => {
     setUser(loggedInUser);
     localStorage.setItem("behafarin_user", JSON.stringify(loggedInUser));
-    addToast("success", `خوش آمدید ${loggedInUser.displayName}`);
+
+    if (loggedInUser.role === "admin") {
+      addToast("success", `خوش آمدید، مدیر محترم سیستم`);
+      handleSetCurrentTab("admin");
+    } else {
+      addToast("info", `خوش آمدید ${loggedInUser.displayName}. شما به پنل کاربری هدایت شدید.`);
+      handleSetCurrentTab("customer");
+    }
   };
 
   const handleLogout = () => {
@@ -78,6 +87,20 @@ export default function App() {
     setCurrentTab(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // Guard: If someone attempts to view admin tab without admin role, redirect away.
+  // If admin attempts to view customer tab, redirect to admin tab (admin has exclusively the management panel).
+  useEffect(() => {
+    if (currentTab === "admin") {
+      if (!user || user.role !== "admin") {
+        setCurrentTab(user ? "customer" : "home");
+      }
+    } else if (currentTab === "customer") {
+      if (user?.role === "admin") {
+        setCurrentTab("admin");
+      }
+    }
+  }, [currentTab, user]);
 
   // Track scroll for back to top button
   useEffect(() => {
@@ -196,25 +219,33 @@ export default function App() {
         {currentTab === "services" && <ServiceView />}
         {currentTab === "calculator" && <CalculatorView />}
         {currentTab === "track" && <TrackView />}
+        {currentTab === "faq" && <FAQView setCurrentTab={handleSetCurrentTab} />}
         {currentTab === "supervisor" && (
           <ProtectedRoute user={user} onOpenAuth={() => setIsAuthModalOpen(true)}>
             <SupervisorView />
           </ProtectedRoute>
         )}
+        {currentTab === "customer" && (
+          <CustomerDashboard
+            user={user}
+            setCurrentTab={handleSetCurrentTab}
+            onLogout={handleLogout}
+          />
+        )}
         {currentTab === "admin" && (
           <AdminView
             user={user}
             onOpenAuth={() => setIsAuthModalOpen(true)}
-            onLoginAsAdmin={() => {
-              const demoAdmin: User = {
-                uid: "usr-01",
-                email: "admin@shemron-tasisat.ir",
-                displayName: "مهندس شمرونی (مدیریت کل)",
-                role: "admin"
-              };
-              setUser(demoAdmin);
-              localStorage.setItem("behafarin_user", JSON.stringify(demoAdmin));
-              addToast("success", "ورود موفق به عنوان مدیر ارشد سیستم");
+            onRedirectToCustomer={() => {
+              handleSetCurrentTab("customer");
+              addToast("info", "شما به پنل کاربری خود هدایت شدید.");
+            }}
+            onLoginAsAdmin={(adminUser) => {
+              if (adminUser) {
+                setUser(adminUser);
+                localStorage.setItem("behafarin_user", JSON.stringify(adminUser));
+                addToast("success", "ورود موفق به عنوان مدیر سیستم");
+              }
             }}
           />
         )}

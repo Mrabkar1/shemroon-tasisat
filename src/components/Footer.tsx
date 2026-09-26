@@ -54,12 +54,17 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 </button>
               </li>
               <li>
-                <button onClick={() => setCurrentTab("calculator")} className="hover:text-[#F4B044] transition-colors">
+                <button onClick={() => setCurrentTab("calculator")} className="hover:text-[#F4B044] transition-colors cursor-pointer">
                   محاسبه‌گر ظرفیت پکیج و چیلر
                 </button>
               </li>
               <li>
-                <button onClick={() => setCurrentTab("cart")} className="hover:text-[#F4B044] transition-colors">
+                <button onClick={() => setCurrentTab("faq")} className="hover:text-[#F4B044] transition-colors cursor-pointer">
+                  سوالات متداول، نصب و گارانتی
+                </button>
+              </li>
+              <li>
+                <button onClick={() => setCurrentTab("cart")} className="hover:text-[#F4B044] transition-colors cursor-pointer">
                   سبد خرید و فاکتور
                 </button>
               </li>

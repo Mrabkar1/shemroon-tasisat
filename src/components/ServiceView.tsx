@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Wrench, ShieldCheck, Settings, Activity, FileText, CheckCircle, Clock, Calendar, Search, MapPin, User, Phone, ArrowLeft, ArrowRight, BookOpen, Trash2, Users, Compass, Globe } from "lucide-react";
 import { SERVICE_TYPES, IRANIAN_CITIES } from "../data";
 import { ServiceRequest } from "../types";
+import AlertBanner from "./common/AlertBanner";
 
 const SERVICE_IMAGE_PATH = "/src/assets/images/hvac_service_1782567497269.jpg";
 
@@ -90,6 +91,7 @@ export default function ServiceView() {
   const [preferredTime, setPreferredTime] = useState("morning");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
   
   // Tracking lists
   const [trackingCodeSearch, setTrackingCodeSearch] = useState("");
@@ -113,8 +115,14 @@ export default function ServiceView() {
 
   const handleCreateRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (!selectedService || !fullName || !phoneNumber || !preferredDate || !address) {
-      alert("لطفاً تمامی فیلدهای ستاره‌دار را تکمیل کنید.");
+      setFormError("لطفاً تمامی فیلدهای ستاره‌دار (نام، شماره تماس، تاریخ حضور و نشانی پروژه) را تکمیل فرمایید.");
+      return;
+    }
+
+    if (phoneNumber && !/^09\d{9}$/.test(phoneNumber.trim())) {
+      setFormError("شماره همراه وارد شده نامعتبر است. لطفاً شماره را ۱۱ رقمی و با ۰۹ وارد نمایید.");
       return;
     }
 
@@ -150,7 +158,7 @@ export default function ServiceView() {
         setJustSubmittedRequest(newRequest);
         setStep(4);
       } else {
-        alert(data.error || "خطایی در ثبت درخواست رخ داد.");
+        setFormError(data.error || "خطایی در ثبت درخواست خدمات مهندسی رخ داد.");
       }
     } catch (err) {
       console.error("Failed to post booking:", err);
@@ -461,6 +469,15 @@ export default function ServiceView() {
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium resize-none"
                   />
                 </div>
+
+                {formError && (
+                  <AlertBanner
+                    type="error"
+                    title="نقص اطلاعات در فرم اعزام کارشناس"
+                    message={formError}
+                    onClose={() => setFormError(null)}
+                  />
+                )}
 
                 <div className="flex justify-between pt-6 border-t border-slate-50">
                   <button

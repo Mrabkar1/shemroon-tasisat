@@ -48,24 +48,32 @@ export default function Header({
     return () => clearInterval(interval);
   }, []);
 
+  const isAdmin = user?.role === "admin";
+
   const navItems = [
     { id: "home", label: "صفحه اصلی" },
     { id: "store", label: "فروشگاه تجهیزات خانگی" },
     { id: "services", label: "خدمات تاسیسات منزل" },
     { id: "calculator", label: "محاسبه‌گر آنلاین ظرفیت" },
     { id: "track", label: "پیگیری سفارش و سرویسکار" },
-    { id: "supervisor", label: "دستیار هوشمند ناظر" },
-    { id: "admin", label: "پنل مدیریت" },
+    { id: "faq", label: "سوالات متداول و گارانتی" },
+    { id: "supervisor", label: "پنل همکاران" },
+    ...(isAdmin
+      ? [{ id: "admin", label: "پنل مدیریت" }]
+      : user
+      ? [{ id: "customer", label: "پنل کاربری من" }]
+      : []
+    )
   ];
 
   return (
     <header className="sticky top-0 z-50 bg-[#112532]/95 backdrop-blur-md border-b border-[#88A5B7]/20 text-white shadow-lg">
-      <div className="w-full max-w-[1536px] mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="flex items-center justify-between h-20 lg:h-24">
+      <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between py-2.5 xl:py-0 xl:h-22 gap-y-2.5">
           
           {/* Logo Section */}
-          <div className="flex items-center gap-4 sm:gap-5 cursor-pointer shrink-0" onClick={() => setCurrentTab("home")}>
-            <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl overflow-hidden shadow-md shadow-[#E0680E]/25 border border-[#F4B044]/30 bg-[#112532] shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 cursor-pointer shrink-0" onClick={() => setCurrentTab("home")}>
+            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl overflow-hidden shadow-md shadow-[#E0680E]/25 border border-[#F4B044]/30 bg-[#112532] shrink-0">
               <img 
                 src="/src/assets/images/behafarin_hvac_logo_1786451713445.jpg" 
                 alt="لوگوی شمرون تاسیسات" 
@@ -74,60 +82,64 @@ export default function Header({
               />
             </div>
             <div className="space-y-0.5">
-              <span className="text-xl lg:text-2xl font-bold tracking-tight text-white block">
+              <span className="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-white block whitespace-nowrap">
                 مجموعه <span className="text-[#F4B044] font-extrabold">شمرون تاسیسات</span>
               </span>
-              <span className="text-[10px] lg:text-[11px] text-[#88A5B7] block font-light tracking-wide">
+              <span className="hidden sm:block xl:hidden 2xl:block text-[10px] text-[#88A5B7] font-light tracking-wide">
                 ارائه‌دهنده تجهیزات و خدمات مهندسی تهویه مطبوع، سرمایش و گرمایش
               </span>
             </div>
           </div>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center space-x-reverse space-x-1.5 lg:space-x-2">
+          {/* Main Navigation Headers - Always Visible on All Viewports */}
+          <nav
+            aria-label="منوی اصلی"
+            className="order-3 xl:order-none w-full xl:w-auto flex items-center justify-start sm:justify-center gap-1 sm:gap-1.5 lg:gap-2 overflow-x-auto pt-2.5 pb-1 xl:p-0 border-t border-[#88A5B7]/15 xl:border-t-0"
+          >
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setCurrentTab(item.id)}
-                className={`px-3.5 lg:px-4 py-2.5 rounded-xl text-xs lg:text-sm font-semibold transition-all duration-200 flex items-center cursor-pointer ${
+                className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs lg:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   currentTab === item.id
                     ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/25"
-                    : "text-slate-300 hover:text-white hover:bg-[#88A5B7]/15"
+                    : "text-slate-200 hover:text-white bg-[#183142]/60 xl:bg-transparent hover:bg-[#88A5B7]/15"
                 }`}
               >
                 {item.id === "calculator" && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4B044] text-[#112532] ml-1.5 animate-pulse">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4B044] text-[#112532] animate-pulse">
                     هوشمند
                   </span>
                 )}
                 {item.id === "supervisor" && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#88A5B7] text-[#112532] ml-1.5 animate-pulse">
-                    RAG
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#88A5B7] text-[#112532] animate-pulse">
+                    ویژه
                   </span>
                 )}
-                {item.label}
+                <span>{item.label}</span>
               </button>
             ))}
           </nav>
 
-          {/* Right side contact & cart */}
-          <div className="hidden md:flex items-center space-x-reverse space-x-3 lg:space-x-4 shrink-0">
+          {/* Left side contact, cart, theme & auth */}
+          <div className="hidden md:flex items-center gap-2.5 lg:gap-3 shrink-0">
             {/* Quick Consultation Call */}
             <a
               href="tel:02133003658"
-              className="h-11 px-3.5 lg:px-4 flex items-center space-x-reverse space-x-2.5 bg-[#183142] hover:bg-[#234358] text-slate-200 hover:text-white rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer"
+              title="خط ویژه مشاوره: 021-33003658"
+              className="h-10 lg:h-11 px-3 lg:px-3.5 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 hover:text-white rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer"
             >
               <Phone className="w-4 h-4 text-[#F4B044] shrink-0" />
-              <div className="text-right">
-                <span className="text-[9px] text-[#88A5B7] block">خط ویژه مشاوره</span>
-                <span className="font-mono text-xs lg:text-sm font-bold text-slate-200 block tracking-wider">021-33003658</span>
+              <div className="text-right hidden lg:block xl:hidden 2xl:block">
+                <span className="text-[9px] text-[#88A5B7] block leading-tight">خط ویژه مشاوره</span>
+                <span className="font-mono text-xs font-bold text-slate-200 block tracking-wider">021-33003658</span>
               </div>
             </a>
 
             {/* Shopping Cart Button */}
             <button
               onClick={() => setCurrentTab("cart")}
-              className={`h-11 w-11 flex items-center justify-center relative rounded-xl transition-all duration-200 border cursor-pointer ${
+              className={`h-10 w-10 lg:h-11 lg:w-11 flex items-center justify-center relative rounded-xl transition-all duration-200 border cursor-pointer ${
                 currentTab === "cart"
                   ? "bg-[#F4B044] text-[#112532] border-[#F4B044] shadow-md shadow-[#F4B044]/25"
                   : "bg-[#183142] text-slate-200 border-[#88A5B7]/25 hover:bg-[#234358] hover:text-white"
@@ -145,7 +157,7 @@ export default function Header({
             {/* Dark Mode Toggle Button */}
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="h-11 w-11 flex items-center justify-center rounded-xl bg-[#183142] text-slate-200 hover:text-white border border-[#88A5B7]/25 hover:bg-[#234358] transition-all duration-200 cursor-pointer"
+              className="h-10 w-10 lg:h-11 lg:w-11 flex items-center justify-center rounded-xl bg-[#183142] text-slate-200 hover:text-white border border-[#88A5B7]/25 hover:bg-[#234358] transition-all duration-200 cursor-pointer"
               title={darkMode ? "فعال‌سازی حالت روز" : "فعال‌سازی حالت شب"}
             >
               {darkMode ? <Sun className="w-5 h-5 text-[#F4B044]" /> : <Moon className="w-5 h-5 text-[#88A5B7]" />}
@@ -157,12 +169,12 @@ export default function Header({
                 <button
                   type="button"
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="h-11 px-3.5 flex items-center space-x-reverse space-x-2 bg-[#183142] hover:bg-[#234358] text-slate-200 rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer"
+                  className="h-10 lg:h-11 px-3 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-full bg-[#E0680E] text-white font-bold flex items-center justify-center text-xs">
+                  <div className="w-7 h-7 rounded-full bg-[#E0680E] text-white font-bold flex items-center justify-center text-xs shrink-0">
                     {user.displayName.slice(0, 1).toUpperCase()}
                   </div>
-                  <span className="font-bold text-slate-200 max-w-[110px] truncate">{user.displayName}</span>
+                  <span className="font-bold text-slate-200 max-w-[100px] truncate">{user.displayName}</span>
                 </button>
 
                 {showUserMenu && (
@@ -171,17 +183,31 @@ export default function Header({
                       <p className="font-bold text-xs text-white truncate">{user.displayName}</p>
                       <p className="text-[10px] text-[#88A5B7] font-mono truncate">{user.email}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCurrentTab("admin");
-                        setShowUserMenu(false);
-                      }}
-                      className="w-full text-right px-3 py-2 text-xs text-[#F4B044] hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>پنل مدیریت اتوماسیون</span>
-                    </button>
+                    {isAdmin ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCurrentTab("admin");
+                          setShowUserMenu(false);
+                        }}
+                        className="w-full text-right px-3 py-2 text-xs text-[#F4B044] hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>پنل مدیریت سیستم</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCurrentTab("customer");
+                          setShowUserMenu(false);
+                        }}
+                        className="w-full text-right px-3 py-2 text-xs text-emerald-400 hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
+                      >
+                        <UserIcon className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>پنل کاربری من</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -200,7 +226,7 @@ export default function Header({
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="h-11 px-4 flex items-center space-x-reverse space-x-2 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold transition-all duration-150 shadow-md shadow-[#E0680E]/20 cursor-pointer shrink-0"
+                className="h-10 lg:h-11 px-3.5 flex items-center gap-2 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold transition-all duration-150 shadow-md shadow-[#E0680E]/20 cursor-pointer shrink-0"
               >
                 <LogIn className="w-4 h-4" />
                 <span>ورود / ثبت‌نام</span>
@@ -209,7 +235,7 @@ export default function Header({
           </div>
 
           {/* Mobile Menu Toggle & Cart */}
-          <div className="flex md:hidden items-center space-x-reverse space-x-3">
+          <div className="flex md:hidden items-center gap-2.5">
             {/* Dark Mode Toggle Button (Mobile) */}
             <button
               onClick={() => setDarkMode(!darkMode)}
@@ -265,7 +291,7 @@ export default function Header({
               )}
               {item.id === "supervisor" && (
                 <span className="mr-2 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-[#88A5B7] text-[#112532] inline-block animate-pulse">
-                  سامانه نظارت RAG
+                  ویژه نمایندگان و همکاران
                 </span>
               )}
             </button>
@@ -304,7 +330,7 @@ export default function Header({
                 className="w-full py-3 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#E0680E]/20"
               >
                 <LogIn className="w-4 h-4" />
-                <span>ورود / ثبت‌نام حساب مهندسی</span>
+                <span>ورود / ثبت‌نام</span>
               </button>
             )}
 

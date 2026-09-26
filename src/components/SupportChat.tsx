@@ -305,6 +305,15 @@ export default function SupportChat() {
                           required
                           value={callbackName}
                           onChange={(e) => setCallbackName(e.target.value)}
+                          onInvalid={(e) => {
+                            const el = e.target as HTMLInputElement;
+                            if (el.validity.valueMissing) {
+                              el.setCustomValidity("لطفاً نام و نام خانوادگی خود را وارد نمایید.");
+                            } else {
+                              el.setCustomValidity("لطفاً این فیلد را تکمیل نمایید.");
+                            }
+                          }}
+                          onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
                           placeholder="نام شما"
                           className="w-full pr-8 pl-2 py-1.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-lg text-[10px] focus:outline-none focus:border-[#E0680E] font-medium text-slate-900 dark:text-white"
                         />
@@ -316,6 +325,15 @@ export default function SupportChat() {
                           required
                           value={callbackPhone}
                           onChange={(e) => setCallbackPhone(e.target.value)}
+                          onInvalid={(e) => {
+                            const el = e.target as HTMLInputElement;
+                            if (el.validity.valueMissing) {
+                              el.setCustomValidity("لطفاً شماره تماس خود را وارد نمایید.");
+                            } else {
+                              el.setCustomValidity("لطفاً این فیلد را تکمیل نمایید.");
+                            }
+                          }}
+                          onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
                           placeholder="شماره تماس"
                           className="w-full pr-8 pl-2 py-1.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-lg text-[10px] focus:outline-none focus:border-[#E0680E] font-mono font-medium text-slate-900 dark:text-white"
                         />

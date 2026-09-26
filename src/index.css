@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
-@variant dark (&:where(.dark, .dark *));
+@variant dark (&:where(.dark, .dark *):not(:where(.admin-theme-light, .admin-theme-light *)));
 
 @theme {
   --font-sans: "Vazirmatn", "Inter", system-ui, -apple-system, sans-serif;
@@ -259,6 +259,99 @@ body::after {
 
 .dark .shadow-sm {
   shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* ==========================================================================
+   Independent Admin Dashboard Theme Scoping (.admin-theme-light / .admin-theme-midnight)
+   Ensures AdminView theme switches independently of the global html.dark state
+   ========================================================================== */
+
+.admin-theme-light {
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+.admin-theme-light .glass-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(203, 213, 225, 0.7) !important;
+}
+
+.admin-theme-light .bg-white {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.admin-theme-light .bg-slate-50 {
+  background-color: #f8fafc !important;
+}
+
+.admin-theme-light .bg-slate-100 {
+  background-color: #f1f5f9 !important;
+}
+
+.admin-theme-light .border-slate-100,
+.admin-theme-light .border-slate-200,
+.admin-theme-light .border-slate-200\/50 {
+  border-color: #e2e8f0 !important;
+}
+
+.admin-theme-light .text-slate-900 {
+  color: #0f172a !important;
+}
+
+.admin-theme-light .text-slate-800 {
+  color: #1e293b !important;
+}
+
+.admin-theme-light .text-slate-700 {
+  color: #334155 !important;
+}
+
+.admin-theme-light .text-slate-600 {
+  color: #475569 !important;
+}
+
+.admin-theme-light .text-slate-500 {
+  color: #64748b !important;
+}
+
+.admin-theme-light input,
+.admin-theme-light select,
+.admin-theme-light textarea {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.admin-theme-light input::placeholder,
+.admin-theme-light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.admin-theme-light .hover\:bg-slate-100:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.admin-theme-light .hover\:bg-slate-50:hover {
+  background-color: #f8fafc !important;
+}
+
+/* Midnight Obsidian High-Contrast Admin Theme */
+.admin-theme-midnight {
+  background-color: #04090e !important;
+  color: #f8fafc !important;
+}
+
+.admin-theme-midnight .bg-white,
+.admin-theme-midnight .dark\:bg-\[\#112532\] {
+  background-color: #08121a !important;
+  border-color: rgba(244, 176, 68, 0.22) !important;
+}
+
+.admin-theme-midnight .bg-slate-50,
+.admin-theme-midnight .dark\:bg-\[\#183142\] {
+  background-color: #0d1c28 !important;
 }
 
 /* ==========================================================================

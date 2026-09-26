@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, Home, Sparkles, Building2, Calculator, ShoppingBag, Wrench, Search, ShieldCheck } from "lucide-react";
+import { ChevronLeft, Home, Sparkles, Building2, Calculator, ShoppingBag, Wrench, Search, ShieldCheck, HelpCircle } from "lucide-react";
 
 interface BreadcrumbsProps {
   currentTab: string;
@@ -12,8 +12,10 @@ const TAB_META: Record<string, { label: string; icon: React.ElementType; subtitl
   store: { label: "فروشگاه چیلر و تجهیزات", icon: ShoppingBag, subtitle: "تامین مستقیم چیلرهای تراکمی، جذبی و فن‌کویل با گارانتی" },
   services: { label: "خدمات فنی و اعزام کارشناس", icon: Wrench, subtitle: "ثبت درخواست سرویس، نگهداری دوره‌ای و راه‌اندازی موتورخانه" },
   calculator: { label: "محاسبه‌گر آنلاین بار سرمایشی (AI)", icon: Calculator, subtitle: "محاسبه دقیق ظرفیت برودتی بر اساس استانداردهای ASHRAE" },
-  track: { label: "پیگیری سفارشات و خدمات", icon: Search, subtitle: "استعلام وضعیت فاکتور، مرسوله‌ها و تکنسین‌های اعفادی" },
-  supervisor: { label: "دستیار هوشمند ناظر تاسیسات", icon: ShieldCheck, subtitle: "استعلام آیین‌نامه‌ها، چک‌لیست‌های نظارتی و آنالیز نقشه‌ها" },
+  track: { label: "پیگیری سفارشات و خدمات", icon: Search, subtitle: "استعلام وضعیت فاکتور، مرسوله‌ها و تکنسین‌های اعزامی" },
+  faq: { label: "سوالات متداول، نصب و گارانتی", icon: HelpCircle, subtitle: "راهنمای جامع نصب تجهیزات، سرویس دوره‌ای و شرایط گارانتی شمرون تاسیسات" },
+  supervisor: { label: "پنل همکاران", icon: ShieldCheck, subtitle: "پرتال اختصاصی همکاران، پیمانکاران، نمایندگان فروش و تکنسین‌های مجاز شمرون تاسیسات" },
+  customer: { label: "پنل کاربری من", icon: Building2, subtitle: "مدیریت و پیگیری سفارشات، درخواست‌های سرویس و فاکتورها" },
   admin: { label: "پنل مدیریت اتوماسیون", icon: ShieldCheck, subtitle: "مدیریت سفارشات، پیش‌فاکتورها، اعزام تکنسین و پایگاه RAG" },
   cart: { label: "پیش‌فاکتور و سبد خرید", icon: ShoppingBag, subtitle: "بررسی اقلام انتخابی و صدور پیش‌فاکتور رسمی شمرون تاسیسات" },
 };
@@ -29,7 +31,7 @@ export default function Breadcrumbs({ currentTab, setCurrentTab, cartCount = 0 }
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         
         {/* Left/Right RTL pathing */}
-        <div className="flex items-center space-x-reverse space-x-2 text-xs font-medium">
+        <div className="flex items-center gap-2 text-xs font-medium">
           <button
             type="button"
             onClick={() => setCurrentTab("home")}
@@ -46,7 +48,7 @@ export default function Breadcrumbs({ currentTab, setCurrentTab, cartCount = 0 }
         </div>
 
         {/* Dynamic page badge / info */}
-        <div className="hidden sm:flex items-center space-x-reverse space-x-3 text-[11px] text-slate-500 dark:text-[#88A5B7]">
+        <div className="hidden sm:flex items-center gap-3 text-[11px] text-slate-500 dark:text-[#88A5B7]">
           <span className="flex items-center gap-1">
             <Sparkles className="w-3 h-3 text-[#F4B044]" />
             <span>{meta.subtitle}</span>

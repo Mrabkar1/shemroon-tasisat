@@ -1,9 +1,10 @@
 export interface User {
   uid: string;
+  username?: string;
   email: string;
   displayName: string;
   phoneNumber?: string;
-  role?: "engineer" | "client" | "supervisor" | "admin";
+  role?: "engineer" | "client" | "supervisor" | "admin" | "customer";
 }
 
 export interface ProductSpecification {
@@ -52,6 +53,8 @@ export interface ServiceRequest {
   notes?: string;
   createdAt: string;
 }
+
+export type ServiceBooking = ServiceRequest;
 
 export interface OrderItem {
   productId: string;

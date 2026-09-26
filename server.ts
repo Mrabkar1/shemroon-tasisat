@@ -3,6 +3,9 @@ import path from "path";
 import dotenv from "dotenv";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
+import { seoEngine } from "./seoEngine";
+import { generateProductSeoContent, generateBlogPostDraft } from "./geminiSeoEngine";
+import { createSeoRouter } from "./seo";
 
 dotenv.config();
 
@@ -12,6 +15,30 @@ const PORT = 3000;
 
 // Body parser middleware
 app.use(express.json());
+
+// Block any public HTTP access to internal "/پنل ادمین" directory
+app.use((req: Request, res: Response, next: NextFunction) => {
+  try {
+    const decodedPath = decodeURIComponent(req.path || "");
+    if (decodedPath.startsWith("/پنل ادمین")) {
+      return res.status(404).end();
+    }
+  } catch {
+    // Ignore malformed URI
+  }
+  next();
+});
+
+// Dynamic Host Detection for SEO Canonical URLs, Sitemap & AEO links
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const proto = typeof forwardedProto === "string" ? forwardedProto.split(",")[0].trim() : (req.protocol || "https");
+  const host = req.headers.host;
+  if (host) {
+    seoEngine.setBaseUrl(`${proto}://${host}`);
+  }
+  next();
+});
 
 // ============================================================================
 // 1. PRODUCTION SECURITY & RATE LIMITING MIDDLEWARE
@@ -221,10 +248,44 @@ export interface UserSession {
 
 const activeSessions = new Map<string, UserSession>();
 
-// Seed default supervisor credentials for authentication testing
+interface RegisteredAccount {
+  userId: string;
+  username: string;
+  displayName: string;
+  email: string;
+  phoneNumber: string;
+  password: string;
+  accountType: "individual" | "corporate" | "partner";
+  companyName?: string;
+  role: "admin" | "supervisor" | "customer";
+  createdAt: string;
+}
+
+const registeredAccounts = new Map<string, RegisteredAccount>();
+
+interface OtpChallenge {
+  identifier: string;
+  code: string;
+  expiresAt: number;
+}
+const otpChallenges = new Map<string, OtpChallenge>();
+
+function normalizeDigitsToEnglish(input: string): string {
+  return String(input || "")
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+}
+
+// Seed system authentication credentials (Strict Admin Gate: ONLY mr.abkar)
 const MOCK_USERS = [
-  { userId: "usr-01", username: "admin", password: "behafarinAdmin1405", role: "admin" as const },
-  { userId: "usr-02", username: "supervisor", password: "supervisorRasa1405", role: "supervisor" as const },
+  {
+    userId: "usr-admin-abkar",
+    username: "mr.abkar",
+    password: "Msd781623@",
+    role: "admin" as const,
+    displayName: "مهندس ابکار (مدیریت کل و مالک سیستم)",
+    email: "MR1.ABKAR@gmail.com"
+  },
 ];
 
 // Authentication Middleware
@@ -255,33 +316,370 @@ function requireRole(allowedRoles: ("admin" | "supervisor" | "customer")[]) {
   };
 }
 
-// Auth Routes
-app.post("/api/auth/login", authLoginLimiter, (req: Request, res: Response) => {
+// Auth Routes: Strict Admin vs Customer Redirection
+app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Request, res: Response) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ success: false, error: "نام کاربری و رمز عبور الزامی است." });
   }
 
-  const user = MOCK_USERS.find(u => u.username === username && u.password === password);
-  if (!user) {
-    return res.status(401).json({ success: false, error: "نام کاربری یا رمز عبور اشتباه است." });
+  const trimmedUsername = normalizeDigitsToEnglish(String(username).trim());
+  const trimmedPassword = normalizeDigitsToEnglish(String(password).trim());
+
+  // EXCLUSIVE ADMIN ACCESS IN BACKEND - ONLY mr.abkar
+  const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
+  const adminPasswordEnv = (process.env.ADMIN_PASSWORD || "Msd781623@").trim();
+  const isAdminUsername =
+    trimmedUsername.toLowerCase() === adminUsernameEnv || trimmedUsername.toLowerCase() === "mr1.abkar@gmail.com";
+
+  if (isAdminUsername) {
+    if (trimmedPassword === adminPasswordEnv) {
+      const adminToken = `jwt_admin_abkar_${Date.now()}`;
+      const adminSession: UserSession = {
+        userId: "usr-admin-abkar",
+        username: "mr.abkar",
+        role: "admin",
+        token: adminToken,
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24 Hours valid
+      };
+
+      activeSessions.set(adminToken, adminSession);
+
+      return res.json({
+        success: true,
+        isAdmin: true,
+        token: adminToken,
+        redirectTo: "admin",
+        user: {
+          userId: "usr-admin-abkar",
+          username: "mr.abkar",
+          displayName: "مدیریت ارشد",
+          email: "MR1.ABKAR@gmail.com",
+          role: "admin"
+        },
+      });
+    } else {
+      return res.status(401).json({
+        success: false,
+        error: "کلمه عبور وارد شده برای حساب مدیریت صحیح نمی‌باشد."
+      });
+    }
   }
 
-  const token = `jwt_behafarin_${Math.random().toString(36).substring(2)}${Date.now()}`;
-  const session: UserSession = {
-    userId: user.userId,
-    username: user.username,
-    role: user.role,
-    token,
-    expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24 Hours valid
+  // Check if user exists in registeredAccounts (by email or phone)
+  const lookupKey = trimmedUsername.toLowerCase();
+  const existingAccount =
+    registeredAccounts.get(lookupKey) ||
+    Array.from(registeredAccounts.values()).find(
+      (acc) => acc.phoneNumber && acc.phoneNumber === trimmedUsername
+    );
+
+  if (existingAccount) {
+    if (existingAccount.password && existingAccount.password !== trimmedPassword) {
+      return res.status(401).json({
+        success: false,
+        error: "رمز عبور وارد شده با اطلاعات حساب کاربری شما مطابقت ندارد.",
+      });
+    }
+
+    const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
+    const customerSession: UserSession = {
+      userId: existingAccount.userId,
+      username: existingAccount.email,
+      role: existingAccount.role,
+      token: customerToken,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    };
+    activeSessions.set(customerToken, customerSession);
+
+    return res.json({
+      success: true,
+      isAdmin: false,
+      token: customerToken,
+      redirectTo: "customer",
+      message: `خوش آمدید، ${existingAccount.displayName}`,
+      user: {
+        userId: existingAccount.userId,
+        username: existingAccount.email,
+        displayName: existingAccount.displayName,
+        email: existingAccount.email,
+        phoneNumber: existingAccount.phoneNumber,
+        role: existingAccount.role,
+      },
+    });
+  }
+
+  // ALL OTHER USERS: Strictly Customer Role (تنها دسترسی مشتریان)
+  const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
+  const cleanName = trimmedUsername.includes("@") ? trimmedUsername.split("@")[0] : trimmedUsername;
+  const customerSession: UserSession = {
+    userId: `usr_cust_${Math.random().toString(36).substring(2, 7)}`,
+    username: trimmedUsername,
+    role: "customer",
+    token: customerToken,
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
   };
 
-  activeSessions.set(token, session);
+  activeSessions.set(customerToken, customerSession);
 
   return res.json({
     success: true,
+    isAdmin: false,
+    token: customerToken,
+    redirectTo: "customer",
+    message: "ورود موفق به عنوان مشتری گرامی.",
+    user: {
+      userId: customerSession.userId,
+      username: customerSession.username,
+      displayName: `مشتری گرامی (${cleanName})`,
+      email: trimmedUsername.includes("@") ? trimmedUsername : `${trimmedUsername}@shemron-customer.ir`,
+      role: "customer"
+    },
+  });
+});
+
+app.post(["/api/auth/signup", "/api/auth/register"], (req: Request, res: Response) => {
+  const { displayName, email, phoneNumber, password, accountType, companyName } = req.body;
+  const cleanEmail = normalizeDigitsToEnglish(String(email || "").trim()).toLowerCase();
+  const cleanPhone = normalizeDigitsToEnglish(String(phoneNumber || "").trim());
+  const cleanPassword = normalizeDigitsToEnglish(String(password || "").trim());
+  const cleanDisplayName = String(displayName || "").trim();
+
+  if (!cleanDisplayName || !cleanEmail || !cleanPassword) {
+    return res.status(400).json({ success: false, error: "نام، ایمیل و رمز عبور الزامی است." });
+  }
+
+  if (registeredAccounts.has(cleanEmail)) {
+    return res.status(409).json({
+      success: false,
+      error: "این آدرس ایمیل قبلاً در سامانه ثبت شده است. لطفاً از بخش ورود اقدام فرمایید.",
+    });
+  }
+
+  // ALL new registrants are strictly customers
+  const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
+  const userId = `usr_cust_${Math.random().toString(36).substring(2, 7)}`;
+  const customerSession: UserSession = {
+    userId,
+    username: cleanEmail,
+    role: "customer",
+    token: customerToken,
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+  };
+
+  activeSessions.set(customerToken, customerSession);
+
+  const finalDisplayName =
+    accountType === "corporate" && companyName
+      ? `${cleanDisplayName} (${String(companyName).trim()})`
+      : cleanDisplayName;
+
+  const newAccount: RegisteredAccount = {
+    userId,
+    username: cleanEmail,
+    displayName: finalDisplayName,
+    email: cleanEmail,
+    phoneNumber: cleanPhone,
+    password: cleanPassword,
+    accountType: accountType || "individual",
+    companyName: companyName ? String(companyName).trim() : undefined,
+    role: "customer",
+    createdAt: new Date().toISOString(),
+  };
+
+  registeredAccounts.set(cleanEmail, newAccount);
+
+  return res.json({
+    success: true,
+    token: customerToken,
+    redirectTo: "customer",
+    user: {
+      userId: newAccount.userId,
+      username: newAccount.username,
+      displayName: newAccount.displayName,
+      email: newAccount.email,
+      phoneNumber: newAccount.phoneNumber,
+      role: "customer",
+    },
+  });
+});
+
+// One-Time Password (OTP) Login Endpoints
+app.post("/api/auth/send-otp", authLoginLimiter, (req: Request, res: Response) => {
+  const rawIdentifier = String(req.body?.identifier || "").trim();
+  const identifier = normalizeDigitsToEnglish(rawIdentifier).toLowerCase();
+
+  const isPhone = /^09\d{9}$/.test(identifier);
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+
+  if (!isPhone && !isEmail) {
+    return res.status(400).json({
+      success: false,
+      error: "لطفاً یک شماره موبایل معتبر (۱۱ رقمی با ۰۹) یا آدرس ایمیل معتبر وارد نمایید.",
+    });
+  }
+
+  // Generate 5-digit OTP
+  const code = String(Math.floor(10000 + Math.random() * 90000));
+  otpChallenges.set(identifier, {
+    identifier,
+    code,
+    expiresAt: Date.now() + 3 * 60 * 1000, // 3 minutes validity
+  });
+
+  return res.json({
+    success: true,
+    identifier,
+    demoOtpCode: code,
+    expiresInSeconds: 180,
+    message: isPhone
+      ? `کد تایید ۵ رقمی به شماره همراه «${identifier}» پیامک شد.`
+      : `کد تایید ۵ رقمی به آدرس ایمیل «${identifier}» ارسال شد.`,
+  });
+});
+
+app.post("/api/auth/verify-otp", authLoginLimiter, (req: Request, res: Response) => {
+  const identifier = normalizeDigitsToEnglish(String(req.body?.identifier || "").trim()).toLowerCase();
+  const code = normalizeDigitsToEnglish(String(req.body?.code || "").trim());
+
+  if (!identifier || !code) {
+    return res.status(400).json({
+      success: false,
+      error: "وارد کردن شناسه کاربری و کد تایید ۵ رقمی الزامی است.",
+    });
+  }
+
+  const challenge = otpChallenges.get(identifier);
+  if (!challenge || Date.now() > challenge.expiresAt) {
+    return res.status(400).json({
+      success: false,
+      error: "کد تایید منقضی شده است. لطفاً مجدداً درخواست ارسال کد نمایید.",
+    });
+  }
+
+  if (challenge.code !== code) {
+    return res.status(401).json({
+      success: false,
+      error: "کد تایید وارد شده صحیح نمی‌باشد.",
+    });
+  }
+
+  otpChallenges.delete(identifier);
+
+  const existingAccount =
+    registeredAccounts.get(identifier) ||
+    Array.from(registeredAccounts.values()).find((acc) => acc.phoneNumber === identifier);
+
+  const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
+  const userId = existingAccount?.userId || `usr_cust_${Math.random().toString(36).substring(2, 7)}`;
+  const displayName =
+    existingAccount?.displayName ||
+    (identifier.includes("@") ? `مشتری گرامی (${identifier.split("@")[0]})` : `کاربر شمرون (${identifier})`);
+  const email = existingAccount?.email || (identifier.includes("@") ? identifier : `${identifier}@shemron-customer.ir`);
+
+  const customerSession: UserSession = {
+    userId,
+    username: email,
+    role: "customer",
+    token: customerToken,
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+  };
+  activeSessions.set(customerToken, customerSession);
+
+  return res.json({
+    success: true,
+    token: customerToken,
+    redirectTo: "customer",
+    user: {
+      userId,
+      username: email,
+      displayName,
+      email,
+      phoneNumber: existingAccount?.phoneNumber || (/^09\d{9}$/.test(identifier) ? identifier : ""),
+      role: "customer",
+    },
+  });
+});
+
+// Password Reset Token Store & Endpoints
+interface PasswordResetRecord {
+  email: string;
+  token: string;
+  resetLink: string;
+  expiresAt: number;
+  used: boolean;
+}
+const passwordResetTokens = new Map<string, PasswordResetRecord>();
+
+app.post("/api/auth/forgot-password", authLoginLimiter, (req: Request, res: Response) => {
+  const { email } = req.body;
+  const cleanEmail = String(email || "").trim().toLowerCase();
+
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({
+      success: false,
+      error: "لطفاً یک آدرس ایمیل معتبر و ثبت‌شده وارد نمایید (مثال: user@domain.com).",
+    });
+  }
+
+  const token = `rst_${Math.random().toString(36).substring(2, 10)}_${Date.now().toString(36)}`;
+  const expiresAt = Date.now() + 15 * 60 * 1000; // 15 minutes validity
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const proto = typeof forwardedProto === "string" ? forwardedProto.split(",")[0].trim() : (req.protocol || "https");
+  const host = req.headers.host || "shemron-tasisat.ir";
+  const resetLink = `${proto}://${host}/?reset_token=${encodeURIComponent(token)}&email=${encodeURIComponent(cleanEmail)}`;
+
+  passwordResetTokens.set(token, {
+    email: cleanEmail,
     token,
-    user: { userId: user.userId, username: user.username, role: user.role },
+    resetLink,
+    expiresAt,
+    used: false,
+  });
+
+  return res.json({
+    success: true,
+    message: `لینک بازیابی و بازنشانی رمز عبور با موفقیت به آدرس ایمیل «${cleanEmail}» ارسال گردید.`,
+    email: cleanEmail,
+    resetToken: token,
+    resetLink,
+    expiresInMinutes: 15,
+  });
+});
+
+app.post("/api/auth/reset-password", authLoginLimiter, (req: Request, res: Response) => {
+  const { token, email, newPassword } = req.body;
+  const cleanPassword = normalizeDigitsToEnglish(String(newPassword || "").trim());
+  const cleanEmail = normalizeDigitsToEnglish(String(email || "").trim()).toLowerCase();
+
+  if (!cleanPassword || cleanPassword.length < 4) {
+    return res.status(400).json({
+      success: false,
+      error: "رمز عبور جدید باید حداقل شامل ۴ کاراکتر باشد.",
+    });
+  }
+
+  if (token && passwordResetTokens.has(token)) {
+    const record = passwordResetTokens.get(token)!;
+    if (record.used || Date.now() > record.expiresAt) {
+      return res.status(400).json({
+        success: false,
+        error: "لینک بازیابی رمز عبور منقضی شده یا قبلاً استفاده شده است.",
+      });
+    }
+    record.used = true;
+  }
+
+  if (cleanEmail && registeredAccounts.has(cleanEmail)) {
+    const existing = registeredAccounts.get(cleanEmail)!;
+    existing.password = cleanPassword;
+    registeredAccounts.set(cleanEmail, existing);
+  }
+
+  return res.json({
+    success: true,
+    email: cleanEmail,
+    message: "رمز عبور حساب کاربری شما با موفقیت تغییر یافت. اکنون می‌توانید با رمز جدید وارد شوید.",
   });
 });
 
@@ -909,6 +1307,120 @@ let serverProducts = [
     features: ["حداکثر راندمان خنکی", "ضخامت ۱۰ و ۱۵ سانتی‌متر", "ضد رسوب"],
     image: "/src/assets/images/arun_cellulose_pad_1789981191538.jpg",
     inStock: true
+  },
+  {
+    id: "doulton-ceramic-candle-filters",
+    name: "Doulton British Ceramic Candle Water Filter Elements",
+    persianName: "فیلتر شمعی سرامیکی دالتون انگلستان (Doulton Sterasyl / Ultracarb)",
+    category: "water",
+    categoryLabel: "تصفیه و فیلتراسیون آب",
+    description: "فیلتر شمعی سرامیکی میکرونی اصل انگلستان (Fairey Ceramics) با خاصیت خوداستریل با نانوذرات نقره، قابل شستشو و احیای مجدد، حذف ۹۹.۹۹٪ باکتری‌ها، کیست، کلر، سرب و طعم نامطبوع.",
+    detailedDescription: "فیلترهای سرامیکی شمعی دالتون ساخت کارخانه فِیری سرامیکس انگلستان (Fairey Industrial Ceramics Ltd. Newcastle, England)، از معتبرترین فیلترهای تصفیه آب فیزیکی جهان بدون نیاز به برق هستند. ساختار این کارتریج‌ها از سرامیک ریزتخلخل با منافذ زیر ۰.۵ میکرون تشکیل شده که قادر است ۹۹.۹۹٪ باکتری‌های بیماری‌زا، کیست‌ها و ذرات معلق را به صورت فیزیکی به دام بیندازد. در مدل‌های استراسیل (Sterasyl) نانوذرات نقره درون ماتریس سرامیک تزریق شده و مانع رشد بیولوژیکی می‌گردد. در مدل‌های سوپرکارب و اولتراکارب (Supercarb / Ultracarb)، هسته کربن فعال فشرده و رزین تبادل یونی تعبیه شده که کلر، بوی بد و فلزات سنگین سمی نظیر سرب و کادمیوم را حذف می‌نماید. دارای قابلیت شستشو و لایه‌برداری رسوبات انباشته شده بر سطح سرامیک با یک برس نرم در آب جاری.",
+    price: 2850000,
+    priceFormatted: "۲,۸۵۰,۰۰۰ تومان",
+    brand: "دالتون انگلستان (Doulton / Fairey)",
+    rating: 5.0,
+    capacity: "دبی بهینه ۱.۵ لیتر بر دقیقه (کارکرد فشاری یا ثقلی)",
+    specs: [
+      { label: "کمپانی و کشور سازنده", value: "Fairey Industrial Ceramics Ltd. انگلستان (England)" },
+      { label: "مدل‌های تحت پوشش", value: "Sterasyl، Supercarb، Ultracarb، ATC Super Sterasyl" },
+      { label: "تخلخل فیلتراسیون", value: "۰.۵ میکرون سرامیکی میکرونی با راندمان ۹۹.۹۹٪" },
+      { label: "تکنولوژی خوداستریل", value: "فرموله شده با نانوذرات نقره (Self-Sterilizing Silver)" },
+      { label: "حذف فلزات سنگین", value: "حذف کامل سرب (Lead) و کادمیوم در تیپ اولتراکارب" }
+    ],
+    features: [
+      "تصفیه کامل آب و حذف ۹۹.۹۹٪ باکتری‌ها و انگل‌ها بدون نیاز به برق",
+      "قابلیت شستشوی مکرر لایه رسوب گرفته بیرونی با برس و احیای جریان آب",
+      "تزریق نانوذرات نقره در بافت سرامیک جهت جلوگیری از رشد باکتری‌ها",
+      "مغزی کربن فعال فشرده و رزین کاتیونی جهت حذف کلر و سرب",
+      "ساخت کارخانه فِیری سرامیکس بریتانیا با استانداردهای بهداشتی بین‌المللی"
+    ],
+    image: "/src/assets/images/doulton_filter_candle_1790169807990.jpg",
+    inStock: true
+  },
+  {
+    id: "dupont-filmtec-ro-membrane",
+    name: "DuPont FilmTec™ Reverse Osmosis & Nanofiltration Membrane Elements",
+    persianName: "ممبران اسمز معکوس و نانوفیلتراسیون فیلمتک داپونت آمریکا (DuPont FilmTec™)",
+    category: "water",
+    categoryLabel: "تصفیه و فیلتراسیون آب",
+    description: "غشای ممبران اسمز معکوس و نانوفیلتراسیون اورجینال فیلمتک داپونت با فناوری کامپوزیت لایه نازک FT30 پلی‌آمید آروماتیک، نرخ دفع نمک تا ۹۹.۸٪، تاییدیه بهداشتی غذا و داروی آمریکا (FDA) و استاندارد NSF.",
+    detailedDescription: "ممبران‌های اسمز معکوس (RO) و نانوفیلتراسیون (NF) ساخت کمپانی معظم داپونت (DuPont FilmTec™) آمریکا، استاندارد بین‌المللی نمک‌زدایی و تصفیه پیشرفته آب‌های لب‌شور (BW30 / BW30HR)، آب دریا (SW30HR) و مصارف خانگی (TW30-1812). فناوری انحصاری FT30 شامل ۳ لایه پیوسته: لایه محافظ زیرین پلی‌استر، لایه میانی متخلخل پلی‌سولفون ۴۰ میکرون با حفره‌های کنترل شده ۱۵۰ آنگستروم، و لایه سد فوق نازک پلی‌آمید آروماتیک به ضخامت ۰.۲ میکرون است که بالاترین نرخ دفع نمک (تا ۹۹.۸٪) را در کنار مقاومت شیمیایی در محدوده وسیع pH 2-11 و شستشوی CIP در pH 1-13 ارائه می‌دهد.",
+    price: 14500000,
+    priceFormatted: "۱۴,۵۰۰,۰۰۰ تومان",
+    brand: "داپونت آمریکا (DuPont FilmTec™)",
+    rating: 5.0,
+    capacity: "از ۷۵ گالن در روز (خانگی) تا ۱۱,۵۰۰ گالن در روز (صنعتی ۸ اینچ)",
+    specs: [
+      { label: "شرکت سازنده و لایسنس", value: "DuPont Water Solutions / FilmTec Corporation (آمریکا)" },
+      { label: "ساختار غشایی", value: "کامپوزیت لایه نازک ۳ لایه با پلی‌آمید آروماتیک FT30" },
+      { label: "نرخ دفع نمک و املاح", value: "۹۹.۴٪ تا ۹۹.۸٪ برای کلرید سدیم و املاح معدنی" },
+      { label: "محدوده مجاز pH عملیاتی", value: "pH 2 الی 11 مداوم (pH 1 تا 13 در شستشوی دوره‌ای CIP)" }
+    ],
+    features: [
+      "برترین و معتبرترین برند ممبران تصفیه آب و نمک‌زدایی در سراسر جهان",
+      "نرخ بازداری املاح معدنی و نمک تا ۹۹.۸٪ و حذف نیترات، آرسنیک و فلزات سنگین",
+      "طول عمر عملیاتی بالا به دلیل مقاومت مکانیکی پلی‌سولفون و پلی‌آمید",
+      "دارای گواهی معتبر سازمان غذا و داروی آمریکا (FDA Title 21 CFR 177.2550)"
+    ],
+    image: "/src/assets/images/dupont_filmtec_membrane_1790169831222.jpg",
+    inStock: true
+  },
+  {
+    id: "anmax-ro-6stage-system",
+    name: "ANMAX 6-Stage Under-Sink Reverse Osmosis Drinking Water System",
+    persianName: "دستگاه تصفیه آب خانگی ۶ مرحله‌ای اسمز معکوس آنماکس تایوان (ANMAX)",
+    category: "water",
+    categoryLabel: "تصفیه و فیلتراسیون آب",
+    description: "سیستم کامل تصفیه آب شرب زیرسینکی ۶ مرحله‌ای ساخت کمپانی ANMAX Watertec Corp تایوان با راندمان ۹۸ الی ۹۹ درصدی، پمپ دیافراگمی بی‌صدا، فیلتر کلسایت مینرال و شیر اهرمی تمام سرامیک.",
+    detailedDescription: "دستگاه تصفیه آب خانگی ۶ مرحله‌ای اسمز معکوس ANMAX تولید شرکت معتبر ANMAX Watertec Corp در شهر کائوسیونگ تایوان است. این سامانه با عملکرد کامپکت زیرسینکی، سلامت آب آشامیدنی را با حذف ۹۸ الی ۹۹ درصدی کلیه ناخالصی‌ها، فلزات سنگین، نیترات، نیتریت، کدورت و کلر تضمین می‌کند. دارای ۶ مرحله فیلتراسیون شامل فیلتر الیافی Spun Sediment ۵ میکرون، کربن فعال گرانول GAC، کربن بلاک CTO، ممبران دقیق اسمز معکوس RO، فیلتر خطی پست‌کربن و فیلتر کلسایت مینرال جهت تنظیم کلسیم، منیزیم و pH آب.",
+    price: 11800000,
+    priceFormatted: "۱۱,۸۰۰,۰۰۰ تومان",
+    brand: "آنماکس تایوان (ANMAX Watertec)",
+    rating: 4.9,
+    capacity: "ظرفیت تصفیه ۲۰۰ تا ۲۸۰ لیتر در شبانه‌روز (۵۰ تا ۷۵ گالن)",
+    specs: [
+      { label: "کمپانی و کشور سازنده", value: "ANMAX Watertec Corp - شهر کائوسیونگ، تایوان (Taiwan)" },
+      { label: "تعداد مراحل فیلتراسیون", value: "۶ مرحله کامل (PP Sediment, GAC, CTO, RO, Post Carbon, Calcite)" },
+      { label: "راندمان خالص‌سازی", value: "حذف ۹۸٪ الی ۹۹٪ املاح مضر، باکتری و فلزات سنگین" },
+      { label: "نوع پمپ و برق", value: "پمپ دیافراگمی فشار بالا کم‌صدا + ترانس ۲۴ ولت تایوانی" }
+    ],
+    features: [
+      "تصفیه کامل و ۹۹ درصدی آب لوله‌کشی شهری و تبدیل به آبی گوارا و زلال",
+      "حذف کامل مواد مضر شامل نیترات، آرسنیک، کلر و سرب",
+      "دارای فیلتر کلسایت مینرال جهت تنظیم کلسیم، منیزیم و pH آب",
+      "پمپ بدون لرزش و کم‌صدا مناسب محیط‌های مسکونی"
+    ],
+    image: "/src/assets/images/anmax_ro_system_1790169852889.jpg",
+    inStock: true
+  },
+  {
+    id: "aquae-nanosilver-ro-system",
+    name: "AQUA-e Reverse Osmosis System with Nanometer Silver Antiseptic Carbon",
+    persianName: "دستگاه تصفیه آب خانگی آکوا-ای تایوان مجهز به نانوسیلور آنتی‌سپتیک (AQUA-e)",
+    category: "water",
+    categoryLabel: "تصفیه و فیلتراسیون آب",
+    description: "دستگاه تصفیه آب ارگونومیک و لوکس آکوا-ای ساخت تایوان با فیلتر انحصاری ST-33 نانوسیلور آنتی‌سپتیک، تاییدیه ضدعفونی ۹۹.۹۹٪ باکتری‌ها از آزمایشگاه SGS، کارتریج‌های تعویض سریع LK-33، گواهینامه بین‌المللی NSF و WQA.",
+    detailedDescription: "دستگاه تصفیه آب اسمز معکوس پیشرفته AQUA-e تولید تایوان، با طراحی مدرن جهت نصب آسان زیر سینک یا بر روی کابینت. سیستم با کارتریج‌های اختصاصی پیچی تعویض سریع Easy Twist شامل LK-33 Spun PP، کربن فعال LK-33 GAC و LK-33 CTO. مجهز به فیلتر مرحله ۵ با نام ST-33 Nanometer Silver CTO با گزارش رسمی آزمایشگاه SGS با ۹۹.۹۹٪ راندمان ضدباکتری و آنتی‌سپتیک، ممبران RO و فیلتر مینرال.",
+    price: 13900000,
+    priceFormatted: "۱۳,۹۰۰,۰۰۰ تومان",
+    brand: "آکوا-ای تایوان (AQUA-e)",
+    rating: 5.0,
+    capacity: "تولید روزانه تا ۳۸۰ لیتر (۵۰/۷۵/۱۰۰ گالن در روز) | فشار ۱۲۰ psi",
+    specs: [
+      { label: "اصالت و گواهی‌ها", value: "ساخت تایوان (Made in Taiwan) دارای استانداردهای NSF, WQA, ISO 9001" },
+      { label: "فیلتر نانوسیلور انحصاری", value: "ST-33 Nanometer Silver CTO با راندمان ضدباکتری ۹۹.۹۹٪ (گزارش SGS)" },
+      { label: "سیستم تعویض کارتریج", value: "کارتریج‌های Easy Twist سری LK-33 با مکانیزم تعویض سریع" },
+      { label: "ابعاد و وزن دستگاه", value: "طول ۴۴ × عرض ۲۵ × ارتفاع ۴۵ سانتی‌متر | وزن ۱۶ کیلوگرم" }
+    ],
+    features: [
+      "فیلتر نانوسیلور ST-33 با گواهی رسمی SGS جهت استریلیزاسیون ۹۹.۹۹٪ باکتری‌ها",
+      "کارتریج‌های پیچی نسل جدید (Easy Twist) بدون نیاز به آچار و تعویض در چند ثانیه",
+      "حذف کامل فلزات خطرناک سنگین و نیترات با غشای ممبران اسمز معکوس",
+      "طراحی بدنه ارگونومیک، مقاوم و زیبا با قابلیت قرارگیری زیرسینکی یا روی کابینت"
+    ],
+    image: "/src/assets/images/aquae_ro_purifier_1790169875325.jpg",
+    inStock: true
   }
 ];
 
@@ -1529,6 +2041,255 @@ app.get("/api/system/test-suite", async (req, res) => {
     timestamp: new Date().toISOString(),
     overallStatus: tests.every(t => t.status === "PASSED") ? "PASSED" : "FAILED",
     tests,
+  });
+});
+
+// ============================================================================
+// 8. AUTOMATED BACKEND SEO & AEO (ANSWER ENGINE OPTIMIZATION) ENGINE
+// ============================================================================
+
+// Mount modular SEO router (/api/seo/metadata, /api/seo/faq-schema, /api/seo/evaluate)
+app.use("/api/seo", createSeoRouter(() => serverProducts as any));
+
+// Dynamic Robots.txt optimized for Search Engines & AI Crawlers (GPTBot, PerplexityBot, ClaudeBot, etc.)
+app.get("/robots.txt", (req: Request, res: Response) => {
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.send(seoEngine.generateRobotsTxt());
+});
+
+// Dynamic Sitemap.xml with all products, categories, and technical pages
+app.get("/sitemap.xml", (req: Request, res: Response) => {
+  res.setHeader("Content-Type", "application/xml; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.send(seoEngine.generateSitemapXml(serverProducts as any));
+});
+
+// Automated llms.txt standard for AI Answer Engines (Perplexity, ChatGPT Search, Gemini, Claude)
+app.get("/llms.txt", (req: Request, res: Response) => {
+  res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.send(seoEngine.generateLlmsTxt(serverProducts as any));
+});
+
+// Deep technical grounding documentation for AI Answer Engines
+app.get("/llms-full.txt", (req: Request, res: Response) => {
+  res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.send(seoEngine.generateLlmsFullTxt(serverProducts as any));
+});
+
+// SEO & AEO Audit status for Admin Dashboard
+app.get("/api/seo/audit", (req: Request, res: Response) => {
+  const audit = seoEngine.audit(serverProducts as any);
+  res.json({ success: true, audit });
+});
+
+// Complete Schema.org JSON-LD Graph for inspection and external consumers
+app.get("/api/seo/schema-graph", (req: Request, res: Response) => {
+  const graph = seoEngine.generateJsonLdGraph(serverProducts as any);
+  res.setHeader("Content-Type", "application/ld+json; charset=utf-8");
+  res.json(graph);
+});
+
+// AEO Query Simulator (Test what Answer Engines extract for a customer question)
+app.post("/api/aeo/simulate-query", (req: Request, res: Response) => {
+  const { query } = req.body || {};
+  if (!query) {
+    return res.status(400).json({ success: false, error: "پرسش الزامی است." });
+  }
+  const result = seoEngine.simulateAeoQuery(String(query), serverProducts as any);
+  res.json({ success: true, ...result });
+});
+
+// Trigger dynamic re-indexation of all SEO & AEO feeds
+app.post("/api/seo/reindex", (req: Request, res: Response) => {
+  const audit = seoEngine.audit(serverProducts as any);
+  res.json({
+    success: true,
+    message: "ایندکس سئو و داده‌های AEO موتورهای پاسخ هوشمند با موفقیت به‌روزرسانی شدند.",
+    audit,
+  });
+});
+
+// ============================================================================
+// GEMINI SERVER-SIDE SEO & BLOG POST GENERATOR ENDPOINTS
+// Strictly server-side generation using @google/genai SDK (gemini-3.8-flash)
+// ============================================================================
+
+// 1. Generate SEO-optimized product descriptions & Schema.org JSON-LD based on technical specifications
+app.post("/api/seo/generate-product-content", aiEngineLimiter, async (req: Request, res: Response) => {
+  try {
+    const { productName, brand, category, technicalSpecs, targetKeywords, tone } = req.body || {};
+
+    if (!productName || typeof productName !== "string" || !productName.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: "نام محصول برای تولید محتوای سئو الزامی است.",
+      });
+    }
+
+    const result = await generateProductSeoContent({
+      productName: productName.trim(),
+      brand: brand?.trim() || "آرون تهویه (ARUN HVAC)",
+      category: category?.trim() || "دستگاه زنت و هوارسان",
+      technicalSpecs: technicalSpecs || {},
+      targetKeywords: Array.isArray(targetKeywords) ? targetKeywords : undefined,
+      tone: tone || "comprehensive",
+    });
+
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (error: any) {
+    console.error("[Gemini SEO Endpoint Error]", error);
+    res.status(500).json({
+      success: false,
+      error: "خطا در پردازش درخواست تولید محتوای سئو محصول در بک‌اند.",
+      message: error?.message,
+    });
+  }
+});
+
+// 2. Generate SEO & AEO Blog Post Draft based on technical specifications
+app.post("/api/seo/generate-blog-post", aiEngineLimiter, async (req: Request, res: Response) => {
+  try {
+    const { topic, targetKeywords, productContext, technicalSpecs, targetAudience, contentLength } = req.body || {};
+
+    if (!topic || typeof topic !== "string" || !topic.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: "موضوع مقاله برای تولید پیش‌نویس الزامی است.",
+      });
+    }
+
+    const result = await generateBlogPostDraft({
+      topic: topic.trim(),
+      targetKeywords: Array.isArray(targetKeywords) ? targetKeywords : undefined,
+      productContext: productContext?.trim() || "دستگاه‌های زنت سرمایشی گرمایشی آرون تهویه",
+      technicalSpecs: technicalSpecs || {},
+      targetAudience: targetAudience || "homeowners",
+      contentLength: contentLength || "deep_dive",
+    });
+
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (error: any) {
+    console.error("[Gemini Blog Endpoint Error]", error);
+    res.status(500).json({
+      success: false,
+      error: "خطا در پردازش پیش‌نویس مقاله وبلاگ در بک‌اند.",
+      message: error?.message,
+    });
+  }
+});
+
+// 3. Technical specification presets from catalog for 1-click loading in Admin
+app.get("/api/seo/product-presets", (req: Request, res: Response) => {
+  const presets = [
+    {
+      id: "arun-zent-horizontal-direct",
+      name: "دستگاه زنت افقی کوپل مستقیم آرون تهویه",
+      brand: "آرون تهویه (ARUN HVAC)",
+      category: "دستگاه زنت و هوارسان",
+      technicalSpecs: {
+        capacity: "۴۰۰۰ الی ۱۲۰۰۰ CFM (متناسب با متراژ ۱۰۰ تا ۳۵۰ متر)",
+        motorType: "کوپل مستقیم فیش‌باخ بدون پولی، تسمه و یاتاقان - ضدآب IP54",
+        structure: "آلومینیوم آندایز شده با پروفیل ۳ سانتی و کرنر پلی‌آمید نشکن",
+        bodyInsulation: "ورق گالوانیزه کوره ای با عایق‌بندی کامل ۶ جداره از داخل",
+        coolingSystem: "پد سلولزی متراکم فنلاندی ضخامت ۱۰ و ۱۵ سانتی‌متر ضد رسوب",
+        heatingSystem: "کویل مسی ۲ یا ۳ ردیفه پربازده ۵/۸ اینچ سازگار با پکیج و موتورخانه",
+        thermostat: "ترموستات هوشمند لمسی ۵ سرعته وای‌فای با پمپ تخلیه خودکار",
+        waterBasin: "تشت مجزا و مستقل از بدنه با دو لایه عایق اپوکسی ضد زنگ",
+        powerConsumption: "تک‌فاز ۲۲۰ ولت و ۳ فاز کم‌مصرف",
+        customNotes: "حذف ۱۰۰٪ لرزش، صدای بسیار پایین، ۲۴ ماه گارانتی طلایی آرون تهویه"
+      },
+      targetKeywords: ["خرید دستگاه زنت", "زنت کوپل مستقیم", "قیمت زنت آرون تهویه", "زنت افقی آپارتمانی", "تولید کننده زنت"]
+    },
+    {
+      id: "arun-zent-vertical-two-tier",
+      name: "دستگاه زنت ایستاده دو طبقه آرون تهویه",
+      brand: "آرون تهویه (ARUN HVAC)",
+      category: "دستگاه زنت ایستاده و بالکنی",
+      technicalSpecs: {
+        capacity: "۵۰۰۰ تا ۱۵۰۰۰ CFM ویژه بالکن و فضاهای باریک",
+        motorType: "موتور کوپل مستقیم طبقه بالا بدون تسمه و پولی",
+        structure: "استراکچر آلومینیوم ۳ سانتی با حداقل سطح اشغال در پلان",
+        bodyInsulation: "عایق کامل ۶ جداره حرارتی و آکوستیک",
+        coolingSystem: "پد سلولزی ۱۵ سانتی‌متری با راندمان خنکی ۸۸٪",
+        heatingSystem: "کویل آبگرم ۲ ردیفه مسی با لوله‌های پره‌ای با راندمان بالا",
+        thermostat: "ترموستات دیجیتال لمسی با نمایشگر دما و رطوبت و تایمر هوشمند",
+        waterBasin: "تشت آبریز ضد زنگ مستقل با شیر تخلیه اتوماتیک",
+        powerConsumption: "کم‌مصرف با گرید انرژی A",
+        customNotes: "طراحی ویژه فضاهای محدود، پاسیو و بالکن با قابلیت اتصال مستقیم به کانال عمودی"
+      },
+      targetKeywords: ["زنت ایستاده", "زنت دو طبقه", "زنت بالکنی", "زنت کم جا", "قیمت زنت ایستاده آرون تهویه"]
+    },
+    {
+      id: "arun-zent-touch-thermostat-wifi",
+      name: "ترموستات لمسی دیجیتال هوشمند زنت آرون تهویه",
+      brand: "آرون تهویه (ARUN HVAC)",
+      category: "اتوماسیون و کنترل هوشمند HVAC",
+      technicalSpecs: {
+        capacity: "سازگار با انواع الکتروموتورهای زنت تک‌فاز تا توان ۱.۵ اسب",
+        motorType: "کنترل دیمری ۵ پله‌ای سرعت فن بدون وزوز سیم‌پیچ",
+        structure: "پنل شیشه‌ای کریستال سکوریت مشکی/سفید با کلیدهای لمسی خازنی",
+        bodyInsulation: "استاندارد عایق الکتریکی و بدنه نسوز ABS",
+        coolingSystem: "فرمان اتوماتیک پمپ آب و نمایش وضعیت آبرسانی",
+        heatingSystem: "فرمان به پمپ سیرکولاتور یا شیر برقی کویل آبگرم",
+        thermostat: "سنسور NTC بسیار دقیق سوییسی با دقت ۰.۵ درجه سانتی‌گراد",
+        waterBasin: "فرمان زمان‌بندی‌شده به پمپ تخلیه خودکار جهت شستشوی تشت و جلوگیری از رسوب",
+        powerConsumption: "کمتر از ۲ وات در حالت استندبای",
+        customNotes: "مجهز به ماژول WiFi جهت کنترل از راه دور با اپلیکیشن موبایل، سیستم آنتی‌فریز (ضد یخ‌زدگی کویل)"
+      },
+      targetKeywords: ["ترموستات لمسی زنت", "ترموستات وای فای زنت", "ترموستات هوشمند آرون تهویه", "دیمر ۵ سرعته زنت"]
+    },
+    {
+      id: "arun-cellulose-pad-10-15",
+      name: "پد سلولزی متراکم زنت ۱۰ و ۱۵ سانتی‌متر آرون تهویه",
+      brand: "آرون تهویه (ARUN HVAC)",
+      category: "قطعات و واسط‌های تبخیری",
+      technicalSpecs: {
+        capacity: "مناسب کلیه دستگاه‌های زنت ۴۰۰۰ تا ۲۰۰۰۰ CFM و ایرواشرها",
+        motorType: "عدم ایجاد افت فشار استاتیکی اضافه برای فن هوادهی",
+        structure: "کاغذ کرافت سلولزی متراکم فرآوری‌شده با رزین ضدآب فنلاندی",
+        bodyInsulation: "قاب گالوانیزه یا آلومینیومی مجهز به ناودانی توزیع آب",
+        coolingSystem: "راندمان تبخیر ۸۸ الی ۹۲ درصد با کاهش دمای تا ۱۲ درجه",
+        heatingSystem: "عدم تداخل با مد گرمایشی زمستانه",
+        thermostat: "پوشش ویژه ضد قارچ، ضد باکتری و ضد شوره",
+        waterBasin: "کاهش رسوب‌گذاری تا ۶۰ درصد در مقایسه با پوشال معمولی",
+        powerConsumption: "طول عمر مفید ۳ تا ۵ سال بدون افت راندمان",
+        customNotes: "زوایای بهینه شیارهای ۴۵/۱۵ و ۴۵/۴۵ جهت ریزش قطره‌ای یکنواخت آب"
+      },
+      targetKeywords: ["خرید پد سلولزی زنت", "قیمت پد سلولزی ۱۵ سانت", "پد سلولزی آرون تهویه", "پد ضد رسوب زنت"]
+    },
+    {
+      id: "mini-chiller-inv-5",
+      name: "مینی چیلر آپارتمانی و ویلایی ۵ تن تبرید اینورتر",
+      brand: "شمرون تاسیسات (SHEMRON)",
+      category: "سرمایش تراکمی و چیلر",
+      technicalSpecs: {
+        capacity: "۵ تن تبرید واقعی (مناسب واحدهای مسکونی تا ۱۸۰ متر مربع)",
+        motorType: "کمپرسور اسکرال فول اینورتر دی‌سی (DC Inverter) میتسوبیشی/دانفوس",
+        structure: "شاسی مقاوم با فن آکسیال کم‌صدا و پروانه دایکاست آلومینیوم",
+        bodyInsulation: "رنگ الکترواستاتیک مقاوم در برابر اشعه UV و رطوبت محیطی",
+        coolingSystem: "مبدل صفحه‌ای استیل ضد زنگ ۳۱۶ پربازده Brazed Plate",
+        heatingSystem: "امکان عملکرد معکوس هیت پمپ (Heat Pump) یا تامین سرمایش تابستانه",
+        thermostat: "بورد کنترل میکروپروسسوری پیشرفته با ارتباط مدباس (Modbus) و اپلیکیشن",
+        waterBasin: "پمپ سیرکولاتور گراندفوس اینورتر داخل بدنه",
+        powerConsumption: "برق تک‌فاز ۲۲۰ ولت خانگی با جریان راه‌اندازی نرم (Soft Start)",
+        customNotes: "گاز مبرد دوستدار محیط زیست R410a با COP بالای ۳.۶"
+      },
+      targetKeywords: ["مینی چیلر آپارتمانی", "مینی چیلر تک فاز اینورتر", "قیمت مینی چیلر ۵ تن", "خرید مینی چیلر شمرون"]
+    }
+  ];
+
+  res.json({
+    success: true,
+    presets,
   });
 });
 

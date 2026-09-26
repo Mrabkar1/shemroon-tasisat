@@ -1,7 +1,8 @@
-import React, { useState } from "react";
-import { Search, Filter, ShoppingBag, Eye, CheckCircle, HelpCircle, X, Shield, RefreshCw, ThumbsUp } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Search, Filter, ShoppingBag, Eye, CheckCircle, HelpCircle, X, Shield, RefreshCw, ThumbsUp, Flame, Clock } from "lucide-react";
 import { HVAC_PRODUCTS } from "../data";
 import { Product } from "../types";
+import { TimedProductDiscount } from "./AdminDiscountsManager";
 
 interface StoreViewProps {
   addToCart: (product: Product) => void;
@@ -14,6 +15,23 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showNotification, setShowNotification] = useState(false);
   const [notifiedProductName, setNotifiedProductName] = useState("");
+  const [timedDiscounts, setTimedDiscounts] = useState<TimedProductDiscount[]>([]);
+
+  useEffect(() => {
+    const loadDiscounts = () => {
+      try {
+        const saved = localStorage.getItem("behafarin_timed_discounts_v1");
+        if (saved) {
+          setTimedDiscounts(JSON.parse(saved));
+        }
+      } catch {
+        // Ignore parse error
+      }
+    };
+    loadDiscounts();
+    window.addEventListener("behafarin_timed_discounts_updated", loadDiscounts);
+    return () => window.removeEventListener("behafarin_timed_discounts_updated", loadDiscounts);
+  }, []);
 
   // Categories list
   const categories = [
@@ -23,7 +41,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
     { id: "heating", label: "گرمایش و پکیج" },
     { id: "ventilation", label: "تهویه و فن‌کویل" },
     { id: "automation", label: "ترموستات و هوشمندسازی" },
-    { id: "water", label: "تصفیه آب و پمپ" }
+    { id: "water", label: "تصفیه آب و ممبران (RO)" }
   ];
 
   // Filter products based on search and category selection
@@ -86,7 +104,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
           <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#88A5B7] w-5 h-5" />
           <input
             type="text"
-            placeholder="جستجو در بین چیلرها، سیستم‌های VRF، فن‌کویل‌ها و دیگ‌های موتورخانه..."
+            placeholder="جستجو در دستگاه‌های زنت، چیلر، پکیج، دستگاه‌های تصفیه آب RO و ممبران فیلمتک..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-4 pr-11 py-3 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs sm:text-sm font-medium focus:outline-none transition-colors text-right text-slate-900 dark:text-white"
@@ -138,6 +156,19 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                 <span className="absolute top-4 right-4 bg-white/90 dark:bg-[#183142]/90 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[10px] font-extrabold text-[#E0680E] shadow-sm border border-slate-200/50 dark:border-[#88A5B7]/20">
                   {product.brand}
                 </span>
+
+                {(() => {
+                  const activePromo = timedDiscounts.find(
+                    (d) => d.productId === product.id && d.isActive && d.endsAtTimestamp > Date.now()
+                  );
+                  if (!activePromo) return null;
+                  return (
+                    <span className="absolute top-4 left-4 bg-[#E0680E] text-white px-2.5 py-1 rounded-lg text-[10px] font-black shadow-md flex items-center gap-1 animate-pulse">
+                      <Flame className="w-3 h-3" />
+                      <span>{activePromo.discountPercent}% تخفیف زمان‌دار</span>
+                    </span>
+                  );
+                })()}
 
                 <span className="absolute bottom-4 right-4 bg-[#112532]/90 backdrop-blur-sm px-2 py-1 rounded-lg text-[10px] font-bold text-[#F4B044] font-mono border border-[#88A5B7]/20">
                   {product.capacity}
@@ -227,11 +258,28 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                 <div className="pt-3 flex items-center justify-between">
                   <div className="text-right">
                     <span className="text-[9px] text-slate-400 dark:text-[#88A5B7]/70 block">بهای محصول با گارانتی:</span>
-                    {product.price > 100000000 ? (
-                      <span className="text-xs font-bold text-[#E0680E]">نیازمند استعلام پروژه</span>
-                    ) : (
-                      <span className="text-xs font-bold text-slate-900 dark:text-white font-mono block">{product.priceFormatted}</span>
-                    )}
+                    {(() => {
+                      const activePromo = timedDiscounts.find(
+                        (d) => d.productId === product.id && d.isActive && d.endsAtTimestamp > Date.now()
+                      );
+                      if (activePromo) {
+                        return (
+                          <div>
+                            <span className="text-[10px] line-through text-slate-400 font-mono block">
+                              {activePromo.originalPrice.toLocaleString("fa-IR")} تومان
+                            </span>
+                            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono block">
+                              {activePromo.discountedPrice.toLocaleString("fa-IR")} تومان
+                            </span>
+                          </div>
+                        );
+                      }
+                      return product.price > 100000000 ? (
+                        <span className="text-xs font-bold text-[#E0680E]">نیازمند استعلام پروژه</span>
+                      ) : (
+                        <span className="text-xs font-bold text-slate-900 dark:text-white font-mono block">{product.priceFormatted}</span>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex gap-2">

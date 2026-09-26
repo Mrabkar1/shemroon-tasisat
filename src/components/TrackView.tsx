@@ -202,6 +202,19 @@ export default function TrackView() {
                 required
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
+                onInvalid={(e) => {
+                  const el = e.target as HTMLInputElement;
+                  if (el.validity.valueMissing) {
+                    el.setCustomValidity(
+                      searchType === "code"
+                        ? "لطفاً کد پیگیری سفارش یا سرویس را وارد فرمایید."
+                        : "لطفاً شماره تلفن همراه را وارد فرمایید."
+                    );
+                  } else {
+                    el.setCustomValidity("لطفاً این فیلد را تکمیل نمایید.");
+                  }
+                }}
+                onInput={(e) => (e.target as HTMLInputElement).setCustomValidity("")}
                 placeholder={
                   searchType === "code"
                     ? "نمونه: BF-554422 یا BF-ORD-44221"

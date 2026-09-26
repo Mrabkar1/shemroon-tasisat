@@ -8,8 +8,13 @@ from .views import (
     OrderDetailAPI,
     TrackAllAPI
 )
+from .seo import SeoMetadataAPIView, SitemapXmlView
 
 urlpatterns = [
+    # SEO & Structured Data API
+    path('seo/metadata', SeoMetadataAPIView.as_view(), name='seo-metadata'),
+    path('sitemap.xml', SitemapXmlView.as_view(), name='sitemap-xml'),
+
     # AI HVAC Thermal Load Advisor
     path('hvac-advisor', HvacAdvisorView.as_view(), name='hvac-advisor'),
 

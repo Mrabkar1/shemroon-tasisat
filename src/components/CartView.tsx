@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Trash2, Plus, Minus, FileText, CheckCircle, RefreshCw, ShoppingBag, Printer, Sparkles, Building, User, Phone, MapPin } from "lucide-react";
 import { CartItem, Product } from "../types";
+import AlertBanner from "./common/AlertBanner";
 
 interface CartViewProps {
   cartItems: CartItem[];
@@ -17,6 +18,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
   const [isInvoiceGenerated, setIsInvoiceGenerated] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderCode, setOrderCode] = useState("");
+  const [cartError, setCartError] = useState<string | null>(null);
 
   // Math totals
   const totalAmount = cartItems.reduce((acc, item) => {
@@ -29,7 +31,19 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
 
   const handleGenerateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCartError(null);
     if (cartItems.length === 0) return;
+
+    if (!buyerName.trim() || !phone.trim() || !address.trim()) {
+      setCartError("لطفاً تمامی فیلدهای الزامی (نام، شماره تماس و نشانی) را وارد نمایید.");
+      return;
+    }
+
+    if (phone.trim() && !/^09\d{9}$/.test(phone.trim())) {
+      setCartError("شماره همراه نامعتبر است. لطفاً شماره را ۱۱ رقمی و با ۰۹ وارد فرمایید.");
+      return;
+    }
+
     setSubmittingOrder(true);
 
     try {
@@ -59,7 +73,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
         setOrderCode(data.order.id);
         setIsInvoiceGenerated(true);
       } else {
-        alert(data.error || "خطایی در صدور پیش‌فاکتور رخ داد.");
+        setCartError(data.error || "خطایی در صدور پیش‌فاکتور رخ داد.");
       }
     } catch (err) {
       console.error("Failed to submit order to server:", err);
@@ -273,6 +287,15 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                     </div>
                   )}
                 </div>
+
+                {cartError && (
+                  <AlertBanner
+                    type="error"
+                    title="خطا در صدور پیش‌فاکتور"
+                    message={cartError}
+                    onClose={() => setCartError(null)}
+                  />
+                )}
 
                 <button
                   type="submit"

@@ -278,15 +278,15 @@ export default function SupervisorView() {
           <div className="flex items-center gap-2 mb-1.5">
             <span className="bg-indigo-500/10 text-indigo-600 dark:text-cyan-400 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
               <Server className="w-3 h-3 animate-pulse text-indigo-500" />
-              هوش ناظر و سامانه RAG فعال است
+              پرتال ویژه همکاران، پیمانکاران و نمایندگان فروش فعال است
             </span>
-            <span className="text-slate-400 text-[11px] font-mono">FREQUENCY: DAILY AUTOMATIC AUDIT</span>
+            <span className="text-slate-400 text-[11px] font-mono">B2B PARTNER PORTAL</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            مرکز هدایت و نظارت هوشمند <span className="text-blue-600 dark:text-cyan-400 font-extrabold">هوش ناظر شمرون تاسیسات</span>
+            پنل اختصاصی همکاران و نمایندگان <span className="text-blue-600 dark:text-cyan-400 font-extrabold">شمرون تاسیسات</span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1.5 font-light">
-            مدیریت دانش فنی (Retrieval-Augmented Generation)، مانیتورینگ منابع سرور و پایش دوره‌ای همگام‌سازی کش Redis.
+            دسترسی به مستندات و کاتالوگ‌های فنی (RAG)، دستیار هوشمند مهندسی همکاران و پایش لحظه‌ای سرویس‌ها.
           </p>
         </div>
 
@@ -298,7 +298,7 @@ export default function SupervisorView() {
           className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-slate-600 disabled:to-slate-600 text-white font-bold px-5 py-3 rounded-xl shadow-md cursor-pointer transition-all text-sm shrink-0"
         >
           <RefreshCw className={`w-4 h-4 ${loadingCheck ? "animate-spin" : ""}`} />
-          <span>{loadingCheck ? "در حال اجرای بازرسی سرور..." : "اجرای بازرسی دوره‌ای (ثبت گزارش روزانه)"}</span>
+          <span>{loadingCheck ? "در حال بروزرسانی وضعیت..." : "بروزرسانی کارتابل و استعلام سامانه"}</span>
         </button>
       </div>
 
