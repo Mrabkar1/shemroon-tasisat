@@ -54,6 +54,7 @@ import {
 import { User, Order, ServiceRequest, Product, RagDocument } from "../types";
 import AdminSeoContentGenerator from "./AdminSeoContentGenerator";
 import AdminSeoContentAnalyzerWidget from "./AdminSeoContentAnalyzerWidget";
+import SEOControlPanel from "./SEOControlPanel";
 import AdminMonthlySalesChart from "./AdminMonthlySalesChart";
 import AdminAdvancedSalesReports from "./AdminAdvancedSalesReports";
 import AdminDemandForecastingWidget from "./AdminDemandForecastingWidget";
@@ -1540,6 +1541,9 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
             {/* Discount Codes & Timed Product Flash Sales Manager */}
             <AdminDiscountsManager products={products} />
 
+            {/* Agentic AI SEO Connection Status & Full Site Audit Control Panel */}
+            <SEOControlPanel />
+
             {/* On-Page SEO Content vs. Defined Metadata Indexing Analyzer Widget */}
             <AdminSeoContentAnalyzerWidget />
 
@@ -2488,6 +2492,9 @@ function AdminDashboardContent({ user }: AdminViewProps & { user: User }) {
                 <span>ورود به استودیوی محتوای جمینای</span>
               </button>
             </div>
+
+            {/* Agentic AI SEO Connection Status & Full Site Audit Control Panel */}
+            <SEOControlPanel />
 
             {/* Live Page Content vs. Defined Metadata SEO Analyzer Widget */}
             <AdminSeoContentAnalyzerWidget />

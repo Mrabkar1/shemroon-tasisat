@@ -118,6 +118,23 @@ class AutomatedSeoEngine {
     return this.siteBaseUrl;
   }
 
+  public getAeoFaqs(): AeoFaqItem[] {
+    return this.aeoFaqs;
+  }
+
+  public upsertAeoFaq(faq: AeoFaqItem): AeoFaqItem[] {
+    const existingIdx = this.aeoFaqs.findIndex(
+      (item) => item.question.trim() === faq.question.trim()
+    );
+    if (existingIdx >= 0) {
+      this.aeoFaqs[existingIdx] = faq;
+    } else {
+      this.aeoFaqs.unshift(faq);
+    }
+    this.lastGeneratedTimestamp = new Date().toISOString();
+    return this.aeoFaqs;
+  }
+
   /**
    * Generates dynamic sitemap.xml
    */

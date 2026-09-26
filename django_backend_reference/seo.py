@@ -4,14 +4,19 @@ Provides dynamic meta tags, OpenGraph / Twitter Card configurations,
 sitemap.xml, robots.txt, and Schema.org JSON-LD structured data for Shemron Tasisat & Arun HVAC.
 """
 
+import json
+import os
 from datetime import date
 from django.http import HttpResponse, JsonResponse
 from django.views import View
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 from .models import Product
 
 
 BRAND_NAME = "شمرون تاسیسات و آرون تهویه"
 DEFAULT_BASE_URL = "https://shemron-tasisat.ir"
+AGENTIC_SEO_PROTOCOL_VERSION = "2026.1.0-MCP-SEO"
 
 PAGE_METADATA = {
     "home": {
@@ -135,3 +140,109 @@ class SitemapXmlView(View):
             + "\n</urlset>"
         )
         return HttpResponse(xml_body, content_type="application/xml; charset=utf-8")
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class AgenticSeoProtocolAPIView(View):
+    """
+    Agentic AI SEO Communication Protocol (MCP / JSON-RPC 2.0 / Tool-Calling Endpoint).
+    Authenticates external AI agents via `Authorization: Bearer <SEO_AGENT_API_KEY>` or `X-Agent-Api-Key`.
+    """
+
+    def _verify_agent_auth(self, request) -> bool:
+        expected_key = os.environ.get("SEO_AGENT_API_KEY", "sk-shemron-seo-agent-v1")
+        auth_header = request.headers.get("Authorization", "")
+        bearer_token = auth_header[7:].strip() if auth_header.startswith("Bearer ") else ""
+        header_key = request.headers.get("X-Agent-Api-Key", "").strip()
+        provided = bearer_token or header_key
+        return bool(provided and provided == expected_key)
+
+    def get(self, request):
+        """Returns the Agentic AI SEO Tool Manifest for discovery."""
+        return JsonResponse(
+            {
+                "protocol": "SHEMRON_AGENTIC_SEO_PROTOCOL",
+                "protocolVersion": AGENTIC_SEO_PROTOCOL_VERSION,
+                "authentication": {
+                    "type": "bearer_or_header_key",
+                    "envVariable": "SEO_AGENT_API_KEY",
+                    "headersSupported": [
+                        "Authorization: Bearer <SEO_AGENT_API_KEY>",
+                        "X-Agent-Api-Key: <SEO_AGENT_API_KEY>",
+                    ],
+                },
+                "tools": [
+                    "seo.get_state",
+                    "seo.audit_page",
+                    "seo.update_metadata",
+                    "seo.update_product",
+                    "seo.upsert_faq",
+                    "seo.generate_ai_content",
+                    "seo.reindex",
+                ],
+            }
+        )
+
+    def post(self, request):
+        """Executes an autonomous SEO command from an authenticated Agentic AI."""
+        if not self._verify_agent_auth(request):
+            return JsonResponse(
+                {
+                    "success": False,
+                    "protocol": AGENTIC_SEO_PROTOCOL_VERSION,
+                    "error": "Unauthorized Agent. Provide valid SEO_AGENT_API_KEY in Authorization Bearer or X-Agent-Api-Key header.",
+                },
+                status=401,
+            )
+
+        try:
+            payload = json.loads(request.body.decode("utf-8") or "{}")
+        except ValueError:
+            return JsonResponse({"success": False, "error": "Invalid JSON body"}, status=400)
+
+        method = (payload.get("method") or payload.get("action") or "").replace("seo.", "").lower()
+        params = payload.get("params") or payload.get("payload") or {}
+
+        if method in ("get_state", "get_site_seo_state"):
+            return JsonResponse(
+                {
+                    "success": True,
+                    "protocol": AGENTIC_SEO_PROTOCOL_VERSION,
+                    "tool": "seo.get_state",
+                    "data": {"routes": PAGE_METADATA},
+                }
+            )
+
+        if method in ("update_metadata", "update_route_metadata"):
+            route_id = params.get("routeId", "home").lower()
+            title = params.get("title")
+            description = params.get("description")
+            if not title or not description:
+                return JsonResponse(
+                    {"success": False, "error": "title and description are required"},
+                    status=400,
+                )
+            PAGE_METADATA[route_id] = {
+                "title": title,
+                "description": description,
+                "path": params.get("path", f"/#{route_id}" if route_id != "home" else "/"),
+                "keywords": params.get("keywords", []),
+            }
+            return JsonResponse(
+                {
+                    "success": True,
+                    "protocol": AGENTIC_SEO_PROTOCOL_VERSION,
+                    "tool": "seo.update_metadata",
+                    "data": PAGE_METADATA[route_id],
+                }
+            )
+
+        return JsonResponse(
+            {
+                "success": False,
+                "protocol": AGENTIC_SEO_PROTOCOL_VERSION,
+                "error": f"Unsupported agent tool: {method}",
+            },
+            status=400,
+        )
+

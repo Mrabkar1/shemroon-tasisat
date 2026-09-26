@@ -8,11 +8,12 @@ from .views import (
     OrderDetailAPI,
     TrackAllAPI
 )
-from .seo import SeoMetadataAPIView, SitemapXmlView
+from .seo import SeoMetadataAPIView, SitemapXmlView, AgenticSeoProtocolAPIView
 
 urlpatterns = [
-    # SEO & Structured Data API
+    # SEO & Structured Data API + Agentic AI SEO Protocol
     path('seo/metadata', SeoMetadataAPIView.as_view(), name='seo-metadata'),
+    path('seo/agent/protocol', AgenticSeoProtocolAPIView.as_view(), name='seo-agent-protocol'),
     path('sitemap.xml', SitemapXmlView.as_view(), name='sitemap-xml'),
 
     # AI HVAC Thermal Load Advisor

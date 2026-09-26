@@ -222,6 +222,92 @@ export default function AdminSeoContentAnalyzerWidget() {
   const [syncSuccessMessage, setSyncSuccessMessage] = useState<string | null>(null);
   const [copiedHeadCode, setCopiedHeadCode] = useState<boolean>(false);
 
+  // Agentic AI SEO Protocol Console State
+  const [showAgentProtocolPanel, setShowAgentProtocolPanel] = useState<boolean>(false);
+  const [agentApiKey, setAgentApiKey] = useState<string>("sk-shemron-seo-agent-v1");
+  const [selectedAgentTool, setSelectedAgentTool] = useState<string>("seo.audit_page");
+  const [agentResponseJson, setAgentResponseJson] = useState<string>("");
+  const [isExecutingAgentCall, setIsExecutingAgentCall] = useState<boolean>(false);
+  const [copiedAgentSnippet, setCopiedAgentSnippet] = useState<boolean>(false);
+
+  const handleTestAgentProtocolCall = async () => {
+    setIsExecutingAgentCall(true);
+    try {
+      const payloadMap: Record<string, any> = {
+        "seo.get_state": { includeProducts: true, includeFaqs: true },
+        "seo.audit_page": {
+          routeId: selectedRoute === "live_dom" ? "home" : selectedRoute,
+          definedTitle,
+          definedDescription,
+          definedKeywords: parsedKeywords,
+          pageContent: {
+            h1List: [h1Text],
+            h2List: h2ListText.split("\n").filter(Boolean),
+            bodyText: bodyContentText,
+            imagesTotal: imagesStats.total,
+            imagesWithAlt: imagesStats.withAlt,
+          },
+        },
+        "seo.update_metadata": {
+          routeId: selectedRoute === "live_dom" ? "home" : selectedRoute,
+          title: definedTitle,
+          description: definedDescription,
+          keywords: parsedKeywords,
+        },
+        "seo.reindex": {},
+      };
+
+      const res = await fetch("/api/seo/agent/execute", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${agentApiKey}`,
+          "X-Agent-Id": "admin-dashboard-agent-tester",
+        },
+        body: JSON.stringify({
+          action: selectedAgentTool,
+          params: payloadMap[selectedAgentTool] || {},
+        }),
+      });
+      const data = await res.json();
+      setAgentResponseJson(JSON.stringify(data, null, 2));
+    } catch (err: any) {
+      setAgentResponseJson(
+        JSON.stringify({ success: false, error: err?.message || "Connection failed" }, null, 2)
+      );
+    } finally {
+      setIsExecutingAgentCall(false);
+    }
+  };
+
+  const agentPythonSnippet = useMemo(() => {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://shemron-tasisat.ir";
+    return `import requests
+
+SEO_AGENT_URL = "${origin}/api/seo/agent/rpc"
+HEADERS = {
+    "Authorization": "Bearer ${agentApiKey}",
+    "X-Agent-Id": "my-autonomous-seo-agent",
+    "Content-Type": "application/json"
+}
+
+# JSON-RPC 2.0 Call from LangChain / CrewAI / Custom Agent
+payload = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "${selectedAgentTool}",
+    "params": {
+        "routeId": "${selectedRoute === "live_dom" ? "home" : selectedRoute}",
+        "title": "${definedTitle}",
+        "description": "${definedDescription}"
+    }
+}
+
+response = requests.post(SEO_AGENT_URL, json=payload, headers=HEADERS)
+print(response.json())`;
+  }, [agentApiKey, selectedAgentTool, selectedRoute, definedTitle, definedDescription]);
+
   // Extract live DOM metadata and visible headings/text when "live_dom" is selected
   const inspectLiveDom = useCallback(() => {
     if (typeof document === "undefined") return;
@@ -1313,6 +1399,138 @@ export default function AdminSeoContentAnalyzerWidget() {
             })}
           </div>
         </div>
+      </div>
+
+      {/* Agentic AI SEO Communication Protocol Panel */}
+      <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs text-[#E0680E] font-bold">
+              <FileCode className="w-4 h-4" />
+              <span>پروتکل ارتباطی Agentic AI SEO (MCP / JSON-RPC 2.0 & Tool-Calling Bridge)</span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-300">
+              اتصال مستقیم ایجنت‌های هوش مصنوعی شما (LangChain، CrewAI، AutoGen، n8n یا ایجنت‌های اختصاصی) به فایل <span className="font-mono">seo.ts</span> با احراز هویت توکن جهت اجرای خودکار عملیات سئو.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAgentProtocolPanel((prev) => !prev)}
+            className="px-4 py-2 bg-[#112532] hover:bg-[#1e3a4c] text-[#F4B044] rounded-xl text-xs font-bold border border-[#88A5B7]/30 flex items-center gap-2 cursor-pointer transition-all"
+          >
+            <FileCode className="w-4 h-4" />
+            <span>
+              {showAgentProtocolPanel
+                ? "بستن کنسول پروتکل Agentic AI"
+                : "مشاهده اطلاعات اتصال و تست پروتکل Agentic AI"}
+            </span>
+          </button>
+        </div>
+
+        {showAgentProtocolPanel && (
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Connection & Auth Controls */}
+            <div className="lg:col-span-6 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    کلید دسترسی ایجنت (SEO_AGENT_API_KEY):
+                  </label>
+                  <input
+                    type="text"
+                    value={agentApiKey}
+                    onChange={(e) => setAgentApiKey(e.target.value)}
+                    className="w-full bg-white dark:bg-[#112532] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 dark:text-white dir-ltr text-left"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    متد / ابزار پروتکل جهت تست:
+                  </label>
+                  <select
+                    value={selectedAgentTool}
+                    onChange={(e) => setSelectedAgentTool(e.target.value)}
+                    className="w-full bg-white dark:bg-[#112532] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 dark:text-white dir-ltr text-left"
+                  >
+                    <option value="seo.audit_page">seo.audit_page (آنالیز محتوا و متادیتا)</option>
+                    <option value="seo.get_state">seo.get_state (دریافت کل وضعیت سئو)</option>
+                    <option value="seo.update_metadata">seo.update_metadata (به‌روزرسانی متادیتای صفحه)</option>
+                    <option value="seo.reindex">seo.reindex (بازتولید Sitemap و llms.txt)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono dir-ltr text-left">
+                <span>Manifest: GET /api/seo/agent/manifest</span>
+                <span>·</span>
+                <span>RPC: POST /api/seo/agent/rpc</span>
+                <span>·</span>
+                <span>REST: POST /api/seo/agent/execute</span>
+              </div>
+
+              <div className="bg-[#0c1a24] text-slate-200 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono text-[#F4B044]">
+                    Python / Agentic AI Client Snippet
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(agentPythonSnippet);
+                      setCopiedAgentSnippet(true);
+                      setTimeout(() => setCopiedAgentSnippet(false), 2000);
+                    }}
+                    className="text-[11px] text-slate-300 hover:text-white flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedAgentSnippet ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-emerald-400">کپی شد</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>کپی کد اتصال</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="text-[11px] font-mono overflow-x-auto dir-ltr text-left leading-relaxed text-cyan-300">
+                  {agentPythonSnippet}
+                </pre>
+              </div>
+            </div>
+
+            {/* Live Protocol Execution Output */}
+            <div className="lg:col-span-6 space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    خروجی زنده فراخوانی ایجنت (`/api/seo/agent/execute`):
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleTestAgentProtocolCall}
+                    disabled={isExecutingAgentCall}
+                    className="px-4 py-2 bg-[#E0680E] hover:bg-[#c95a0a] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${isExecutingAgentCall ? "animate-spin" : ""}`}
+                    />
+                    <span>ارسال دستور تست به پروتکل سئو</span>
+                  </button>
+                </div>
+
+                <pre className="w-full h-56 bg-[#0c1a24] text-emerald-300 p-3.5 rounded-xl border border-slate-800 text-[11px] font-mono overflow-auto dir-ltr text-left">
+                  {agentResponseJson ||
+                    '// روی دکمه «ارسال دستور تست به پروتکل سئو» کلیک کنید تا پاسخ واقعی سرور را مشاهده نمایید...'}
+                </pre>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
