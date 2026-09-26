@@ -130,13 +130,17 @@ export default function Header({
                       e.stopPropagation();
                       setCurrentTab("seo_panel");
                     }}
-                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 ${
+                    title="پنل سئو، اتصال به هوش مصنوعی مولد (Generative AI) و درگاه ابزارهای MCP"
+                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
                       currentTab === "seo_panel"
-                        ? "bg-emerald-600 text-white font-bold shadow-sm"
-                        : "text-[#F4B044] hover:text-white hover:bg-[#88A5B7]/15"
+                        ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold shadow-md shadow-emerald-600/30 ring-1 ring-emerald-400/50"
+                        : "text-[#F4B044] hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30"
                     }`}
                   >
                     <span>پنل سئو (SEO)</span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-mono font-extrabold">
+                      AI+MCP
+                    </span>
                   </span>
                 </button>
               ) : (

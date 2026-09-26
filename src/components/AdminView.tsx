@@ -52,7 +52,8 @@ import {
   BrainCircuit,
   Image as ImageIcon,
   Upload,
-  Headphones
+  Headphones,
+  Cpu
 } from "lucide-react";
 import { User, Order, ServiceRequest, Product, RagDocument } from "../types";
 import AdminSeoContentGenerator from "./AdminSeoContentGenerator";
@@ -66,6 +67,8 @@ import AdminDiscountsManager from "./AdminDiscountsManager";
 import AdminNotificationCenter, { SystemNotificationEvent } from "./AdminNotificationCenter";
 import AdminSiteSupportControlCenter from "./AdminSiteSupportControlCenter";
 import CustomerSupportCenter from "./CustomerSupportCenter";
+import McpAndGenAiHub from "./McpAndGenAiHub";
+import InfrastructureHealthMonitor from "./InfrastructureHealthMonitor";
 import ProtectedRoute from "./ProtectedRoute";
 import { downloadSalesAndInventoryCsv, downloadSalesReportCsv, downloadInventoryReportCsv } from "../utils/csvExport";
 
@@ -152,7 +155,7 @@ function AdminDashboardContent({
   const isSeoAdminExclusive = panelMode === "seo";
 
   const [activeSubTab, setActiveSubTab] = useState<
-    "overview" | "site_support" | "customer_support" | "notifications" | "demand_forecast" | "sales_reports" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
+    "overview" | "site_support" | "customer_support" | "ai_mcp_hub" | "notifications" | "demand_forecast" | "sales_reports" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
   >(isSeoAdminExclusive ? "seo" : "overview");
 
   // Independent Admin Dashboard Theme State (stored separately from global behafarin_dark_mode)
@@ -976,18 +979,18 @@ function AdminDashboardContent({
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3 py-1 rounded-full text-xs font-bold border border-[#E0680E]/30">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>پنل اختصاصی مدیریت سئو و هوش مصنوعی (SEO Admin)</span>
+                  <span>پنل اختصاصی سئو، هوش مصنوعی مولد و سرور ابزارهای MCP</span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-500/30 font-mono">
-                  دسترسی فعال: admin
+                  MCP Protocol v2024-11-05 Ready • دسترسی فعال: admin
                 </span>
               </div>
 
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-                میز کار اختصاصی سئو، پروتکل Agentic AI و آنالیز ایندکس صفحات
+                میز کار اختصاصی سئو، فرماندهی هوش مصنوعی مولد (Generative AI) و سرور ابزارهای MCP
               </h1>
               <p className="text-xs text-[#88A5B7] font-light max-w-2xl leading-relaxed">
-                این محیط به صورت انحصاری برای حساب کاربری <span className="font-mono text-white font-bold">admin</span> فعال شده و شامل دو پنل تخصصی «کنترل Agentic AI و ممیزی جامع سایت» و «تحلیلگر تطابق محتوا با متادیتا» است.
+                مجهز به درگاه استاندارد <span className="font-mono text-emerald-400 font-bold">Model Context Protocol (MCP)</span> جهت اتصال مستقیم سایت به عنوان ابزار به سیستم‌های هوش مصنوعی و ایجنت‌ها (Gemini, Claude, GPT-4o, Cursor, n8n) و اجرای دستورات زبان طبیعی روی کل سایت.
               </p>
             </div>
 
@@ -1018,6 +1021,12 @@ function AdminDashboardContent({
               </div>
             </div>
           </div>
+
+          {/* Panel 0: Generative AI Command Hub & Model Context Protocol (MCP) Tool Server */}
+          <McpAndGenAiHub onSiteDataMutated={fetchAllAdminData} />
+
+          {/* Infrastructure Health Monitor (Server Latency, Agentic AI API Status & DB Uptime Logs) */}
+          <InfrastructureHealthMonitor />
 
           {/* Panel 1: Agentic AI SEO Connection Status, Full Site Audit, Tiered Keywords & Competitor Comparison */}
           <SEOControlPanel />
@@ -1346,6 +1355,18 @@ function AdminDashboardContent({
           >
             <Headphones className="w-4 h-4" />
             <span>مرکز پشتیبانی مشتریان و چت (SupportChat)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("ai_mcp_hub")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "ai_mcp_hub"
+                ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/30"
+                : "bg-white dark:bg-[#112532] text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Cpu className="w-4 h-4" />
+            <span>هوش مصنوعی مولد و درگاه MCP (AI Agent Tools)</span>
           </button>
 
           <button
@@ -2055,6 +2076,11 @@ function AdminDashboardContent({
               </div>
             </div>
 
+            {/* Infrastructure Health Monitor Widget (Real-Time Server Response Times, Agentic AI API Status, DB Uptime Logs) */}
+            <InfrastructureHealthMonitor
+              onNavigateToAiHub={() => setActiveSubTab("ai_mcp_hub")}
+            />
+
             {/* Monthly Product Sales Chart (Recharts) */}
             <AdminMonthlySalesChart orders={orders} products={products} />
 
@@ -2291,6 +2317,13 @@ function AdminDashboardContent({
         {activeSubTab === "customer_support" && (
           <div className="space-y-8 animate-fade-in">
             <CustomerSupportCenter adminDisplayName={user.displayName} />
+          </div>
+        )}
+
+        {/* TAB 1.18: GENERATIVE AI COMMAND CONSOLE & MCP SERVER HUB */}
+        {activeSubTab === "ai_mcp_hub" && (
+          <div className="space-y-8 animate-fade-in">
+            <McpAndGenAiHub onSiteDataMutated={fetchAllAdminData} />
           </div>
         )}
 
