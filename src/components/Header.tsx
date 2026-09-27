@@ -70,11 +70,11 @@ export default function Header({
   return (
     <header className="sticky top-0 z-50 bg-[#112532]/95 backdrop-blur-md border-b border-[#88A5B7]/20 text-white shadow-lg">
       <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between py-2.5 xl:py-0 xl:h-22 gap-y-2.5">
+        <div className="flex flex-wrap items-center justify-between py-3 gap-x-4 gap-y-2.5">
           
           {/* Logo Section */}
-          <div className="flex items-center gap-3 sm:gap-4 cursor-pointer shrink-0" onClick={() => setCurrentTab("home")}>
-            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl overflow-hidden shadow-md shadow-[#E0680E]/25 border border-[#F4B044]/30 bg-[#112532] shrink-0">
+          <div className="order-1 flex items-center gap-3 sm:gap-3.5 cursor-pointer shrink-0" onClick={() => setCurrentTab("home")}>
+            <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-2xl overflow-hidden shadow-md shadow-[#E0680E]/25 border border-[#F4B044]/30 bg-[#112532] shrink-0">
               <img 
                 src="/src/assets/images/behafarin_hvac_logo_1786451713445.jpg" 
                 alt="لوگوی شمرون تاسیسات" 
@@ -83,19 +83,19 @@ export default function Header({
               />
             </div>
             <div className="space-y-0.5">
-              <span className="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-white block whitespace-nowrap">
+              <span className="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white block whitespace-nowrap">
                 مجموعه <span className="text-[#F4B044] font-extrabold">شمرون تاسیسات</span>
               </span>
-              <span className="hidden sm:block xl:hidden 2xl:block text-[10px] text-[#88A5B7] font-light tracking-wide">
+              <span className="hidden sm:block text-[10px] text-[#88A5B7] font-light tracking-wide">
                 ارائه‌دهنده تجهیزات و خدمات مهندسی تهویه مطبوع، سرمایش و گرمایش
               </span>
             </div>
           </div>
 
-          {/* Main Navigation Headers - Always Visible on All Viewports */}
+          {/* Main Navigation Headers - Dedicated Clean Full-Width Row */}
           <nav
             aria-label="منوی اصلی"
-            className="order-3 xl:order-none w-full xl:w-auto flex items-center justify-start sm:justify-center gap-1 sm:gap-1.5 lg:gap-2 overflow-x-auto pt-2.5 pb-1 xl:p-0 border-t border-[#88A5B7]/15 xl:border-t-0"
+            className="order-3 w-full flex items-center justify-start lg:justify-center gap-1.5 lg:gap-2 overflow-x-auto pt-2.5 pb-1 border-t border-[#88A5B7]/15 scrollbar-none"
           >
             {navItems.map((item) =>
               item.id === "admin" ? (
@@ -150,7 +150,7 @@ export default function Header({
                   className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs lg:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     currentTab === item.id
                       ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/25"
-                      : "text-slate-200 hover:text-white bg-[#183142]/60 xl:bg-transparent hover:bg-[#88A5B7]/15"
+                      : "text-slate-200 hover:text-white bg-[#183142]/60 hover:bg-[#88A5B7]/15"
                   }`}
                 >
                   {item.id === "calculator" && (
@@ -170,15 +170,15 @@ export default function Header({
           </nav>
 
           {/* Left side contact, cart, theme & auth */}
-          <div className="hidden md:flex items-center gap-2.5 lg:gap-3 shrink-0">
+          <div className="order-2 hidden md:flex items-center justify-end gap-2 lg:gap-2.5 shrink-0 ms-auto">
             {/* Quick Consultation Call */}
             <a
               href="tel:02133003658"
               title="خط ویژه مشاوره: 021-33003658"
-              className="h-10 lg:h-11 px-3 lg:px-3.5 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 hover:text-white rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer"
+              className="h-10 px-3 lg:px-3.5 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 hover:text-white rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer shrink-0"
             >
               <Phone className="w-4 h-4 text-[#F4B044] shrink-0" />
-              <div className="text-right hidden lg:block xl:hidden 2xl:block">
+              <div className="text-right hidden lg:block">
                 <span className="text-[9px] text-[#88A5B7] block leading-tight">خط ویژه مشاوره</span>
                 <span className="font-mono text-xs font-bold text-slate-200 block tracking-wider">021-33003658</span>
               </div>
@@ -187,7 +187,7 @@ export default function Header({
             {/* Shopping Cart Button */}
             <button
               onClick={() => setCurrentTab("cart")}
-              className={`h-10 w-10 lg:h-11 lg:w-11 flex items-center justify-center relative rounded-xl transition-all duration-200 border cursor-pointer ${
+              className={`h-10 w-10 flex items-center justify-center relative rounded-xl transition-all duration-200 border cursor-pointer shrink-0 ${
                 currentTab === "cart"
                   ? "bg-[#F4B044] text-[#112532] border-[#F4B044] shadow-md shadow-[#F4B044]/25"
                   : "bg-[#183142] text-slate-200 border-[#88A5B7]/25 hover:bg-[#234358] hover:text-white"
@@ -205,7 +205,7 @@ export default function Header({
             {/* Dark Mode Toggle Button */}
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="h-10 w-10 lg:h-11 lg:w-11 flex items-center justify-center rounded-xl bg-[#183142] text-slate-200 hover:text-white border border-[#88A5B7]/25 hover:bg-[#234358] transition-all duration-200 cursor-pointer"
+              className="h-10 w-10 flex items-center justify-center rounded-xl bg-[#183142] text-slate-200 hover:text-white border border-[#88A5B7]/25 hover:bg-[#234358] transition-all duration-200 cursor-pointer shrink-0"
               title={darkMode ? "فعال‌سازی حالت روز" : "فعال‌سازی حالت شب"}
             >
               {darkMode ? <Sun className="w-5 h-5 text-[#F4B044]" /> : <Moon className="w-5 h-5 text-[#88A5B7]" />}
@@ -213,16 +213,16 @@ export default function Header({
 
             {/* User Auth Profile / Login Button */}
             {user ? (
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="h-10 lg:h-11 px-3 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer"
+                  className="h-10 px-3 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer"
                 >
                   <div className="w-7 h-7 rounded-full bg-[#E0680E] text-white font-bold flex items-center justify-center text-xs shrink-0">
                     {user.displayName.slice(0, 1).toUpperCase()}
                   </div>
-                  <span className="font-bold text-slate-200 max-w-[100px] truncate">{user.displayName}</span>
+                  <span className="font-bold text-slate-200 max-w-[110px] truncate">{user.displayName}</span>
                 </button>
 
                 {showUserMenu && (
@@ -274,7 +274,7 @@ export default function Header({
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="h-10 lg:h-11 px-3.5 flex items-center gap-2 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold transition-all duration-150 shadow-md shadow-[#E0680E]/20 cursor-pointer shrink-0"
+                className="h-10 px-3.5 flex items-center gap-2 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold transition-all duration-150 shadow-md shadow-[#E0680E]/20 cursor-pointer shrink-0"
               >
                 <LogIn className="w-4 h-4" />
                 <span>ورود / ثبت‌نام</span>
@@ -283,7 +283,7 @@ export default function Header({
           </div>
 
           {/* Mobile Menu Toggle & Cart */}
-          <div className="flex md:hidden items-center gap-2.5">
+          <div className="order-2 flex md:hidden items-center gap-2 ms-auto">
             {/* Dark Mode Toggle Button (Mobile) */}
             <button
               onClick={() => setDarkMode(!darkMode)}
