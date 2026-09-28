@@ -81,9 +81,51 @@ const REGIONS_DATA = [
   }
 ];
 
+const EQUIPMENT_CATEGORIES = [
+  "دستگاه زنت کوپل مستقیم آرون تهویه (افقی / عمودی)",
+  "مینی چیلر و چیلر تراکمی شمرون تاسیسات",
+  "فن‌کویل سقفی توکار و داکت اسپلیت",
+  "دستگاه تصفیه آب خانگی ۶ مرحله‌ای تایوانی (ANMAX / AQUA-e)",
+  "فیلتر سرامیکی دالتون و ممبران فیلمتک داپونت",
+  "پکیج چگالشی و سیستم موتورخانه مرکزی",
+  "ترموستات هوشمند لمسی و تابلو برق کنترل",
+];
+
+const MAINTENANCE_PLANS = [
+  {
+    id: "one_time" as const,
+    title: "بازدید و سرویس تک‌نوبته",
+    desc: "اعزام کارشناس جهت عیب‌یابی، تعمیرات یا سرویس موردی",
+    badge: "استاندارد",
+  },
+  {
+    id: "seasonal" as const,
+    title: "سرویس دوره‌ای فصلی (بهاره / پاییزه)",
+    desc: "شستشوی پد سلولزی، کویل‌ها، تست گاز و آماده‌سازی فصل",
+    badge: "پیشنهاد مهندسی",
+  },
+  {
+    id: "annual_vip" as const,
+    title: "قرارداد نگهداری سالیانه VIP",
+    desc: "پایش مستمر ۱۲ ماهه، اولویت اعزام ۲ ساعته و گارانتی قطعات",
+    badge: "ویژه پروژه‌ها",
+  },
+];
+
+const URGENCY_OPTIONS = [
+  { id: "normal" as const, label: "عادی (برنامه‌ریزی شده)" },
+  { id: "urgent" as const, label: "فوری (کمتر از ۴ ساعت)" },
+  { id: "emergency" as const, label: "اضطراری (اعزام آنی ۲ ساعته)" },
+];
+
 export default function ServiceView() {
   const [step, setStep] = useState(1);
-  const [selectedService, setSelectedService] = useState("");
+  const [bookingMode, setBookingMode] = useState<"quick" | "wizard">("quick");
+  const [selectedService, setSelectedService] = useState("maintenance");
+  const [equipmentType, setEquipmentType] = useState(EQUIPMENT_CATEGORIES[0]);
+  const [equipmentModel, setEquipmentModel] = useState("");
+  const [maintenancePlan, setMaintenancePlan] = useState<"one_time" | "seasonal" | "annual_vip">("seasonal");
+  const [urgencyLevel, setUrgencyLevel] = useState<"normal" | "urgent" | "emergency">("normal");
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [selectedCity, setSelectedCity] = useState("تهران");
@@ -92,17 +134,32 @@ export default function ServiceView() {
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  
-  // Tracking lists
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Tracking & Database Table State
   const [trackingCodeSearch, setTrackingCodeSearch] = useState("");
   const [searchedRequest, setSearchedRequest] = useState<ServiceRequest | null>(null);
   const [searchAttempted, setSearchAttempted] = useState(false);
   const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
+  const [dbTableMeta, setDbTableMeta] = useState<{ tableName: string; storageEngine: string; totalRows: number } | null>(null);
   const [justSubmittedRequest, setJustSubmittedRequest] = useState<ServiceRequest | null>(null);
   const [activeRegion, setActiveRegion] = useState<string>("capital");
 
-  // Load bookings on mount
-  useEffect(() => {
+  const fetchMaintenanceBookingsFromDb = async () => {
+    try {
+      const res = await fetch("/api/maintenance-bookings");
+      const data = await res.json();
+      if (data.success && Array.isArray(data.bookings)) {
+        setMyRequests(data.bookings);
+        if (data.metadata) {
+          setDbTableMeta(data.metadata);
+        }
+        localStorage.setItem("behafarin_service_requests", JSON.stringify(data.bookings));
+        return;
+      }
+    } catch (e) {
+      console.error("Failed to load maintenance_bookings from server:", e);
+    }
     const saved = localStorage.getItem("behafarin_service_requests");
     if (saved) {
       try {
@@ -111,37 +168,57 @@ export default function ServiceView() {
         console.error(e);
       }
     }
+  };
+
+  // Load bookings from 'maintenance_bookings' table on mount
+  useEffect(() => {
+    fetchMaintenanceBookingsFromDb();
   }, []);
 
   const handleCreateRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (!selectedService || !fullName || !phoneNumber || !preferredDate || !address) {
-      setFormError("لطفاً تمامی فیلدهای ستاره‌دار (نام، شماره تماس، تاریخ حضور و نشانی پروژه) را تکمیل فرمایید.");
+      setFormError("لطفاً تمامی فیلدهای ستاره‌دار (نوع سرویس، نام، شماره تماس، تاریخ حضور و نشانی پروژه) را تکمیل فرمایید.");
       return;
     }
 
-    if (phoneNumber && !/^09\d{9}$/.test(phoneNumber.trim())) {
+    const normalizedInputPhone = phoneNumber
+      .trim()
+      .replace(/[\u06F0-\u06F9]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 1776))
+      .replace(/[\u0660-\u0669]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 1632));
+
+    if (!/^09\d{9}$/.test(normalizedInputPhone)) {
       setFormError("شماره همراه وارد شده نامعتبر است. لطفاً شماره را ۱۱ رقمی و با ۰۹ وارد نمایید.");
       return;
     }
 
-    const matchedService = SERVICE_TYPES.find(s => s.id === selectedService);
-    const serviceTypeLabel = matchedService ? matchedService.title : "خدمات عمومی";
-    const preferredTimeLabel = preferredTime === "morning" ? "صبح (8 الی 12)" : preferredTime === "afternoon" ? "ظهر (12 الی 16)" : "عصر (16 الی 20)";
+    const matchedService = SERVICE_TYPES.find((s) => s.id === selectedService);
+    const serviceTypeLabel = matchedService ? matchedService.title : "سرویس و بازدید دوره‌ای";
+    const preferredTimeLabel =
+      preferredTime === "morning"
+        ? "صبح (8 الی 12)"
+        : preferredTime === "afternoon"
+        ? "ظهر (12 الی 16)"
+        : "عصر (16 الی 20)";
 
+    setIsSubmitting(true);
     try {
-      const response = await fetch("/api/service-booking", {
+      const response = await fetch("/api/maintenance-bookings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           fullName,
-          phoneNumber,
+          phoneNumber: normalizedInputPhone,
           city: selectedCity,
+          equipmentType,
+          equipmentModel,
           serviceType: selectedService,
           serviceTypeLabel,
+          maintenancePlan,
+          urgencyLevel,
           preferredDate,
           preferredTime: preferredTimeLabel,
           address,
@@ -151,39 +228,47 @@ export default function ServiceView() {
 
       const data = await response.json();
       if (data.success && data.booking) {
-        const newRequest = data.booking;
-        const updated = [newRequest, ...myRequests];
+        const newRequest: ServiceRequest = data.booking;
+        const updated = [newRequest, ...myRequests.filter((r) => r.id !== newRequest.id)];
         setMyRequests(updated);
+        if (data.metadata) {
+          setDbTableMeta(data.metadata);
+        }
         localStorage.setItem("behafarin_service_requests", JSON.stringify(updated));
         setJustSubmittedRequest(newRequest);
         setStep(4);
       } else {
-        setFormError(data.error || "خطایی در ثبت درخواست خدمات مهندسی رخ داد.");
+        setFormError(data.error || "خطایی در ثبت درخواست در جدول maintenance_bookings رخ داد.");
       }
     } catch (err) {
-      console.error("Failed to post booking:", err);
-      // Local fallback in case network fails
+      console.error("Failed to post maintenance booking:", err);
       const trackingCode = `BF-${Math.floor(100000 + Math.random() * 900000)}`;
       const newRequest: ServiceRequest = {
-        id: Math.random().toString(),
+        id: "mb-" + Math.random().toString(36).slice(2, 8),
         fullName,
-        phoneNumber,
+        phoneNumber: normalizedInputPhone,
         city: selectedCity,
-        serviceType: selectedService as any,
+        equipmentType,
+        equipmentModel,
+        serviceType: selectedService,
         serviceTypeLabel,
+        maintenancePlan,
+        urgencyLevel,
         preferredDate,
         preferredTime: preferredTimeLabel,
         address,
         description,
         trackingCode,
         status: "pending",
-        createdAt: new Date().toLocaleDateString("fa-IR-u-nu-latn")
+        createdAt: new Date().toLocaleDateString("fa-IR-u-nu-latn"),
       };
       const updated = [newRequest, ...myRequests];
       setMyRequests(updated);
       localStorage.setItem("behafarin_service_requests", JSON.stringify(updated));
       setJustSubmittedRequest(newRequest);
       setStep(4);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -194,25 +279,28 @@ export default function ServiceView() {
     if (!code) return;
 
     try {
-      const response = await fetch(`/api/service-booking/${code}`);
+      const response = await fetch(`/api/maintenance-bookings/${encodeURIComponent(code)}`);
       const data = await response.json();
       if (data.success && data.booking) {
         setSearchedRequest(data.booking);
       } else {
-        // Fallback to local
-        const found = myRequests.find(r => r.trackingCode.toLowerCase() === code.toLowerCase());
+        const found = myRequests.find((r) => r.trackingCode.toLowerCase() === code.toLowerCase());
         setSearchedRequest(found || null);
       }
     } catch (err) {
       console.error("Failed to fetch booking from server:", err);
-      // Fallback to local
-      const found = myRequests.find(r => r.trackingCode.toLowerCase() === code.toLowerCase());
+      const found = myRequests.find((r) => r.trackingCode.toLowerCase() === code.toLowerCase());
       setSearchedRequest(found || null);
     }
   };
 
-  const handleDeleteRequest = (id: string) => {
-    const filtered = myRequests.filter(r => r.id !== id);
+  const handleDeleteRequest = async (id: string) => {
+    try {
+      await fetch(`/api/maintenance-bookings/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } catch {
+      // ignore network error on local cleanup
+    }
+    const filtered = myRequests.filter((r) => r.id !== id);
     setMyRequests(filtered);
     localStorage.setItem("behafarin_service_requests", JSON.stringify(filtered));
     if (searchedRequest && searchedRequest.id === id) {
@@ -222,7 +310,11 @@ export default function ServiceView() {
 
   const resetForm = () => {
     setStep(1);
-    setSelectedService("");
+    setSelectedService("maintenance");
+    setEquipmentType(EQUIPMENT_CATEGORIES[0]);
+    setEquipmentModel("");
+    setMaintenancePlan("seasonal");
+    setUrgencyLevel("normal");
     setFullName("");
     setPhoneNumber("");
     setSelectedCity("تهران");
@@ -234,25 +326,393 @@ export default function ServiceView() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 animate-fade-in text-slate-900">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 animate-fade-in text-slate-900">
       
+      {/* Top Circular AI Site Search & Inventory Banner ("دایره هوش مصنوعی") */}
+      <div className="bg-gradient-to-l from-[#0e1e29] via-[#112532] to-[#183142] rounded-3xl p-4 sm:p-5 border border-[#88A5B7]/25 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4 text-right">
+        <div className="flex items-center gap-4">
+          {/* Interactive Circle Button Named "هوش مصنوعی" */}
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("open-public-site-ai"))
+            }
+            className="relative group w-20 h-20 rounded-full bg-gradient-to-br from-[#E0680E] via-[#d95d00] to-[#F4B044] p-0.5 shadow-xl hover:scale-105 transition-all cursor-pointer shrink-0"
+            title="باز کردن دایره هوش مصنوعی (جستجوی سایت و موجودی‌ها)"
+          >
+            <span className="absolute inset-0 rounded-full border-2 border-[#F4B044]/60 animate-ping opacity-30 pointer-events-none" />
+            <div className="w-full h-full rounded-full bg-[#0e1e29] group-hover:bg-[#112532] flex flex-col items-center justify-center text-white transition-colors">
+              <Search className="w-5 h-5 text-[#F4B044] mb-1" />
+              <span className="text-[10px] font-black tracking-tight text-white">
+                هوش مصنوعی
+              </span>
+            </div>
+          </button>
+
+          <div className="space-y-1 text-right">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm sm:text-base font-black text-white">
+                دایره هوش مصنوعی — جستجوی سایت، استعلام موجودی و راهنمای مشتری
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                فقط داده‌های عمومی (ایمن و بدون دسترسی محرمانه)
+              </span>
+            </div>
+            <p className="text-[11px] text-[#88A5B7] leading-relaxed">
+              برای جستجو در کل سایت، پرسیدن درباره موجودی انبار، قیمت روز دستگاه‌های زنت و چیلر یا راهنمایی خدمات، روی دایره <strong className="text-white">«هوش مصنوعی»</strong> کلیک کنید.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("open-public-site-ai", {
+                  detail: { initialQuery: "موجودی انبار و لیست قیمت روز محصولات سایت" },
+                })
+              )
+            }
+            className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-bold transition-all cursor-pointer"
+          >
+            استعلام موجودی‌های انبار
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("open-public-site-ai"))
+            }
+            className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold transition-all cursor-pointer shadow-md"
+          >
+            جستجو و پرسش از هوش مصنوعی
+          </button>
+        </div>
+      </div>
+
       {/* Title Header */}
-      <div className="text-right space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">خدمات مهندسی و تعمیرات تخصصی</h1>
-        <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
-          سامانه آنلاین اعزام تکنسین، عیب‌یابی و سرویس دوره‌ای با قابلیت رهگیری زنده وضعیت پروژه.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-5">
+        <div className="text-right space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>متصل به جدول دیتابیس: maintenance_bookings ({dbTableMeta?.totalRows ?? myRequests.length} رکورد فعال)</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">رزرو آنلاین بازدید فنی، سرویس دوره‌ای و تعمیرات</h1>
+          <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
+            فرم رسمی درخواست اعزام تکنسین، سرویس فصلی دستگاه زنت، چیلر و تصفیه آب با ثبت مستقیم در جدول <code className="font-mono text-blue-600 dark:text-cyan-400">maintenance_bookings</code> دیتابیس.
+          </p>
+        </div>
+
+        {/* Mode Switcher: Quick 1-Page Form vs 3-Step Wizard */}
+        {step < 4 && (
+          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#112532] p-1.5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => setBookingMode("quick")}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                bookingMode === "quick"
+                  ? "bg-[#E0680E] text-white shadow-sm"
+                  : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              فرم یکپارچه رزرو سریع بازدید
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBookingMode("wizard");
+                setStep(1);
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                bookingMode === "wizard"
+                  ? "bg-[#E0680E] text-white shadow-sm"
+                  : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              فرم مرحله‌به‌مرحله (۳ گام)
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         
-        {/* Left Column: Booking Form (8 cols) */}
+        {/* Left Column: Maintenance Booking Form (8 cols) */}
         <div className="lg:col-span-8 space-y-8">
           
           <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-6 sm:p-8 shadow-sm space-y-6">
             
-            {/* Form step Indicator */}
-            {step < 4 && (
+            {/* QUICK ONE-PAGE MAINTENANCE BOOKING FORM */}
+            {bookingMode === "quick" && step < 4 && (
+              <form onSubmit={handleCreateRequest} className="space-y-6 text-right">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-[#88A5B7]/20">
+                  <div>
+                    <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <Wrench className="w-5 h-5 text-[#E0680E]" />
+                      <span>فرم ثبت درخواست بازدید و سرویس دوره‌ای (Maintenance Visit Booking)</span>
+                    </h2>
+                    <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] mt-1">
+                      مشخصات دستگاه، نوع برنامه سرویس و زمان مطلوب بازدید تکنسین را وارد نمایید.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-mono bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-cyan-400 px-2.5 py-1 rounded-lg border border-blue-200/50 dark:border-cyan-500/30">
+                    TABLE: maintenance_bookings
+                  </span>
+                </div>
+
+                {/* Section 1: Service Type & Maintenance Plan */}
+                <div className="space-y-3">
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    ۱. انتخاب نوع خدمات مهندسی و برنامه نگهداری *
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {SERVICE_TYPES.map((svc) => (
+                      <div
+                        key={svc.id}
+                        onClick={() => setSelectedService(svc.id)}
+                        className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
+                          selectedService === svc.id
+                            ? "bg-[#E0680E]/10 border-[#E0680E] shadow-sm"
+                            : "bg-slate-50/70 dark:bg-[#112532] border-slate-200/70 dark:border-[#88A5B7]/20 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className={`p-2 rounded-xl shrink-0 ${selectedService === svc.id ? "bg-[#E0680E] text-white" : "bg-white dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7]"}`}>
+                          {svc.icon === "Wrench" && <Wrench className="w-4 h-4" />}
+                          {svc.icon === "ShieldCheck" && <ShieldCheck className="w-4 h-4" />}
+                          {svc.icon === "Settings" && <Settings className="w-4 h-4" />}
+                          {svc.icon === "Activity" && <Activity className="w-4 h-4" />}
+                          {svc.icon === "FileText" && <FileText className="w-4 h-4" />}
+                        </div>
+                        <div className="text-right min-w-0">
+                          <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">{svc.title}</h4>
+                          <p className="text-[10px] text-slate-500 dark:text-[#88A5B7] line-clamp-2 mt-0.5">{svc.description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Maintenance Plan Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {MAINTENANCE_PLANS.map((plan) => (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      onClick={() => setMaintenancePlan(plan.id)}
+                      className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between ${
+                        maintenancePlan === plan.id
+                          ? "bg-blue-50/80 dark:bg-blue-950/30 border-blue-600 dark:border-cyan-400"
+                          : "bg-white dark:bg-[#112532] border-slate-200/70 dark:border-[#88A5B7]/20"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white">{plan.title}</span>
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-cyan-400">
+                          {plan.badge}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-500 dark:text-[#88A5B7] leading-relaxed">{plan.desc}</p>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Section 2: Equipment Details */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                      نوع دستگاه / سیستم تاسیساتی *
+                    </label>
+                    <select
+                      value={equipmentType}
+                      onChange={(e) => setEquipmentType(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none font-medium"
+                    >
+                      {EQUIPMENT_CATEGORIES.map((eq) => (
+                        <option key={eq} value={eq}>
+                          {eq}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                      مدل یا ظرفیت دستگاه (اختیاری)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="مثال: زنت ۸۰۰۰ CFM کوپل مستقیم / مینی چیلر ۵ تن"
+                      value={equipmentModel}
+                      onChange={(e) => setEquipmentModel(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none font-medium"
+                    />
+                  </div>
+                </div>
+
+                {/* Section 3: Client Info */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-slate-400" />
+                      <span>نام و نام‌خانوادگی کارفرما *</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="مثال: مهندس رامین ابکار"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none font-medium"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <span>شماره همراه (۱۱ رقمی) *</span>
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="09123456789"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-left font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      <span>شهر محل پروژه *</span>
+                    </label>
+                    <select
+                      value={selectedCity}
+                      onChange={(e) => setSelectedCity(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none font-medium"
+                    >
+                      {IRANIAN_CITIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Section 4: Schedule & Urgency */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <span>تاریخ بازدید تکنسین *</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={preferredDate}
+                      onChange={(e) => setPreferredDate(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-left font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <span>بازه زمانی حضور *</span>
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { id: "morning", label: "۸ تا ۱۲" },
+                        { id: "afternoon", label: "۱۲ تا ۱۶" },
+                        { id: "evening", label: "۱۶ تا ۲۰" },
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setPreferredTime(t.id)}
+                          className={`py-2.5 px-1 text-[10px] font-bold rounded-xl border text-center transition-all cursor-pointer ${
+                            preferredTime === t.id
+                              ? "bg-blue-600 border-blue-600 text-white"
+                              : "bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] border-slate-200 dark:border-[#88A5B7]/30"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                      سطح فوریت اعزام
+                    </label>
+                    <select
+                      value={urgencyLevel}
+                      onChange={(e) => setUrgencyLevel(e.target.value as any)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none font-medium"
+                    >
+                      {URGENCY_OPTIONS.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Section 5: Address & Description */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <span>نشانی دقیق محل بازدید پروژه *</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="مثال: تهران، فرمانیه، دیباجی شمالی، کوچه نوری، پلاک ۴، واحد ۳"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none font-medium"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    شرح وضعیت دستگاه، علائم خرابی یا موارد مورد نیاز در بازدید (اختیاری)
+                  </label>
+                  <textarea
+                    placeholder="مثال: درخواست بازدید دوره‌ای زنت، بررسی تسمه/کوپل مستقیم، تعویض پد سلولزی یا تست فشار گاز مینی‌چیلر..."
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none font-medium resize-none"
+                  />
+                </div>
+
+                {formError && (
+                  <AlertBanner
+                    type="error"
+                    title="نقص اطلاعات در فرم رزرو بازدید"
+                    message={formError}
+                    onClose={() => setFormError(null)}
+                  />
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-[#88A5B7]/20">
+                  <span className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                    با ثبت این فرم، درخواست شما مستقیماً در جدول <code className="font-mono font-bold">maintenance_bookings</code> ذخیره شده و کد رهگیری صادر می‌گردد.
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-md shadow-emerald-600/15 cursor-pointer"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    <span>{isSubmitting ? "در حال ذخیره در دیتابیس..." : "ثبت درخواست بازدید و دریافت کد پیگیری"}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Form step Indicator (Wizard Mode) */}
+            {bookingMode === "wizard" && step < 4 && (
               <div className="flex justify-between items-center pb-6 border-b border-slate-100 dark:border-[#88A5B7]/20">
                 <div className="flex items-center space-x-reverse space-x-2">
                   <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${step === 1 ? "bg-[#E0680E] text-white" : "bg-slate-100 dark:bg-[#112532] text-slate-500 dark:text-[#88A5B7]"}`}>1</span>
@@ -271,8 +731,8 @@ export default function ServiceView() {
               </div>
             )}
 
-            {/* STEP 1: Select Service */}
-            {step === 1 && (
+            {/* STEP 1: Select Service (Wizard Mode) */}
+            {bookingMode === "wizard" && step === 1 && (
               <div className="space-y-6">
                 <div className="text-right">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">مرحله اول: نوع خدمات درخواستی را مشخص کنید *</h3>
@@ -319,17 +779,17 @@ export default function ServiceView() {
               </div>
             )}
 
-            {/* STEP 2: Client Info */}
-            {step === 2 && (
+            {/* STEP 2: Client Info (Wizard Mode) */}
+            {bookingMode === "wizard" && step === 2 && (
               <div className="space-y-6">
                 <div className="text-right">
-                  <h3 className="text-sm font-bold text-slate-900">مرحله دوم: مشخصات تماس کارفرما *</h3>
-                  <p className="text-[11px] text-slate-400">اطلاعات هویتی و شماره تماس جهت هماهنگی کارشناس اعزامی را وارد فرمایید.</p>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">مرحله دوم: مشخصات تماس کارفرما و دستگاه *</h3>
+                  <p className="text-[11px] text-slate-400">اطلاعات هویتی، نوع دستگاه و شماره تماس جهت هماهنگی کارشناس اعزامی را وارد فرمایید.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1 text-right">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       نام و نام‌خانوادگی کارفرما / نماینده پروژه *
                       <User className="w-3.5 h-3.5 text-slate-400" />
                     </label>
@@ -343,7 +803,7 @@ export default function ServiceView() {
                   </div>
 
                   <div className="space-y-1 text-right">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       شماره تلفن همراه (جهت پیامک رهگیری) *
                       <Phone className="w-3.5 h-3.5 text-slate-400" />
                     </label>
@@ -357,7 +817,7 @@ export default function ServiceView() {
                   </div>
 
                   <div className="space-y-1 text-right">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       موقعیت پروژه (انتخاب شهر) *
                       <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     </label>
@@ -368,6 +828,21 @@ export default function ServiceView() {
                     >
                       {IRANIAN_CITIES.map((c) => (
                         <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1 text-right">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
+                      نوع تجهیز / سیستم تاسیساتی *
+                    </label>
+                    <select
+                      value={equipmentType}
+                      onChange={(e) => setEquipmentType(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                    >
+                      {EQUIPMENT_CATEGORIES.map((eq) => (
+                        <option key={eq} value={eq}>{eq}</option>
                       ))}
                     </select>
                   </div>
@@ -393,11 +868,11 @@ export default function ServiceView() {
               </div>
             )}
 
-            {/* STEP 3: Time, Address, Details */}
-            {step === 3 && (
+            {/* STEP 3: Time, Address, Details (Wizard Mode) */}
+            {bookingMode === "wizard" && step === 3 && (
               <form onSubmit={handleCreateRequest} className="space-y-6">
                 <div className="text-right">
-                  <h3 className="text-sm font-bold text-slate-900">مرحله سوم: زمان پیشنهادی و نشانی دقیق پروژه *</h3>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">مرحله سوم: زمان پیشنهادی و نشانی دقیق پروژه *</h3>
                   <p className="text-[11px] text-slate-400">تاریخ حضور متخصص و نشانی محل کارفرمایی را معین سازید.</p>
                 </div>
 
@@ -490,6 +965,7 @@ export default function ServiceView() {
                   </button>
                   <button
                     type="submit"
+                    disabled={isSubmitting}
                     className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500 transition-all flex items-center gap-1.5 shadow-md shadow-emerald-600/10"
                   >
                     ثبت نهایی و دریافت کد پیگیری
@@ -507,38 +983,44 @@ export default function ServiceView() {
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-slate-900">سفارش اعزام تکنسین با موفقیت ثبت شد</h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                    کارفرمای گرامی، درخواست شما با اولویت الف در سامانه مهندسی شمرون تاسیسات ثبت گردید. کارشناسان ما جهت تایید نهایی ساعت حضور کمتر از 30 دقیقه دیگر با شما تماس خواهند گرفت.
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">درخواست بازدید و سرویس در جدول <code className="font-mono text-emerald-600">maintenance_bookings</code> ثبت شد</h3>
+                  <p className="text-xs text-slate-500 dark:text-[#88A5B7] max-w-md mx-auto leading-relaxed">
+                    کارفرمای گرامی، درخواست شما با موفقیت در پایگاه داده مهندسی شمرون تاسیسات ذخیره گردید. کارشناسان ما جهت تایید نهایی ساعت حضور کمتر از ۳۰ دقیقه دیگر با شما تماس خواهند گرفت.
                   </p>
                 </div>
 
                 {/* Receipt Card */}
-                <div className="max-w-md mx-auto bg-slate-50 border border-slate-200 p-5 rounded-2xl text-right space-y-3">
-                  <div className="flex justify-between text-xs border-b border-slate-250/50 pb-2">
-                    <span className="text-slate-400">نوع درخواست:</span>
-                    <span className="font-bold text-slate-800">{justSubmittedRequest.serviceTypeLabel}</span>
+                <div className="max-w-md mx-auto bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/20 p-5 rounded-2xl text-right space-y-3">
+                  <div className="flex justify-between text-xs border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-2">
+                    <span className="text-slate-400">کد پیگیری دیتابیس:</span>
+                    <span className="font-mono font-bold text-blue-600 dark:text-cyan-400 text-sm tracking-wider">{justSubmittedRequest.trackingCode}</span>
                   </div>
-                  <div className="flex justify-between text-xs border-b border-slate-250/50 pb-2">
-                    <span className="text-slate-400">کد پیگیری کتبی:</span>
-                    <span className="font-mono font-bold text-blue-600 text-sm tracking-wider">{justSubmittedRequest.trackingCode}</span>
+                  <div className="flex justify-between text-xs border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-2">
+                    <span className="text-slate-400">نوع سرویس:</span>
+                    <span className="font-bold text-slate-800 dark:text-white">{justSubmittedRequest.serviceTypeLabel}</span>
                   </div>
-                  <div className="flex justify-between text-xs border-b border-slate-250/50 pb-2">
+                  {justSubmittedRequest.equipmentType && (
+                    <div className="flex justify-between text-xs border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-2">
+                      <span className="text-slate-400">دستگاه / تجهیز:</span>
+                      <span className="font-bold text-slate-800 dark:text-white">{justSubmittedRequest.equipmentType}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-xs border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-2">
                     <span className="text-slate-400">کارفرمای محترم:</span>
-                    <span className="font-bold text-slate-800">{justSubmittedRequest.fullName}</span>
+                    <span className="font-bold text-slate-800 dark:text-white">{justSubmittedRequest.fullName}</span>
                   </div>
                   <div className="flex justify-between text-xs pb-1">
-                    <span className="text-slate-400">تاریخ رزرو:</span>
-                    <span className="font-mono font-bold text-slate-800">{justSubmittedRequest.preferredDate} - {justSubmittedRequest.preferredTime}</span>
+                    <span className="text-slate-400">زمان بازدید:</span>
+                    <span className="font-mono font-bold text-slate-800 dark:text-white">{justSubmittedRequest.preferredDate} - {justSubmittedRequest.preferredTime}</span>
                   </div>
                 </div>
 
                 <div className="flex gap-3 justify-center pt-4">
                   <button
                     onClick={resetForm}
-                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all"
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all cursor-pointer"
                   >
-                    ثبت درخواست جدید
+                    ثبت درخواست بازدید جدید
                   </button>
                   <a
                     href="tel:02133003658"
@@ -572,13 +1054,13 @@ export default function ServiceView() {
           </div>
 
           {/* Quick Tracking Widget */}
-          <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-5 shadow-sm space-y-4">
             <div className="text-right space-y-1">
-              <h4 className="text-xs font-extrabold text-slate-900 flex items-center justify-end gap-1.5">
-                رهگیری سریع درخواست خدمات
+              <h4 className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-end gap-1.5">
+                رهگیری سریع از جدول maintenance_bookings
                 <Search className="w-4 h-4 text-blue-600" />
               </h4>
-              <p className="text-[10px] text-slate-400 leading-relaxed font-light">کد پیگیری دریافت شده (مانند BF-123456) را جهت استعلام وضعیت زنده کارشناس وارد کنید.</p>
+              <p className="text-[10px] text-slate-400 leading-relaxed font-light">کد پیگیری دریافت شده (مانند BF-554422) را جهت استعلام وضعیت زنده کارشناس وارد کنید.</p>
             </div>
 
             <form onSubmit={handleSearchTracking} className="flex gap-2">
@@ -587,11 +1069,11 @@ export default function ServiceView() {
                 placeholder="کد پیگیری را وارد کنید..."
                 value={trackingCodeSearch}
                 onChange={(e) => setTrackingCodeSearch(e.target.value)}
-                className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-center font-mono font-bold uppercase"
+                className="flex-1 px-3 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-center font-mono font-bold uppercase"
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
                 بررسی
               </button>
@@ -599,10 +1081,10 @@ export default function ServiceView() {
 
             {/* Tracking Search Result */}
             {searchAttempted && (
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/50 text-right text-xs space-y-2.5 animate-fade-in">
+              <div className="bg-slate-50 dark:bg-[#112532] p-4 rounded-xl border border-slate-200/50 dark:border-[#88A5B7]/20 text-right text-xs space-y-2.5 animate-fade-in">
                 {searchedRequest ? (
                   <>
-                    <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+                    <div className="flex justify-between items-center border-b border-slate-100 dark:border-[#88A5B7]/20 pb-2">
                       <span className="text-slate-400 text-[10px]">وضعیت فعلی:</span>
                       {searchedRequest.status === "pending" && (
                         <span className="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1">
@@ -625,48 +1107,51 @@ export default function ServiceView() {
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-slate-400">کارفرما:</span>
-                      <span className="font-bold text-slate-800">{searchedRequest.fullName}</span>
+                      <span className="font-bold text-slate-800 dark:text-white">{searchedRequest.fullName}</span>
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-slate-400">تجهیز/سرویس:</span>
-                      <span className="font-bold text-slate-800">{searchedRequest.serviceTypeLabel}</span>
+                      <span className="font-bold text-slate-800 dark:text-white">{searchedRequest.equipmentType || searchedRequest.serviceTypeLabel}</span>
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-slate-400">موقعیت:</span>
-                      <span className="font-bold text-slate-800">{searchedRequest.address}</span>
+                      <span className="font-bold text-slate-800 dark:text-white">{searchedRequest.address}</span>
                     </div>
                   </>
                 ) : (
-                  <p className="text-[10px] text-red-500 text-center font-semibold">کد پیگیری در دستگاه شما یافت نشد.</p>
+                  <p className="text-[10px] text-red-500 text-center font-semibold">کد پیگیری در جدول maintenance_bookings یافت نشد.</p>
                 )}
               </div>
             )}
           </div>
 
-          {/* Bookings list of user */}
+          {/* Bookings list stored in maintenance_bookings table */}
           {myRequests.length > 0 && (
-            <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm space-y-4">
-              <h4 className="text-xs font-extrabold text-slate-900 border-r-2 border-cyan-500 pr-2 flex items-center justify-between">
-                <span>درخواست‌های ثبت شده من</span>
-                <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-mono">{myRequests.length}</span>
+            <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-5 shadow-sm space-y-4">
+              <h4 className="text-xs font-extrabold text-slate-900 dark:text-white border-r-2 border-cyan-500 pr-2 flex items-center justify-between">
+                <span>رکوردهای ثبت‌شده در جدول maintenance_bookings</span>
+                <span className="text-[10px] bg-slate-100 dark:bg-[#112532] text-slate-500 dark:text-[#88A5B7] px-2 py-0.5 rounded-full font-mono">{myRequests.length}</span>
               </h4>
 
-              <div className="space-y-3 max-h-[190px] overflow-y-auto">
+              <div className="space-y-3 max-h-[240px] overflow-y-auto">
                 {myRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="p-3 bg-slate-50 border border-slate-200/50 rounded-xl flex items-center justify-between text-right"
+                    className="p-3 bg-slate-50 dark:bg-[#112532] border border-slate-200/50 dark:border-[#88A5B7]/20 rounded-xl flex items-center justify-between text-right gap-2"
                   >
-                    <div>
-                      <span className="text-xs font-bold text-slate-800 block">{req.serviceTypeLabel}</span>
-                      <span className="text-[9px] text-slate-400 block">ثبت شده در: {req.createdAt}</span>
-                      <span className="text-[10px] font-mono font-bold text-blue-600 block mt-1">{req.trackingCode}</span>
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-slate-800 dark:text-white block truncate">{req.serviceTypeLabel}</span>
+                      {req.equipmentType && (
+                        <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block truncate">{req.equipmentType}</span>
+                      )}
+                      <span className="text-[9px] text-slate-400 block">کارفرما: {req.fullName} | تاریخ بازدید: {req.preferredDate}</span>
+                      <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-cyan-400 block mt-1">{req.trackingCode}</span>
                     </div>
                     
                     <button
                       onClick={() => handleDeleteRequest(req.id)}
-                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50/50 rounded-lg transition-all shrink-0"
-                      title="حذف سابقه از این مرورگر"
+                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50/50 rounded-lg transition-all shrink-0 cursor-pointer"
+                      title="حذف رکورد"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

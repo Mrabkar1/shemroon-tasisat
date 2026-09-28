@@ -1,0 +1,30 @@
+# مستندات و تنظیمات هوش مصنوعی و درگاه MCP (هوشمصنوعی)
+# مجموعه شمرون تاسیسات و آرون تهویه (Shemron Tasisat & Arun HVAC)
+
+این فایل به عنوان مرجع مرکزی ماژول‌های هوش مصنوعی مولد (Generative AI)، پروتکل سئو هوشمند (Agentic SEO) و سرور ابزارهای Model Context Protocol (MCP) سایت ایجاد شده است.
+
+## ۱. درگاه‌های فعال هوش مصنوعی و MCP در سرور
+- **آدرس سرور MCP (JSON-RPC 2.0):** `POST /api/mcp`
+- **مانیفست دیسکاوری MCP:** `GET /.well-known/mcp.json` و `GET /api/mcp/manifest`
+- **اجرای دستورات زبان طبیعی با هوش مولد:** `POST /api/ai-hub/execute-command`
+- **وضعیت کانکتورهای هوش مصنوعی:** `GET /api/ai-hub/status`
+- **پروتکل ایجنت سئو و ممیزی خودکار:** `POST /api/seo/agent/execute`
+- **موتور جستجوی معنایی وکتور (Vector RAG):** `POST /api/supervisor/rag-query`
+
+## ۲. کلیدهای محیطی مرتبط (`.env`)
+```env
+GEMINI_API_KEY=your_gemini_api_key
+MCP_SERVER_TOKEN=mcp_live_shemron_arun_2026_agent_key
+SEO_AGENT_API_KEY=shemron-seo-agent-live-key-2026
+```
+
+## ۳. لیست ابزارهای قابل فراخوانی توسط ایجنت‌ها (MCP Tools)
+1. `site_list_products` — مشاهده و فیلتر کاتالوگ محصولات فروشگاه
+2. `site_upsert_product` — افزودن یا ویرایش مستقیم محصول (قیمت، موجودی، تصویر و مشخصات فنی)
+3. `site_bulk_adjust_prices` — تعدیل درصدی و گروهی قیمت کالاها
+4. `site_manage_support_chats` — مدیریت گفتگوهای چت پشتیبانی مشتریان، ارسال پاسخ هوشمند و ثبت تگ‌ها (`Installation`, `Warranty`, `Technical`)
+5. `site_seo_audit_and_optimize` — اجرای ممیزی کامل سئو / AEO و تزریق کلیدواژه‌های Tier 1
+6. `site_generate_ai_content` — تولید محتوای سئو محصول و مقالات وبلاگ با هوش مصنوعی مولد
+7. `site_control_banner_and_modules` — کنترل زنده بنر اطلاع‌رسانی بالای سایت
+8. `site_manage_orders_and_services` — مدیریت پیش‌فاکتورها و ثبت نوبت اعزام تکنسین
+9. `site_query_rag_knowledge` — جستجوی کسینوسی و افزودن سند فنی به پایگاه دانش RAG

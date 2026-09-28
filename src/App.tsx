@@ -7,6 +7,7 @@ import ServiceView from "./components/ServiceView";
 import CalculatorView from "./components/CalculatorView";
 import CartView from "./components/CartView";
 import SupportChat from "./components/SupportChat";
+import PublicSiteAiAssistant from "./components/PublicSiteAiAssistant";
 import TrackView from "./components/TrackView";
 import FAQView from "./components/FAQView";
 import SupervisorView from "./components/SupervisorView";
@@ -325,6 +326,12 @@ export default function App() {
 
       {/* Persistent Footer */}
       <Footer setCurrentTab={handleSetCurrentTab} />
+
+      {/* Floating Public Customer AI Circle ("هوش مصنوعی") for Site Search & Inventory */}
+      <PublicSiteAiAssistant
+        onNavigateTab={handleSetCurrentTab}
+        onAddToCart={addToCart}
+      />
 
       {/* Floating Technician Support Chat & FAB */}
       {siteSettings?.modules?.supportChatEnabled !== false && <SupportChat />}

@@ -119,17 +119,26 @@ export default function SupportChat() {
     setIsTyping(true);
 
     let replyText = "پیام شما دریافت و در «مرکز پشتیبانی مشتریان (Customer Support Center)» پنل ادمین ثبت شد. کارشناسان ما در حال بررسی پیام شما هستند.";
-    const lowerText = cleanText.toLowerCase();
-    if (lowerText.includes("چیلر") || lowerText.includes("chiller")) {
-      replyText = "برای پروژه‌های چیلر (اعم از مینی چیلر آپارتمانی یا چیلرهای سانتریفیوژ سنگین)، محاسبات بر اساس بار برودتی ساختمان، تعداد واحدها و شرایط اقلیمی انجام می‌شود. آیا نقشه‌های معماری یا ابعاد دقیق ساختمان را آماده دارید تا براتون محاسبه رایگان ظرفیت انجام بدم؟";
-    } else if (lowerText.includes("خراب") || lowerText.includes("سرویس") || lowerText.includes("تعمیر") || lowerText.includes("ارور") || lowerText.includes("نصب")) {
-      replyText = "برای ثبت درخواست سرویسکار یا نصاب در محل، لطفاً شهر و نوع دقیق دستگاه خود را بفرمایید تا تکنسین کشیک شعبه مربوطه را فوراً اعزام کنیم.";
-    } else if (lowerText.includes("گارانتی") || lowerText.includes("ضمانت")) {
-      replyText = "کلیه تجهیزات شمرون تاسیسات و آرون تهویه دارای ۲۴ ماه گارانتی طلایی تعویض قطعات و ۱۰ سال خدمات پس از فروش هستند. کد دستگاه یا شماره فاکتور خود را ارسال فرمایید.";
-    } else if (lowerText.includes("قیمت") || lowerText.includes("خرید") || lowerText.includes("چقدر")) {
-      replyText = "لیست قیمت کاتالوگی اکثر دستگاه‌ها در بخش 'فروشگاه آنلاین' سایت قرار دارد. برای دستگاه‌های صنعتی بزرگتر پیش‌فاکتور دقیق صادر می‌شود.";
-    } else if (lowerText.includes("سلام") || lowerText.includes("درود")) {
-      replyText = "درود بر شما! خوشحالم که با واحد پشتیبانی مهندسی شمرون تاسیسات ارتباط برقرار کردید. آماده پاسخگویی به هرگونه سوال فنی، گارانتی، نصب یا مشاوره خرید هستم.";
+    try {
+      const aiRes = await fetch("/api/public-ai/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: cleanText,
+          history: messages.slice(-6).map((m) => ({
+            sender: m.sender === "user" ? "user" : "ai",
+            text: m.text,
+          })),
+        }),
+      });
+      if (aiRes.ok) {
+        const aiData = await aiRes.json();
+        if (aiData.success && aiData.answer) {
+          replyText = String(aiData.answer).replace(/\*\*/g, "");
+        }
+      }
+    } catch {
+      // Fallback if offline
     }
 
     // Persist to backend CustomerSupportCenter

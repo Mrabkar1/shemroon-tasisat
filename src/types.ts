@@ -42,20 +42,26 @@ export interface ServiceRequest {
   fullName: string;
   phoneNumber: string;
   city: string;
+  equipmentType?: string;
+  equipmentModel?: string;
   serviceType: "installation" | "repair" | "maintenance" | "consultation" | "piping" | string;
   serviceTypeLabel: string;
+  maintenancePlan?: "one_time" | "seasonal" | "annual_vip";
+  urgencyLevel?: "normal" | "urgent" | "emergency";
   preferredDate: string;
   preferredTime: string;
   address: string;
   description: string;
   trackingCode: string;
-  status: "pending" | "scheduled" | "completed";
+  status: "pending" | "scheduled" | "in_progress" | "completed" | "cancelled";
   assignedTechnician?: string;
   notes?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export type ServiceBooking = ServiceRequest;
+export type MaintenanceBooking = ServiceRequest;
 
 export interface OrderItem {
   productId: string;

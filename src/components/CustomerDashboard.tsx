@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { User, Order, ServiceBooking } from "../types";
+import React, { useState, useEffect, useMemo } from "react";
+import { User, Order, ServiceBooking, MaintenanceBooking } from "../types";
 import {
   User as UserIcon,
   ShoppingBag,
@@ -21,7 +21,15 @@ import {
   Plus,
   RefreshCw,
   Eye,
-  X
+  X,
+  Search,
+  Database,
+  Filter,
+  Activity,
+  History,
+  Check,
+  PlayCircle,
+  XCircle,
 } from "lucide-react";
 
 interface CustomerDashboardProps {
@@ -30,22 +38,498 @@ interface CustomerDashboardProps {
   onLogout: () => void;
 }
 
+export type MaintenanceStepStatus = "pending" | "scheduled" | "in_progress" | "completed";
+
+export interface TimelineStepDefinition {
+  key: MaintenanceStepStatus;
+  stepNumber: number;
+  englishLabel: "Pending" | "Scheduled" | "In Progress" | "Completed";
+  persianLabel: string;
+  shortDesc: string;
+  detailDesc: string;
+}
+
+export const MAINTENANCE_TIMELINE_STEPS: TimelineStepDefinition[] = [
+  {
+    key: "pending",
+    stepNumber: 1,
+    englishLabel: "Pending",
+    persianLabel: "ثبت و در انتظار هماهنگی",
+    shortDesc: "ثبت در جدول و بررسی اولیه",
+    detailDesc: "درخواست سرویس شما در سیستم ثبت شده و کارشناسان فنی در حال بررسی اولویت و انتخاب تکنسین متخصص هستند.",
+  },
+  {
+    key: "scheduled",
+    stepNumber: 2,
+    englishLabel: "Scheduled",
+    persianLabel: "زمان‌بندی و تخصیص تکنسین",
+    shortDesc: "تعیین تکنسین و زمان حضور",
+    detailDesc: "تکنسین متخصص تخصیص یافته و نوبت بازدید در تاریخ و بازه زمانی انتخابی شما فیکس شده است.",
+  },
+  {
+    key: "in_progress",
+    stepNumber: 3,
+    englishLabel: "In Progress",
+    persianLabel: "در حال انجام سرویس فنی",
+    shortDesc: "حضور تکنسین و اجرای عملیات",
+    detailDesc: "تکنسین اعزامی در محل پروژه حضور دارد و عملیات عیب‌یابی، سرویس دوره‌ای یا تعویض قطعات در حال انجام است.",
+  },
+  {
+    key: "completed",
+    stepNumber: 4,
+    englishLabel: "Completed",
+    persianLabel: "تکمیل و تحویل نهایی",
+    shortDesc: "تست نهایی و تایید سلامت",
+    detailDesc: "عملیات سرویس و نگهداری با موفقیت به پایان رسیده، تست راه‌اندازی انجام شده و ضمانت‌نامه خدمات فعال گردیده است.",
+  },
+];
+
+export function getStepIndexFromStatus(
+  status: MaintenanceBooking["status"]
+): number {
+  switch (status) {
+    case "pending":
+      return 0;
+    case "scheduled":
+      return 1;
+    case "in_progress":
+      return 2;
+    case "completed":
+      return 3;
+    case "cancelled":
+      return -1;
+    default:
+      return 0;
+  }
+}
+
+interface MaintenanceTimelineStepperProps {
+  booking: MaintenanceBooking;
+  compact?: boolean;
+  onStatusChange?: (id: string, nextStatus: MaintenanceBooking["status"]) => void;
+  isUpdating?: boolean;
+}
+
+export function MaintenanceTimelineStepper({
+  booking,
+  compact = false,
+  onStatusChange,
+  isUpdating = false,
+}: MaintenanceTimelineStepperProps) {
+  const activeStepIndex = getStepIndexFromStatus(booking.status);
+  const isCancelled = booking.status === "cancelled";
+  const progressPercent = isCancelled
+    ? 0
+    : Math.round(((activeStepIndex + 1) / MAINTENANCE_TIMELINE_STEPS.length) * 100);
+
+  if (isCancelled) {
+    return (
+      <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-400">
+        <div className="flex items-center gap-2.5">
+          <XCircle className="w-5 h-5 shrink-0 text-rose-500" />
+          <div>
+            <span className="font-black block text-rose-400">
+              این درخواست سرویس لغو شده است (Cancelled)
+            </span>
+            <span className="text-[11px] text-rose-300/80">
+              کد پیگیری {booking.trackingCode} از چرخه اعزام تکنسین خارج شده است.
+            </span>
+          </div>
+        </div>
+        {onStatusChange && (
+          <button
+            type="button"
+            disabled={isUpdating}
+            onClick={() => onStatusChange(booking.id, "pending")}
+            className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold cursor-pointer transition-all shrink-0"
+          >
+            فعال‌سازی مجدد (Pending)
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div
+        className="bg-slate-50 dark:bg-[#183142]/80 p-3.5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 space-y-3"
+        data-testid={`maintenance-stepper-compact-${booking.trackingCode}`}
+      >
+        {/* Top status progress bar header */}
+        <div className="flex items-center justify-between text-[10px]">
+          <span className="font-bold text-slate-500 dark:text-[#88A5B7] flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-[#E0680E]" />
+            <span>خط زمانی پیشرفت سرویس (Timeline Stepper)</span>
+          </span>
+          <span className="font-mono font-black text-cyan-600 dark:text-cyan-400">
+            مرحله {activeStepIndex + 1} از ۴ ({progressPercent}%)
+          </span>
+        </div>
+
+        {/* 4-Step Visual Stepper Nodes & Connector Track */}
+        <div className="relative pt-1">
+          <div className="grid grid-cols-4 gap-1.5 relative z-10">
+            {MAINTENANCE_TIMELINE_STEPS.map((step, idx) => {
+              const isCompleted = idx < activeStepIndex || booking.status === "completed";
+              const isCurrent = idx === activeStepIndex && booking.status !== "completed";
+
+              return (
+                <div
+                  key={step.key}
+                  onClick={() => {
+                    if (onStatusChange && !isUpdating && step.key !== booking.status) {
+                      onStatusChange(booking.id, step.key);
+                    }
+                  }}
+                  title={
+                    onStatusChange
+                      ? `تغییر وضعیت به ${step.englishLabel} (${step.persianLabel})`
+                      : `${step.englishLabel} — ${step.persianLabel}`
+                  }
+                  className={`flex flex-col items-center text-center group ${
+                    onStatusChange ? "cursor-pointer" : ""
+                  }`}
+                >
+                  {/* Step Circle Node + Horizontal Track */}
+                  <div className="w-full flex items-center justify-center relative mb-1.5">
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black transition-all border-2 ${
+                        isCompleted
+                          ? "bg-emerald-500 border-emerald-400 text-white shadow-sm shadow-emerald-500/30"
+                          : isCurrent
+                          ? "bg-[#E0680E] border-[#F4B044] text-white ring-4 ring-[#E0680E]/20 animate-pulse"
+                          : "bg-slate-200 dark:bg-[#0e1e29] border-slate-300 dark:border-[#88A5B7]/30 text-slate-400"
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      ) : (
+                        <span>{step.stepNumber}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Step English Status Label */}
+                  <span
+                    className={`text-[10px] font-mono font-black tracking-tight block ${
+                      isCompleted
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : isCurrent
+                        ? "text-[#E0680E] dark:text-[#F4B044]"
+                        : "text-slate-400 dark:text-slate-500"
+                    }`}
+                  >
+                    {step.englishLabel}
+                  </span>
+
+                  {/* Step Persian Label */}
+                  <span
+                    className={`text-[9px] font-bold leading-tight mt-0.5 line-clamp-1 ${
+                      isCompleted || isCurrent
+                        ? "text-slate-700 dark:text-slate-200"
+                        : "text-slate-400 dark:text-slate-500"
+                    }`}
+                  >
+                    {step.persianLabel}
+                  </span>
+
+                  {/* Individual Step Progress Bar */}
+                  <div
+                    className={`w-full h-1 rounded-full mt-1.5 transition-all ${
+                      isCompleted
+                        ? "bg-emerald-500"
+                        : isCurrent
+                        ? "bg-gradient-to-r from-[#E0680E] to-[#F4B044]"
+                        : "bg-slate-200 dark:bg-slate-700/70"
+                    }`}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Full Detailed Visual Timeline Stepper Component
+  const currentStepObj =
+    MAINTENANCE_TIMELINE_STEPS[activeStepIndex] || MAINTENANCE_TIMELINE_STEPS[0];
+
+  return (
+    <div
+      className="bg-slate-50 dark:bg-[#0d1d28] border border-slate-200 dark:border-[#88A5B7]/25 rounded-3xl p-5 sm:p-6 space-y-6 shadow-inner"
+      data-testid={`maintenance-timeline-full-${booking.trackingCode}`}
+    >
+      {/* Header Row: Selected Request Info & Overall Progress */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-[#88A5B7]/15 pb-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[#E0680E]/15 border border-[#E0680E]/30 text-[#E0680E] dark:text-[#F4B044] font-mono text-xs font-black">
+              {booking.trackingCode}
+            </span>
+            <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+              {booking.serviceTypeLabel}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 text-[10px] font-mono font-bold">
+              {currentStepObj.englishLabel}
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+            دستگاه: <strong className="text-slate-700 dark:text-slate-200">{booking.equipmentType}</strong>
+            {booking.equipmentModel ? ` (${booking.equipmentModel})` : ""} • شهر: {booking.city}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 self-start sm:self-center">
+          <div className="text-left">
+            <span className="text-[10px] text-slate-400 block">درصد پیشرفت کل سرویس</span>
+            <span className="text-sm font-mono font-black text-emerald-500">
+              {progressPercent}% تکمیل‌شده
+            </span>
+          </div>
+          <div className="w-24 h-2.5 bg-slate-200 dark:bg-[#183142] rounded-full overflow-hidden border border-slate-300/50 dark:border-[#88A5B7]/20">
+            <div
+              className="h-full bg-gradient-to-r from-[#E0680E] via-[#F4B044] to-emerald-500 transition-all duration-500"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 4-Step Visual Stepper UI ('Pending', 'Scheduled', 'In Progress', 'Completed') */}
+      <div className="relative">
+        {/* Continuous Horizontal Connector Line (Desktop) */}
+        <div className="hidden md:block absolute top-6 left-12 right-12 h-1 bg-slate-200 dark:bg-[#183142] rounded-full z-0">
+          <div
+            className="h-full bg-gradient-to-l from-emerald-500 via-[#E0680E] to-emerald-400 rounded-full transition-all duration-500"
+            style={{
+              width: `${Math.max(0, (activeStepIndex / (MAINTENANCE_TIMELINE_STEPS.length - 1)) * 100)}%`,
+            }}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative z-10">
+          {MAINTENANCE_TIMELINE_STEPS.map((step, idx) => {
+            const isCompleted = idx < activeStepIndex || booking.status === "completed";
+            const isCurrent = idx === activeStepIndex && booking.status !== "completed";
+            const isUpcoming = idx > activeStepIndex && booking.status !== "completed";
+
+            const StepIcon =
+              step.key === "pending"
+                ? Clock
+                : step.key === "scheduled"
+                ? Calendar
+                : step.key === "in_progress"
+                ? Wrench
+                : CheckCircle2;
+
+            return (
+              <div
+                key={step.key}
+                onClick={() => {
+                  if (onStatusChange && !isUpdating && step.key !== booking.status) {
+                    onStatusChange(booking.id, step.key);
+                  }
+                }}
+                className={`rounded-2xl p-4 border transition-all flex flex-col justify-between ${
+                  onStatusChange ? "cursor-pointer" : ""
+                } ${
+                  isCurrent
+                    ? "bg-white dark:bg-[#162f40] border-[#E0680E] shadow-lg shadow-[#E0680E]/10 ring-2 ring-[#E0680E]/25"
+                    : isCompleted
+                    ? "bg-emerald-500/5 dark:bg-[#132938] border-emerald-500/35 hover:border-emerald-500/60"
+                    : "bg-white/60 dark:bg-[#112532]/60 border-slate-200/70 dark:border-[#88A5B7]/15 opacity-75 hover:opacity-100"
+                }`}
+              >
+                <div>
+                  {/* Step Header: Circle Icon + Badge */}
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm border-2 transition-all ${
+                          isCompleted
+                            ? "bg-emerald-500 border-emerald-400 text-white shadow-md shadow-emerald-500/25"
+                            : isCurrent
+                            ? "bg-[#E0680E] border-[#F4B044] text-white shadow-md shadow-[#E0680E]/30 animate-pulse"
+                            : "bg-slate-100 dark:bg-[#0b1720] border-slate-300 dark:border-[#88A5B7]/25 text-slate-400"
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <Check className="w-5 h-5 stroke-[3]" />
+                        ) : (
+                          <StepIcon className="w-5 h-5" />
+                        )}
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                          STEP 0{step.stepNumber}
+                        </span>
+                        <span
+                          className={`text-xs font-mono font-black ${
+                            isCompleted
+                              ? "text-emerald-500"
+                              : isCurrent
+                              ? "text-[#E0680E] dark:text-[#F4B044]"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          {step.englishLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        isCompleted
+                          ? "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30"
+                          : isCurrent
+                          ? "bg-[#E0680E]/20 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/40"
+                          : "bg-slate-200/70 dark:bg-slate-800 text-slate-400"
+                      }`}
+                    >
+                      {isCompleted ? "انجام شد" : isCurrent ? "مرحله جاری" : "در انتظار"}
+                    </span>
+                  </div>
+
+                  {/* Step Title & Description */}
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white mb-1">
+                    {step.persianLabel}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] leading-relaxed">
+                    {step.shortDesc}
+                  </p>
+                </div>
+
+                {/* Contextual Metadata inside Step */}
+                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-[#88A5B7]/15 text-[10px] font-mono text-slate-400 flex items-center justify-between">
+                  {step.key === "pending" && (
+                    <span>ثبت: {booking.createdAt}</span>
+                  )}
+                  {step.key === "scheduled" && (
+                    <span className="truncate">
+                      {booking.assignedTechnician
+                        ? `تکنسین: ${booking.assignedTechnician}`
+                        : `نوبت: ${booking.preferredDate}`}
+                    </span>
+                  )}
+                  {step.key === "in_progress" && (
+                    <span>
+                      {booking.status === "in_progress" || booking.status === "completed"
+                        ? "عملیات میدانی فعال"
+                        : `ساعت: ${booking.preferredTime}`}
+                    </span>
+                  )}
+                  {step.key === "completed" && (
+                    <span>
+                      {booking.status === "completed"
+                        ? `تحویل: ${booking.updatedAt || booking.preferredDate}`
+                        : "گارانتی خدمات پس از اتمام"}
+                    </span>
+                  )}
+
+                  {!isUpcoming && (
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isCompleted ? "text-emerald-500" : "text-[#F4B044]"
+                      }`}
+                    />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Active Stage Detail Banner + Quick Interactive Stepper Controls */}
+      <div className="bg-white dark:bg-[#142b3b] border border-slate-200 dark:border-[#88A5B7]/25 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#E0680E]/15 border border-[#E0680E]/30 text-[#E0680E] dark:text-[#F4B044] flex items-center justify-center shrink-0 mt-0.5">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-black text-slate-900 dark:text-white">
+                وضعیت فعلی: {currentStepObj.persianLabel} ({currentStepObj.englishLabel})
+              </span>
+              {booking.assignedTechnician && (
+                <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 text-[10px] font-bold">
+                  تکنسین مسئول: {booking.assignedTechnician}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              {currentStepObj.detailDesc}
+            </p>
+          </div>
+        </div>
+
+        {onStatusChange && (
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 dark:border-slate-800">
+            <span className="text-[10px] text-slate-400 ml-1">تغییر مرحله در تایم‌لاین:</span>
+            {MAINTENANCE_TIMELINE_STEPS.map((st) => {
+              const active = booking.status === st.key;
+              return (
+                <button
+                  key={st.key}
+                  type="button"
+                  disabled={isUpdating || active}
+                  onClick={() => onStatusChange(booking.id, st.key)}
+                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-mono font-bold transition-all cursor-pointer border ${
+                    active
+                      ? "bg-[#E0680E] text-white border-[#E0680E] shadow-sm"
+                      : "bg-slate-100 dark:bg-[#0e1e29] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#F4B044]"
+                  }`}
+                >
+                  {st.englishLabel}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function CustomerDashboard({
   user,
   setCurrentTab,
   onLogout,
 }: CustomerDashboardProps) {
-  const [activeTab, setActiveTab] = useState<"orders" | "services" | "new_request">("orders");
+  const [activeTab, setActiveTab] = useState<"service_history" | "orders" | "new_request">("service_history");
   const [orders, setOrders] = useState<any[]>([]);
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<MaintenanceBooking[]>([]);
+  const [tableMeta, setTableMeta] = useState<{
+    tableName: string;
+    storageEngine: string;
+    totalRows: number;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
+  const [selectedBookingDetail, setSelectedBookingDetail] = useState<MaintenanceBooking | null>(null);
+  const [selectedTimelineBookingId, setSelectedTimelineBookingId] = useState<string | null>(null);
 
-  // New Service Request form in customer dashboard
+  // Service History Filters
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "pending" | "scheduled" | "in_progress" | "completed" | "cancelled"
+  >("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // New Service Request form in customer dashboard (stores in 'maintenance_bookings')
   const [serviceFullName, setServiceFullName] = useState(user?.displayName || "");
   const [servicePhone, setServicePhone] = useState(user?.phoneNumber || "09121234567");
   const [serviceCity, setServiceCity] = useState("تهران");
+  const [equipmentType, setEquipmentType] = useState("دستگاه زنت کوپل مستقیم آرون تهویه");
+  const [equipmentModel, setEquipmentModel] = useState("");
   const [serviceType, setServiceType] = useState("maintenance");
+  const [maintenancePlan, setMaintenancePlan] = useState<"one_time" | "seasonal" | "annual_vip">("seasonal");
+  const [urgencyLevel, setUrgencyLevel] = useState<"normal" | "urgent" | "emergency">("normal");
+  const [preferredDate, setPreferredDate] = useState("1405/07/12");
+  const [preferredTime, setPreferredTime] = useState("صبح (8 الی 12)");
   const [serviceAddress, setServiceAddress] = useState("");
   const [serviceDesc, setServiceDesc] = useState("");
   const [isSubmittingService, setIsSubmittingService] = useState(false);
@@ -54,20 +538,31 @@ export default function CustomerDashboard({
   const fetchCustomerData = async () => {
     setIsLoading(true);
     try {
-      const [ordersRes, bookingsRes] = await Promise.all([
+      const [ordersRes, maintenanceRes] = await Promise.all([
         fetch("/api/admin/orders"),
-        fetch("/api/admin/service-bookings"),
+        fetch("/api/maintenance-bookings"),
       ]);
       if (ordersRes.ok) {
         const data = await ordersRes.json();
         setOrders(data.orders || []);
       }
-      if (bookingsRes.ok) {
-        const data = await bookingsRes.json();
-        setBookings(data.bookings || []);
+      if (maintenanceRes.ok) {
+        const data = await maintenanceRes.json();
+        if (Array.isArray(data.bookings)) {
+          setBookings(data.bookings);
+          if (!selectedTimelineBookingId && data.bookings.length > 0) {
+            const firstActive =
+              data.bookings.find((b: MaintenanceBooking) => b.status !== "cancelled") ||
+              data.bookings[0];
+            setSelectedTimelineBookingId(firstActive.id);
+          }
+        }
+        if (data.metadata) {
+          setTableMeta(data.metadata);
+        }
       }
     } catch (err) {
-      console.error("Failed to load customer data", err);
+      console.error("Failed to load customer data from maintenance_bookings:", err);
     } finally {
       setIsLoading(false);
     }
@@ -80,29 +575,150 @@ export default function CustomerDashboard({
   const handleCreateServiceRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmittingService(true);
+    const serviceLabelMap: Record<string, string> = {
+      maintenance: "سرویس دوره‌ای زنت / چیلر / پکیج",
+      repair: "تعمیرات تخصصی و تعویض قطعات",
+      installation: "نصب و راه‌اندازی دستگاه جدید",
+      piping: "لوله‌کشی، اسیدشویی و هواگیری مدار",
+    };
+
     try {
-      const res = await fetch("/api/service-booking", {
+      const res = await fetch("/api/maintenance-bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName: serviceFullName,
           phoneNumber: servicePhone,
           city: serviceCity,
+          equipmentType,
+          equipmentModel,
           serviceType,
-          serviceTypeLabel: serviceType === "maintenance" ? "سرویس دوره‌ای زنت / چیلر" : "تعمیرات فوری",
+          serviceTypeLabel: serviceLabelMap[serviceType] || "سرویس دوره‌ای و بازدید فنی",
+          maintenancePlan,
+          urgencyLevel,
+          preferredDate: preferredDate || new Date().toLocaleDateString("fa-IR-u-nu-latn"),
+          preferredTime,
           address: serviceAddress,
           description: serviceDesc,
         }),
       });
       const data = await res.json();
-      if (res.ok && data.success) {
+      if (res.ok && data.success && data.booking) {
         setSubmitSuccessCode(data.booking.trackingCode);
-        fetchCustomerData();
+        setSelectedTimelineBookingId(data.booking.id);
+        await fetchCustomerData();
       }
     } catch (err) {
-      console.error("Failed to submit service request", err);
+      console.error("Failed to submit maintenance booking", err);
     } finally {
       setIsSubmittingService(false);
+    }
+  };
+
+  const handleUpdateBookingStatus = async (
+    id: string,
+    nextStatus: MaintenanceBooking["status"]
+  ) => {
+    setIsUpdatingStatus(true);
+    try {
+      const res = await fetch(`/api/maintenance-bookings/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (res.ok) {
+        await fetchCustomerData();
+        if (selectedBookingDetail?.id === id) {
+          setSelectedBookingDetail((prev) =>
+            prev ? { ...prev, status: nextStatus } : null
+          );
+        }
+      }
+    } catch (err) {
+      console.error("Failed to update maintenance booking status:", err);
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleCancelBooking = async (id: string) => {
+    await handleUpdateBookingStatus(id, "cancelled");
+  };
+
+  const activeTimelineBookings = useMemo(() => {
+    return bookings.filter((b) => b.status !== "cancelled");
+  }, [bookings]);
+
+  const selectedTimelineBooking = useMemo(() => {
+    if (activeTimelineBookings.length === 0) return null;
+    return (
+      activeTimelineBookings.find((b) => b.id === selectedTimelineBookingId) ||
+      activeTimelineBookings[0]
+    );
+  }, [activeTimelineBookings, selectedTimelineBookingId]);
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      if (statusFilter !== "all" && b.status !== statusFilter) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${b.trackingCode} ${b.serviceTypeLabel} ${b.equipmentType || ""} ${b.equipmentModel || ""} ${b.city} ${b.address} ${b.fullName} ${b.assignedTechnician || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [bookings, statusFilter, searchQuery]);
+
+  const statusCounts = useMemo(() => {
+    return {
+      all: bookings.length,
+      pending: bookings.filter((b) => b.status === "pending").length,
+      scheduled: bookings.filter((b) => b.status === "scheduled").length,
+      in_progress: bookings.filter((b) => b.status === "in_progress").length,
+      completed: bookings.filter((b) => b.status === "completed").length,
+      cancelled: bookings.filter((b) => b.status === "cancelled").length,
+    };
+  }, [bookings]);
+
+  const getPlanBadge = (plan?: string) => {
+    if (plan === "annual_vip") return { label: "قرارداد سالیانه VIP", cls: "bg-purple-500/15 text-purple-400 border-purple-500/30" };
+    if (plan === "seasonal") return { label: "سرویس فصلی دوره‌ای", cls: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" };
+    return { label: "بازدید تک‌نوبته", cls: "bg-slate-500/15 text-slate-400 border-slate-500/30" };
+  };
+
+  const getUrgencyBadge = (urgency?: string) => {
+    if (urgency === "emergency") return { label: "اضطراری (۲ ساعته)", cls: "bg-rose-500/15 text-rose-400 border-rose-500/30" };
+    if (urgency === "urgent") return { label: "فوری (۴ ساعته)", cls: "bg-amber-500/15 text-amber-400 border-amber-500/30" };
+    return { label: "عادی", cls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" };
+  };
+
+  const getStatusBadgeInfo = (status: MaintenanceBooking["status"]) => {
+    switch (status) {
+      case "completed":
+        return {
+          label: "تکمیل‌شده (Completed)",
+          cls: "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30",
+        };
+      case "in_progress":
+        return {
+          label: "در حال انجام (In Progress)",
+          cls: "bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/35",
+        };
+      case "scheduled":
+        return {
+          label: "زمان‌بندی‌شده (Scheduled)",
+          cls: "bg-blue-500/15 text-blue-400 border border-blue-500/30",
+        };
+      case "cancelled":
+        return {
+          label: "لغوشده (Cancelled)",
+          cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30",
+        };
+      default:
+        return {
+          label: "در انتظار هماهنگی (Pending)",
+          cls: "bg-amber-500/15 text-amber-500 border border-amber-500/30",
+        };
     }
   };
 
@@ -121,9 +737,25 @@ export default function CustomerDashboard({
                 پنل اختصاصی مشتریان شمرون تاسیسات و آرون تهویه
               </span>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                در این بخش می‌توانید وضعیت سفارشات، درخواست‌های سرویس و فاکتورهای خود را مدیریت و پیگیری نمایید.
+                در این بخش می‌توانید خط زمانی پیشرفت سرویس‌ها (Visual Timeline Stepper)، تاریخچه کامل درخواست‌های سرویس (<code className="font-mono text-cyan-400">maintenance_bookings</code>) و وضعیت اعزام تکنسین را مشاهده و پیگیری نمایید.
               </p>
             </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-mono text-[10px] font-bold flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5" />
+              <span>TABLE: {tableMeta?.tableName || "maintenance_bookings"}</span>
+            </span>
+            <button
+              type="button"
+              onClick={fetchCustomerData}
+              disabled={isLoading}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              <span>بروزرسانی زنده</span>
+            </button>
           </div>
         </div>
 
@@ -146,7 +778,7 @@ export default function CustomerDashboard({
                   </span>
                 </div>
                 <p className="text-xs text-[#88A5B7]">
-                  {user?.email || "customer@shemron-tasisat.ir"} • دسترسی مشتری ویژه به خدمات و پیگیری سفارشات
+                  {user?.email || "customer@shemron-tasisat.ir"} • دسترسی مستقیم به تایم‌لاین پیشرفت سرویس دوره‌ای و سفارشات
                 </p>
               </div>
             </div>
@@ -158,6 +790,13 @@ export default function CustomerDashboard({
               >
                 <LogOut className="w-4 h-4" />
                 <span>خروج از حساب</span>
+              </button>
+              <button
+                onClick={() => setCurrentTab("services")}
+                className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
+              >
+                <Wrench className="w-4 h-4 text-[#F4B044]" />
+                <span>فرم جامع رزرو بازدید</span>
               </button>
               <button
                 onClick={() => setCurrentTab("store")}
@@ -172,26 +811,106 @@ export default function CustomerDashboard({
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[#88A5B7]/20 text-center">
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
-              <span className="text-[11px] text-[#88A5B7] block">سفارشات ثبت‌شده</span>
-              <span className="text-xl font-bold font-mono text-emerald-400">{orders.length} فقره</span>
+              <span className="text-[11px] text-[#88A5B7] block">کل سوابق سرویس (Service History)</span>
+              <span className="text-xl font-bold font-mono text-cyan-400">{bookings.length} پرونده</span>
             </div>
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
-              <span className="text-[11px] text-[#88A5B7] block">نوبت‌های اعزام سرویس</span>
-              <span className="text-xl font-bold font-mono text-indigo-400">{bookings.length} نوبت</span>
+              <span className="text-[11px] text-[#88A5B7] block">درخواست‌های فعال در تایم‌لاین</span>
+              <span className="text-xl font-bold font-mono text-amber-400">
+                {statusCounts.pending + statusCounts.scheduled + statusCounts.in_progress} نوبت
+              </span>
             </div>
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
-              <span className="text-[11px] text-[#88A5B7] block">پشتیبانی ۲۴ ساعته</span>
-              <span className="text-xl font-bold text-[#F4B044]">فعال</span>
+              <span className="text-[11px] text-[#88A5B7] block">سرویس‌های تکمیل‌شده (Completed)</span>
+              <span className="text-xl font-bold font-mono text-emerald-400">{statusCounts.completed} مورد</span>
             </div>
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
               <span className="text-[11px] text-[#88A5B7] block">گارانتی محصولات</span>
-              <span className="text-xl font-bold text-cyan-400">۲۴ ماه طلایی</span>
+              <span className="text-xl font-bold text-[#F4B044]">۲۴ ماه طلایی</span>
             </div>
           </div>
         </div>
 
+        {/* ===================================================================== */}
+        {/* VISUAL TIMELINE COMPONENT FOR CURRENT MAINTENANCE REQUESTS (STEPPER)  */}
+        {/* ===================================================================== */}
+        {activeTimelineBookings.length > 0 && (
+          <div
+            id="customer-maintenance-visual-timeline"
+            className="bg-white dark:bg-[#112532] p-5 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-5"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Activity className="w-5 h-5 text-[#E0680E]" />
+                  <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                    خط زمانی پیشرفت درخواست‌های سرویس جاری (Maintenance Progress Timeline)
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/30 text-[10px] font-mono font-bold">
+                    4-Stage Stepper UI
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                  پیگیری گام‌به‌گام وضعیت درخواست‌های سرویس از مرحله ثبت اولیه (<code className="font-mono">Pending</code>) و زمان‌بندی تکنسین (<code className="font-mono">Scheduled</code>) تا اجرای سرویس (<code className="font-mono">In Progress</code>) و اتمام کار (<code className="font-mono">Completed</code>).
+                </p>
+              </div>
+
+              {/* Request Selector Pills for Timeline */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {activeTimelineBookings.map((b) => {
+                  const isSelected = selectedTimelineBooking?.id === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setSelectedTimelineBookingId(b.id)}
+                      className={`px-3.5 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-2 border ${
+                        isSelected
+                          ? "bg-[#112532] dark:bg-[#E0680E] text-white border-transparent shadow-md"
+                          : "bg-slate-50 dark:bg-[#183142] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#F4B044]"
+                      }`}
+                    >
+                      <span className="font-mono font-black">{b.trackingCode}</span>
+                      <span className="text-[10px] opacity-85 hidden sm:inline">
+                        ({b.status === "in_progress"
+                          ? "In Progress"
+                          : b.status === "scheduled"
+                          ? "Scheduled"
+                          : b.status === "completed"
+                          ? "Completed"
+                          : "Pending"})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {selectedTimelineBooking && (
+              <MaintenanceTimelineStepper
+                booking={selectedTimelineBooking}
+                compact={false}
+                onStatusChange={handleUpdateBookingStatus}
+                isUpdating={isUpdatingStatus}
+              />
+            )}
+          </div>
+        )}
+
         {/* Customer Nav Tabs */}
         <div className="flex items-center gap-3 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800">
+          <button
+            onClick={() => setActiveTab("service_history")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+              activeTab === "service_history"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/20"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <History className="w-4 h-4" />
+            <span>سابقه خدمات و بازدیدهای فنی (Service History: {bookings.length})</span>
+          </button>
+
           <button
             onClick={() => setActiveTab("orders")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
@@ -205,18 +924,6 @@ export default function CustomerDashboard({
           </button>
 
           <button
-            onClick={() => setActiveTab("services")}
-            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-              activeTab === "services"
-                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/20"
-                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
-            }`}
-          >
-            <Wrench className="w-4 h-4" />
-            <span>درخواست‌های اعزام تکنسین ({bookings.length})</span>
-          </button>
-
-          <button
             onClick={() => setActiveTab("new_request")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "new_request"
@@ -225,11 +932,247 @@ export default function CustomerDashboard({
             }`}
           >
             <Plus className="w-4 h-4" />
-            <span>ثبت درخواست سرویس یا تعمیر جدید</span>
+            <span>ثبت درخواست بازدید جدید در دیتابیس</span>
           </button>
         </div>
 
-        {/* Tab 1: Orders */}
+        {/* ===================================================================== */}
+        {/* TAB 1: SERVICE HISTORY SECTION (FETCHED FROM 'maintenance_bookings') */}
+        {/* ===================================================================== */}
+        {activeTab === "service_history" && (
+          <div className="space-y-6" id="customer-service-history-section">
+            {/* Section Header & Filter Bar */}
+            <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <History className="w-5 h-5 text-[#E0680E]" />
+                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      سابقه درخواست‌های سرویس و نگهداری (Service History)
+                    </h2>
+                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 text-[10px] font-mono font-bold">
+                      maintenance_bookings
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                    مشاهده وضعیت لحظه‌ای بازدیدهای دوره‌ای، تعمیرات و اعزام تکنسین ثبت‌شده در جدول <code className="font-mono">maintenance_bookings</code> پایگاه داده.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={fetchCustomerData}
+                    disabled={isLoading}
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#224257] text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                    <span>همگام‌سازی مجدد</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("new_request")}
+                    className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>درخواست سرویس جدید</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Filter Pills & Search Input */}
+              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: "all", label: "همه درخواست‌ها", count: statusCounts.all },
+                    { id: "pending", label: "در انتظار (Pending)", count: statusCounts.pending },
+                    { id: "scheduled", label: "زمان‌بندی‌شده (Scheduled)", count: statusCounts.scheduled },
+                    { id: "in_progress", label: "در حال انجام (In Progress)", count: statusCounts.in_progress },
+                    { id: "completed", label: "تکمیل‌شده (Completed)", count: statusCounts.completed },
+                    { id: "cancelled", label: "لغوشده", count: statusCounts.cancelled },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setStatusFilter(tab.id as any)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                        statusFilter === tab.id
+                          ? "bg-[#112532] dark:bg-[#E0680E] text-white border-transparent shadow-sm"
+                          : "bg-slate-50 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7] border-slate-200/70 dark:border-[#88A5B7]/20 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="px-1.5 py-0.2 rounded-md bg-black/15 text-[10px] font-mono">
+                        {tab.count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative min-w-[260px]">
+                  <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="جستجو با کد رهگیری، نام تجهیز، شهر یا تکنسین..."
+                    className="w-full pr-10 pl-3 py-2 bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Service History Records List */}
+            {filteredBookings.length === 0 ? (
+              <div className="bg-white dark:bg-[#112532] p-12 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-4">
+                <Wrench className="w-12 h-12 text-slate-400 mx-auto" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  موردی در سابقه خدمات (maintenance_bookings) یافت نشد
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                  جهت اعزام کارشناس فنی، اسیدشویی، راه‌اندازی فصلی یا عیب‌یابی، درخواست جدید ثبت کنید.
+                </p>
+                <button
+                  onClick={() => setActiveTab("new_request")}
+                  className="px-6 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-md cursor-pointer hover:bg-emerald-700"
+                >
+                  ثبت نوبت اعزام سرویسکار
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {filteredBookings.map((b) => {
+                  const planInfo = getPlanBadge(b.maintenancePlan);
+                  const urgencyInfo = getUrgencyBadge(b.urgencyLevel);
+                  const statusBadge = getStatusBadgeInfo(b.status);
+
+                  return (
+                    <div
+                      key={b.id}
+                      className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md hover:border-[#E0680E]/50 transition-all flex flex-col justify-between space-y-4"
+                    >
+                      {/* Top Row: Title, Tracking Code & Status Badge */}
+                      <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono font-black text-xs text-blue-600 dark:text-[#F4B044] bg-blue-50 dark:bg-[#183142] px-2.5 py-0.5 rounded-lg border border-blue-200/60 dark:border-[#88A5B7]/20">
+                              {b.trackingCode}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${planInfo.cls}`}>
+                              {planInfo.label}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${urgencyInfo.cls}`}>
+                              فوریت: {urgencyInfo.label}
+                            </span>
+                          </div>
+                          <h3 className="font-black text-sm text-slate-900 dark:text-white pt-1">
+                            {b.serviceTypeLabel}
+                          </h3>
+                          {b.equipmentType && (
+                            <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] font-medium">
+                              دستگاه: <strong className="text-slate-700 dark:text-slate-200">{b.equipmentType}</strong>
+                              {b.equipmentModel ? ` (${b.equipmentModel})` : ""}
+                            </p>
+                          )}
+                        </div>
+
+                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold shrink-0 ${statusBadge.cls}`}>
+                          {statusBadge.label}
+                        </span>
+                      </div>
+
+                      {/* 4-Stage Visual Stepper UI ('Pending', 'Scheduled', 'In Progress', 'Completed') */}
+                      <MaintenanceTimelineStepper
+                        booking={b}
+                        compact={true}
+                        onStatusChange={handleUpdateBookingStatus}
+                        isUpdating={isUpdatingStatus}
+                      />
+
+                      {/* Details Info */}
+                      <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-[#F4B044]" />
+                            <span>زمان بازدید: {b.preferredDate || "در اسرع وقت"} ({b.preferredTime})</span>
+                          </span>
+                          <span className="text-[10px] text-slate-400">ثبت: {b.createdAt}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span className="truncate">{b.city} — {b.address}</span>
+                        </div>
+                        {b.description && (
+                          <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] bg-slate-50 dark:bg-[#0e1e29] p-2.5 rounded-xl border border-slate-100 dark:border-[#88A5B7]/15 line-clamp-2">
+                            شرح فنی: {b.description}
+                          </p>
+                        )}
+                        {b.assignedTechnician && (
+                          <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-[11px] text-indigo-500 dark:text-indigo-300 font-bold flex items-center justify-between">
+                            <span className="flex items-center gap-1.5">
+                              <UserIcon className="w-3.5 h-3.5" />
+                              <span>تکنسین اعزامی: {b.assignedTechnician}</span>
+                            </span>
+                            <span className="text-[10px] bg-indigo-500/20 px-2 py-0.5 rounded-md">
+                              {b.status === "in_progress" ? "حاضر در محل پروژه" : "تایید شده"}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card Footer Actions */}
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBookingDetail(b)}
+                            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#F4B044]" />
+                            <span>جزئیات و تایم‌لاین</span>
+                          </button>
+                          {b.status !== "cancelled" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedTimelineBookingId(b.id);
+                                const el = document.getElementById("customer-maintenance-visual-timeline");
+                                el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                              }}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#E0680E]/10 hover:bg-[#E0680E]/20 text-[#E0680E] dark:text-[#F4B044] text-[10px] font-bold cursor-pointer transition-all"
+                            >
+                              نمایش در تایم‌لاین بالا
+                            </button>
+                          )}
+                          {b.status === "pending" && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelBooking(b.id)}
+                              className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-[10px] font-bold cursor-pointer transition-all"
+                            >
+                              لغو نوبت
+                            </button>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setCurrentTab("track")}
+                          className="text-[#E0680E] hover:underline text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>رهگیری زنده</span>
+                          <ChevronRight className="w-3.5 h-3.5 rotate-180" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tab 2: Orders */}
         {activeTab === "orders" && (
           <div className="space-y-4">
             {orders.length === 0 ? (
@@ -300,97 +1243,25 @@ export default function CustomerDashboard({
           </div>
         )}
 
-        {/* Tab 2: Service Bookings */}
-        {activeTab === "services" && (
-          <div className="space-y-4">
-            {bookings.length === 0 ? (
-              <div className="bg-white dark:bg-[#112532] p-12 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-4">
-                <Wrench className="w-12 h-12 text-slate-400 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">درخواست سرویسی ثبت نشده است</h3>
-                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                  جهت اعزام کارشناس فنی، اسیدشویی، راه‌اندازی فصلی یا عیب‌یابی فرم اعزام را پر کنید.
-                </p>
-                <button
-                  onClick={() => setActiveTab("new_request")}
-                  className="px-6 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-md cursor-pointer hover:bg-emerald-700"
-                >
-                  ثبت نوبت اعزام سرویسکار
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {bookings.map((b: any) => (
-                  <div
-                    key={b.id}
-                    className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md space-y-4"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                      <div>
-                        <span className="font-bold text-xs text-slate-900 dark:text-white block">{b.serviceTypeLabel}</span>
-                        <span className="text-[10px] text-slate-400 font-mono block">کد رهگیری: {b.trackingCode}</span>
-                      </div>
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${
-                        b.status === "completed"
-                          ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
-                          : b.status === "scheduled"
-                          ? "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-                          : "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                      }`}>
-                        {b.status === "completed" ? "انجام شد" : b.status === "scheduled" ? "تکنسین اعزام شد" : "در صف اعزام"}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-3.5 h-3.5 text-[#F4B044]" />
-                        <span>تاریخ درخواستی: {b.preferredDate || "در اسرع وقت"} ({b.preferredTime})</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                        <span className="truncate">{b.city} - {b.address}</span>
-                      </div>
-                      {b.assignedTechnician && (
-                        <div className="p-2 bg-slate-50 dark:bg-[#183142] rounded-xl text-[11px] text-indigo-400 font-bold flex items-center gap-2">
-                          <UserIcon className="w-3.5 h-3.5" />
-                          <span>تکنسین مسئول: {b.assignedTechnician}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-2 flex justify-between items-center text-[11px] text-slate-400">
-                      <span>ثبت شده در: {b.createdAt}</span>
-                      <button
-                        onClick={() => setCurrentTab("track")}
-                        className="text-[#E0680E] hover:underline font-bold flex items-center gap-1"
-                      >
-                        <span>پیگیری آنلاین</span>
-                        <ChevronRight className="w-3.5 h-3.5 rotate-180" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Tab 3: New Service Request */}
+        {/* Tab 3: New Service Request (Saves directly to 'maintenance_bookings') */}
         {activeTab === "new_request" && (
           <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-xl space-y-6">
-            <div className="space-y-1">
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                ثبت درخواست جدید اعزام تکنسین و سرویسکار
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                کارشناسان فنی شمرون تاسیسات حداکثر ظرف ۲ ساعت با شما تماس حاصل خواهند نمود.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-1">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  ثبت درخواست جدید بازدید فنی و سرویس دوره‌ای
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                  درخواست شما مستقیماً در جدول <code className="font-mono text-cyan-400">maintenance_bookings</code> ذخیره شده و در تایم‌لاین پیشرفت و سابقه خدمات قابل پیگیری است.
+                </p>
+              </div>
             </div>
 
             {submitSuccessCode ? (
               <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center space-y-3">
                 <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-                <h4 className="text-base font-bold text-white">درخواست شما با موفقیت ثبت شد</h4>
-                <p className="text-xs text-slate-300">
+                <h4 className="text-base font-bold text-slate-900 dark:text-white">درخواست شما در جدول maintenance_bookings ثبت شد</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-300">
                   کد رهگیری اختصاصی شما:
                 </p>
                 <div className="inline-block px-5 py-2.5 bg-[#183142] text-[#F4B044] font-mono font-black text-lg rounded-xl border border-[#88A5B7]/30">
@@ -400,11 +1271,11 @@ export default function CustomerDashboard({
                   <button
                     onClick={() => {
                       setSubmitSuccessCode(null);
-                      setActiveTab("services");
+                      setActiveTab("service_history");
                     }}
                     className="px-5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-emerald-700"
                   >
-                    مشاهده در لیست درخواست‌های من
+                    مشاهده در خط زمانی و سابقه خدمات (Service History)
                   </button>
                 </div>
               </div>
@@ -441,6 +1312,86 @@ export default function CustomerDashboard({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
+                      نوع دستگاه / سیستم تاسیساتی:
+                    </label>
+                    <select
+                      value={equipmentType}
+                      onChange={(e) => setEquipmentType(e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044]"
+                    >
+                      <option value="دستگاه زنت کوپل مستقیم آرون تهویه">دستگاه زنت کوپل مستقیم آرون تهویه</option>
+                      <option value="مینی چیلر و فن‌کویل شمرون تاسیسات">مینی چیلر و فن‌کویل شمرون تاسیسات</option>
+                      <option value="دستگاه تصفیه آب ۶ مرحله‌ای تایوانی (ANMAX / AQUA-e)">دستگاه تصفیه آب ۶ مرحله‌ای تایوانی (ANMAX / AQUA-e)</option>
+                      <option value="فیلتر سرامیکی دالتون و ممبران فیلمتک داپونت">فیلتر سرامیکی دالتون و ممبران فیلمتک داپونت</option>
+                      <option value="پکیج چگالشی و موتورخانه مرکزی">پکیج چگالشی و موتورخانه مرکزی</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
+                      مدل یا ظرفیت دستگاه (اختیاری):
+                    </label>
+                    <input
+                      type="text"
+                      value={equipmentModel}
+                      onChange={(e) => setEquipmentModel(e.target.value)}
+                      placeholder="مثال: زنت ۸۰۰۰ CFM / مینی چیلر ۵ تن"
+                      className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
+                      نوع خدمات مورد نیاز:
+                    </label>
+                    <select
+                      value={serviceType}
+                      onChange={(e) => setServiceType(e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044]"
+                    >
+                      <option value="maintenance">سرویس دوره‌ای زنت / چیلر / پکیج</option>
+                      <option value="repair">تعمیرات و تعویض قطعات (فن کویل، پمپ)</option>
+                      <option value="installation">نصب و راه‌اندازی دستگاه زنت جدید</option>
+                      <option value="piping">لوله‌کشی و اسیدشویی کویل و مبدل</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
+                      برنامه نگهداری:
+                    </label>
+                    <select
+                      value={maintenancePlan}
+                      onChange={(e) => setMaintenancePlan(e.target.value as any)}
+                      className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044]"
+                    >
+                      <option value="one_time">بازدید تک‌نوبته</option>
+                      <option value="seasonal">سرویس فصلی دوره‌ای</option>
+                      <option value="annual_vip">قرارداد سالیانه VIP</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
+                      سطح فوریت:
+                    </label>
+                    <select
+                      value={urgencyLevel}
+                      onChange={(e) => setUrgencyLevel(e.target.value as any)}
+                      className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044]"
+                    >
+                      <option value="normal">عادی (برنامه‌ریزی شده)</option>
+                      <option value="urgent">فوری (کمتر از ۴ ساعت)</option>
+                      <option value="emergency">اضطراری (اعزام ۲ ساعته)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
                       شهر / منطقه:
                     </label>
                     <input
@@ -454,17 +1405,30 @@ export default function CustomerDashboard({
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
-                      نوع خدمات مورد نیاز:
+                      تاریخ مطلوب بازدید:
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={preferredDate}
+                      onChange={(e) => setPreferredDate(e.target.value)}
+                      placeholder="1405/07/15"
+                      className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044] font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-[#88A5B7] mb-1.5">
+                      بازه زمانی حضور:
                     </label>
                     <select
-                      value={serviceType}
-                      onChange={(e) => setServiceType(e.target.value)}
+                      value={preferredTime}
+                      onChange={(e) => setPreferredTime(e.target.value)}
                       className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044]"
                     >
-                      <option value="maintenance">سرویس دوره‌ای زنت / چیلر / پکیج</option>
-                      <option value="repair">تعمیرات و تعویض قطعات (فن کویل، پمپ)</option>
-                      <option value="installation">نصب و راه‌اندازی دستگاه زنت جدید</option>
-                      <option value="piping">لوله‌کشی و نصب فن‌کویل و رادیاتور</option>
+                      <option value="صبح (8 الی 12)">صبح (8 الی 12)</option>
+                      <option value="ظهر (12 الی 16)">ظهر (12 الی 16)</option>
+                      <option value="عصر (16 الی 20)">عصر (16 الی 20)</option>
                     </select>
                   </div>
                 </div>
@@ -502,7 +1466,7 @@ export default function CustomerDashboard({
                   className="w-full sm:w-auto px-8 py-3 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl shadow-lg shadow-[#E0680E]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingService ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Wrench className="w-4 h-4" />}
-                  <span>ثبت و صدور کد رهگیری اعزام</span>
+                  <span>ثبت در جدول maintenance_bookings و صدور کد رهگیری</span>
                 </button>
               </form>
             )}
@@ -510,6 +1474,91 @@ export default function CustomerDashboard({
         )}
 
       </div>
+
+      {/* MODAL: VIEW MAINTENANCE BOOKING TECHNICAL DOSSIER */}
+      {selectedBookingDetail && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-2xl space-y-5 text-right dir-rtl shadow-2xl my-8">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div>
+                <span className="text-[10px] font-mono text-cyan-500 block">TABLE: maintenance_bookings</span>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  پرونده فنی و تایم‌لاین درخواست سرویس ({selectedBookingDetail.trackingCode})
+                </h3>
+              </div>
+              <button
+                onClick={() => setSelectedBookingDetail(null)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Stepper UI inside Technical Dossier Modal */}
+            <MaintenanceTimelineStepper
+              booking={selectedBookingDetail}
+              compact={true}
+              onStatusChange={handleUpdateBookingStatus}
+              isUpdating={isUpdatingStatus}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl">
+                <span className="text-[10px] text-slate-400 block">نوع سرویس:</span>
+                <span className="font-bold text-slate-900 dark:text-white">{selectedBookingDetail.serviceTypeLabel}</span>
+              </div>
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl">
+                <span className="text-[10px] text-slate-400 block">وضعیت فعلی:</span>
+                <span className="font-bold text-emerald-500">
+                  {getStatusBadgeInfo(selectedBookingDetail.status).label}
+                </span>
+              </div>
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl sm:col-span-2">
+                <span className="text-[10px] text-slate-400 block">دستگاه و مدل:</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {selectedBookingDetail.equipmentType || "سیستم تهویه مطبوع"}
+                  {selectedBookingDetail.equipmentModel ? ` — ${selectedBookingDetail.equipmentModel}` : ""}
+                </span>
+              </div>
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl">
+                <span className="text-[10px] text-slate-400 block">تاریخ و زمان بازدید:</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  {selectedBookingDetail.preferredDate} ({selectedBookingDetail.preferredTime})
+                </span>
+              </div>
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl">
+                <span className="text-[10px] text-slate-400 block">تکنسین مسئول:</span>
+                <span className="font-bold text-indigo-400">
+                  {selectedBookingDetail.assignedTechnician || "در حال تعیین توسط سرپرست فنی"}
+                </span>
+              </div>
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl sm:col-span-2">
+                <span className="text-[10px] text-slate-400 block">نشانی پروژه:</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {selectedBookingDetail.city} — {selectedBookingDetail.address}
+                </span>
+              </div>
+              {selectedBookingDetail.description && (
+                <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl sm:col-span-2">
+                  <span className="text-[10px] text-slate-400 block">توضیحات فنی ثبت‌شده:</span>
+                  <p className="text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
+                    {selectedBookingDetail.description}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <button
+                onClick={() => setSelectedBookingDetail(null)}
+                className="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+              >
+                بستن پنجره
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL: VIEW ORDER PRE-INVOICE */}
       {selectedOrder && (

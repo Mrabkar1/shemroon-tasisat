@@ -6,6 +6,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { seoEngine } from "./seoEngine";
 import { generateProductSeoContent, generateBlogPostDraft } from "./geminiSeoEngine";
 import { createSeoRouter } from "./seo";
+import { maintenanceBookingsDb } from "./src/db/maintenanceBookingsDb";
 
 dotenv.config();
 
@@ -951,15 +952,21 @@ export interface ServiceBooking {
   fullName: string;
   phoneNumber: string;
   city: string;
+  equipmentType?: string;
+  equipmentModel?: string;
   serviceType: string;
   serviceTypeLabel: string;
+  maintenancePlan?: "one_time" | "seasonal" | "annual_vip";
+  urgencyLevel?: "normal" | "urgent" | "emergency";
   preferredDate: string;
   preferredTime: string;
   address: string;
   description: string;
   trackingCode: string;
-  status: "pending" | "scheduled" | "completed";
+  status: "pending" | "scheduled" | "in_progress" | "completed" | "cancelled";
+  assignedTechnician?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface OrderItem {
@@ -1108,6 +1115,142 @@ app.post("/api/hvac-advisor", aiEngineLimiter, async (req, res) => {
 
   const { result, source } = await executeResilientAICall(executeGemini, fallbackCalculation, 10000, 2);
   return res.json({ success: true, executionSource: source, ...result });
+});
+
+function syncServiceBookingsFromDb() {
+  const rows = maintenanceBookingsDb.getAll();
+  serviceBookings.length = 0;
+  serviceBookings.push(...rows);
+}
+syncServiceBookingsFromDb();
+
+// Maintenance Visits & Service Bookings API (Backed by 'maintenance_bookings' database table)
+app.get("/api/maintenance-bookings", (req, res) => {
+  const { phone, status, city } = req.query as Record<string, string | undefined>;
+  const normalizedPhone = phone ? toEnglishDigits(phone) : undefined;
+  const rows = maintenanceBookingsDb.getAll({
+    phone: normalizedPhone,
+    status,
+    city,
+  });
+  syncServiceBookingsFromDb();
+  return res.json({
+    success: true,
+    table: "maintenance_bookings",
+    metadata: maintenanceBookingsDb.getTableMetadata(),
+    bookings: rows,
+  });
+});
+
+app.get("/api/maintenance-bookings/:code", (req, res) => {
+  const { code } = req.params;
+  const englishCode = toEnglishDigits(code.trim());
+  const booking = maintenanceBookingsDb.findByCodeOrId(englishCode);
+  if (booking) {
+    return res.json({
+      success: true,
+      table: "maintenance_bookings",
+      booking,
+    });
+  }
+  return res.status(404).json({ success: false, error: "درخواستی در جدول maintenance_bookings پیدا نشد." });
+});
+
+function handleCreateMaintenanceBooking(req: Request, res: Response) {
+  const {
+    fullName,
+    phoneNumber,
+    city,
+    equipmentType,
+    equipmentModel,
+    serviceType,
+    serviceTypeLabel,
+    maintenancePlan,
+    urgencyLevel,
+    preferredDate,
+    preferredTime,
+    address,
+    description,
+    assignedTechnician,
+  } = req.body || {};
+
+  if (!fullName || !phoneNumber || !preferredDate || !address || !serviceType) {
+    return res.status(400).json({ success: false, error: "لطفاً تمامی فیلدهای الزامی را پر کنید." });
+  }
+
+  const normalizedPhone = toEnglishDigits(String(phoneNumber).trim());
+  const newBooking = maintenanceBookingsDb.insert({
+    fullName: String(fullName).trim(),
+    phoneNumber: normalizedPhone,
+    city: city || "تهران",
+    address: String(address).trim(),
+    equipmentType: equipmentType || "دستگاه زنت / سیستم تهویه مطبوع",
+    equipmentModel: equipmentModel || "",
+    serviceType: String(serviceType).trim(),
+    serviceTypeLabel: serviceTypeLabel || "سرویس و نگهداری دوره‌ای",
+    maintenancePlan: maintenancePlan || "one_time",
+    urgencyLevel: urgencyLevel || "normal",
+    preferredDate: String(preferredDate).trim(),
+    preferredTime: preferredTime || "صبح (8 الی 12)",
+    description: description ? String(description).trim() : "",
+    assignedTechnician,
+  });
+
+  syncServiceBookingsFromDb();
+  invalidateApiCache();
+  recordAdminAuditLog(
+    "MAINTENANCE_BOOKING_CREATED",
+    `ثبت درخواست بازدید و سرویس در جدول maintenance_bookings (${newBooking.trackingCode}) - ${newBooking.fullName}`
+  );
+
+  return res.json({
+    success: true,
+    table: "maintenance_bookings",
+    booking: newBooking,
+    metadata: maintenanceBookingsDb.getTableMetadata(),
+  });
+}
+
+app.post("/api/maintenance-bookings", handleCreateMaintenanceBooking);
+app.post("/api/service-booking", handleCreateMaintenanceBooking);
+
+app.put("/api/maintenance-bookings/:id", (req, res) => {
+  const { id } = req.params;
+  const { status, assignedTechnician, notes, preferredDate, preferredTime, maintenancePlan, urgencyLevel } = req.body || {};
+  const updated = maintenanceBookingsDb.update(toEnglishDigits(id.trim()), {
+    status,
+    assignedTechnician,
+    preferredDate,
+    preferredTime,
+    maintenancePlan,
+    urgencyLevel,
+    description: notes,
+  });
+  if (!updated) {
+    return res.status(404).json({ success: false, error: "رکورد در جدول maintenance_bookings یافت نشد." });
+  }
+  syncServiceBookingsFromDb();
+  invalidateApiCache();
+  return res.json({ success: true, table: "maintenance_bookings", booking: updated });
+});
+
+app.delete("/api/maintenance-bookings/:id", (req, res) => {
+  const { id } = req.params;
+  const deleted = maintenanceBookingsDb.delete(toEnglishDigits(id.trim()));
+  if (deleted) {
+    syncServiceBookingsFromDb();
+    invalidateApiCache();
+    return res.json({ success: true, table: "maintenance_bookings", message: "رکورد از جدول maintenance_bookings حذف شد." });
+  }
+  return res.status(404).json({ success: false, error: "رکورد مورد نظر یافت نشد." });
+});
+
+app.get("/api/service-booking/:code", (req, res) => {
+  const { code } = req.params;
+  const englishCode = toEnglishDigits(code.trim());
+  const booking = maintenanceBookingsDb.findByCodeOrId(englishCode);
+  if (booking) return res.json({ success: true, table: "maintenance_bookings", booking });
+  return res.status(404).json({ success: false, error: "درخواستی پیدا نشد." });
 });
 
 // Orders & Service Booking API
@@ -1783,32 +1926,43 @@ app.delete("/api/admin/orders/:id", (req, res) => {
   return res.status(404).json({ success: false, error: "سفارش پیدا نشد." });
 });
 
-// Admin Service Bookings API
+// Admin Service Bookings API (Backed by 'maintenance_bookings' table)
 app.get("/api/admin/service-bookings", (req, res) => {
-  return res.json({ success: true, bookings: serviceBookings });
+  syncServiceBookingsFromDb();
+  return res.json({
+    success: true,
+    table: "maintenance_bookings",
+    metadata: maintenanceBookingsDb.getTableMetadata(),
+    bookings: serviceBookings,
+  });
 });
 
 app.put("/api/admin/service-bookings/:id", (req, res) => {
   const { id } = req.params;
-  const { status, assignedTechnician, notes, preferredDate, preferredTime } = req.body;
-  const booking = serviceBookings.find(b => b.id === id);
-  if (!booking) return res.status(404).json({ success: false, error: "درخواست پیدا نشد." });
+  const { status, assignedTechnician, notes, preferredDate, preferredTime, maintenancePlan, urgencyLevel } = req.body;
+  const updated = maintenanceBookingsDb.update(id, {
+    status,
+    assignedTechnician,
+    preferredDate,
+    preferredTime,
+    maintenancePlan,
+    urgencyLevel,
+    description: notes,
+  });
+  if (!updated) return res.status(404).json({ success: false, error: "درخواست پیدا نشد." });
 
-  if (status) booking.status = status;
-  if (assignedTechnician !== undefined) (booking as any).assignedTechnician = assignedTechnician;
-  if (notes !== undefined) (booking as any).notes = notes;
-  if (preferredDate) booking.preferredDate = preferredDate;
-  if (preferredTime) booking.preferredTime = preferredTime;
-
-  return res.json({ success: true, booking });
+  syncServiceBookingsFromDb();
+  invalidateApiCache();
+  return res.json({ success: true, table: "maintenance_bookings", booking: updated });
 });
 
 app.delete("/api/admin/service-bookings/:id", (req, res) => {
   const { id } = req.params;
-  const idx = serviceBookings.findIndex(b => b.id === id);
-  if (idx !== -1) {
-    serviceBookings.splice(idx, 1);
-    return res.json({ success: true, message: "درخواست خدمات حذف شد." });
+  const deleted = maintenanceBookingsDb.delete(id);
+  if (deleted) {
+    syncServiceBookingsFromDb();
+    invalidateApiCache();
+    return res.json({ success: true, table: "maintenance_bookings", message: "درخواست خدمات از جدول maintenance_bookings حذف شد." });
   }
   return res.status(404).json({ success: false, error: "درخواست پیدا نشد." });
 });
@@ -2992,7 +3146,7 @@ app.post("/api/supervisor/rag-query", async (req, res) => {
     `;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-3-flash-preview",
       contents: prompt,
     });
 
@@ -4797,6 +4951,919 @@ ${toolSummariesText}
     aiResponse: aiResponseText,
     executedTools,
     executionLogs: mcpExecutionLogs.slice(0, 15),
+  });
+});
+
+// ============================================================================
+// 10. PUBLIC CUSTOMER AI SITE SEARCH & INVENTORY ASSISTANT (NON-CONFIDENTIAL ONLY)
+// Strictly isolated from admin/private data. Reads public products, stock,
+// public technical docs, and public site pages/contact details with deep NLU
+// and multi-turn conversational intelligence.
+// ============================================================================
+
+// Repair any corrupted product strings/prices in serverProducts at startup
+function ensureCleanServerProducts() {
+  const cleanFixes: Record<string, Partial<(typeof serverProducts)[0]>> = {
+    "mini-chiller-inv-5": {
+      persianName: "مینی چیلر آپارتمانی و ویلایی ۵ تن تبرید اینورتر",
+      description:
+        "مینی چیلر تک‌فاز تمام اینورتر فوق‌العاده بی‌صدا و کم‌مصرف، ویژه نصب در بالکن، تراس یا پشت‌بام ویلاها و آپارتمان‌های لوکس.",
+      detailedDescription:
+        "مینی چیلر اینورتر خانگی شمرون تاسیسات با کمپرسور اسکرال Panasonic/Mitsubishi، مصرف برق را تا ۴۵٪ کاهش می‌دهد.",
+      price: 165000000,
+      priceFormatted: "۱۶۵,۰۰۰,۰۰۰ تومان",
+      capacity: "۵ تن تبرید (مناسب تا ۱۸۰ متر مربع)",
+      specs: [
+        { label: "نوع کمپرسور", value: "اسکرال تمام اینورتر (DC Inverter Scroll)" },
+        { label: "سطح صدا", value: "فوق‌العاده کم‌صدا (۴۲ دسی‌بل)" },
+      ],
+      features: ["عملکرد فوق‌العاده بی‌صدا", "کاهش ۴۵٪ مصرف برق با اینورتر", "ترموستات لمسی هوشمند"],
+    },
+    "condensing-boiler-32": {
+      persianName: "پکیج دیواری چگالشی هوشمند ۳۲ هزار شمرون تاسیسات",
+      description:
+        "پکیج دیواری کم‌مصرف دو مبدله با بازدهی ۱۰۹٪، تامین همزمان گرمایش رادیاتور و گرمایش از کف.",
+      detailedDescription:
+        "پکیج چگالشی خانگی شمرون تاسیسات با بازیافت حرارت نهان بخار آب، تا ۳۵٪ مصرف گاز خانوار را کاهش می‌دهد.",
+      price: 48000000,
+      priceFormatted: "۴۸,۰۰۰,۰۰۰ تومان",
+      capacity: "۳۲ کیلووات (مناسب واحدهای تا ۲۵۰ متر مربع)",
+      specs: [{ label: "ظرفیت حرارتی", value: "۲۷,۵۰۰ کیلوکالری بر ساعت (۳۲ کیلووات)" }],
+      features: ["پمپ سیرکولاتور هوشمند گراندفوس", "صفحه نمایشگر لمسی دیجیتال", "راندمان حرارتی ۱۰۹٪"],
+    },
+    "fancoil-concealed-600": {
+      persianName: "فن کویل سقفی توکار فوق باریک و کم‌صدا ۶۰۰ CFM",
+      description:
+        "فن‌کویل سقفی توکار با ارتفاع باریک ۲۴ سانتی‌متر، کویل مسی سه‌ردیفه پربازده و موتور فوق کم‌صدا.",
+      detailedDescription:
+        "طراحی نازک و مهندسی این فن‌کویل امکان نصب در کوتاه‌ترین سقف‌های کاذب آپارتمانی را فراهم می‌کند.",
+      price: 18500000,
+      priceFormatted: "۱۸,۵۰۰,۰۰۰ تومان",
+      capacity: "۶۰۰ CFM (مناسب فضاهای تا ۴۵ متر مربع)",
+      specs: [{ label: "ارتفاع بدنه", value: "تنها ۲۴ سانتی‌متر (فوق باریک)" }],
+      features: ["الکتروموتور فوق کم‌صدا", "کویل مسی ۳ ردیفه با فین هایدروفیلیک", "عایق الاستومری ضد تعریق"],
+    },
+  };
+
+  serverProducts.forEach((prod) => {
+    const patch = cleanFixes[prod.id];
+    if (patch) {
+      Object.assign(prod, patch);
+    }
+  });
+}
+ensureCleanServerProducts();
+
+const PUBLIC_SITE_PAGES = [
+  {
+    id: "store",
+    title: "فروشگاه آنلاین تجهیزات و استعلام موجودی",
+    description: "مشاهده لیست قیمت و موجودی دستگاه‌های زنت آرون تهویه، مینی‌چیلر، فن‌کویل و تصفیه آب تایوانی",
+    keywords: ["فروشگاه", "خرید", "قیمت", "موجودی", "کاتالوگ", "محصولات", "زنت", "چیلر", "تصفیه آب", "دالتون", "فیلمتک"],
+  },
+  {
+    id: "services",
+    title: "خدمات مهندسی، سرویس دوره‌ای و اعزام تکنسین",
+    description: "فرم رزرو آنلاین بازدید فنی، سرویس فصلی دستگاه زنت و چیلر، نصب و راه‌اندازی در سراسر کشور",
+    keywords: ["خدمات", "سرویس", "تعمیر", "نصب", "تکنسین", "بازدید", "اسیدشویی", "نگهداری", "سرویسکار"],
+  },
+  {
+    id: "calculator",
+    title: "محاسبه‌گر هوشمند ظرفیت برودتی و حرارتی (BTU / CFM)",
+    description: "محاسبه آنلاین ظرفیت مناسب چیلر، زنت و فن‌کویل بر اساس متراژ و شهر پروژه",
+    keywords: ["محاسبه", "ظرفیت", "متراژ", "متر", "btu", "cfm", "تن تبرید", "مشاوره فنی"],
+  },
+  {
+    id: "faq",
+    title: "سوالات متداول فنی، گارانتی و شرایط ارسال",
+    description: "پاسخ به پرسش‌های پرتکرار درباره ۲۴ ماه گارانتی طلایی، نحوه نصب و ارسال به شهرستان",
+    keywords: ["سوالات", "گارانتی", "ضمانت", "ارسال", "شرایط", "پشتیبانی"],
+  },
+  {
+    id: "track",
+    title: "رهگیری وضعیت سفارشات و درخواست‌های سرویس",
+    description: "استعلام وضعیت سفارش یا کد پیگیری بازدید فنی با شماره همراه یا کد رهگیری",
+    keywords: ["رهگیری", "پیگیری", "کد پیگیری", "وضعیت سفارش"],
+  },
+];
+
+function getSanitizedPublicProducts() {
+  ensureCleanServerProducts();
+  return serverProducts.map((p) => ({
+    id: p.id,
+    name: p.name,
+    persianName: p.persianName,
+    category: p.category,
+    categoryLabel: p.categoryLabel,
+    brand: p.brand,
+    price: p.price,
+    priceFormatted: p.priceFormatted,
+    capacity: p.capacity,
+    inStock: Boolean(p.inStock),
+    stockLabel: p.inStock ? "موجود در انبار (آماده ارسال فوری)" : "ناموجود (سفارش ساخت)",
+    description: p.description,
+    detailedDescription: p.detailedDescription || p.description,
+    features: p.features || [],
+    specs: p.specs || [],
+    image: p.image,
+  }));
+}
+
+function normalizePersianQuery(raw: string): string {
+  return String(raw || "")
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/\u200c/g, " ")
+    .replace(/[\u06F0-\u06F9]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 1776))
+    .replace(/[\u0660-\u0669]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 1632))
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+const PERSIAN_STOPWORDS = new Set([
+  "از",
+  "به",
+  "در",
+  "با",
+  "تا",
+  "بر",
+  "برای",
+  "این",
+  "آن",
+  "یک",
+  "چه",
+  "چی",
+  "چند",
+  "چقدر",
+  "چطور",
+  "چطوری",
+  "چگونه",
+  "کجا",
+  "کجاست",
+  "کی",
+  "کدام",
+  "کدوم",
+  "آیا",
+  "است",
+  "هست",
+  "هستش",
+  "بود",
+  "شد",
+  "شود",
+  "میشود",
+  "میشه",
+  "دارد",
+  "دارید",
+  "داره",
+  "ندارد",
+  "ندارید",
+  "موجود",
+  "موجودی",
+  "محصول",
+  "محصولات",
+  "دستگاه",
+  "سایت",
+  "شما",
+  "من",
+  "ما",
+  "رو",
+  "را",
+  "هم",
+  "که",
+  "اگر",
+  "یا",
+  "ولی",
+  "اما",
+  "لطفا",
+  "لطفاً",
+  "بگو",
+  "بگید",
+  "بفرمایید",
+  "میخواهم",
+  "میخوام",
+  "میخواستم",
+  "سوال",
+  "جواب",
+  "قیمت",
+  "قیمتش",
+  "چنده",
+  "مدل",
+  "نوع",
+  "بین",
+  "ترین",
+  "بهترین",
+  "خوب",
+  "خوبه",
+  "عالی",
+  "مناسب",
+  "خرید",
+  "فروش",
+  "مشخصات",
+  "توضیح",
+  "اطلاعات",
+  "مورد",
+  "درباره",
+  "راجع",
+]);
+
+// Domain-specific high-precision keyword weights for each product ID
+const PRODUCT_SEMANTIC_KEYWORDS: Record<string, { primary: string[]; secondary: string[] }> = {
+  "mini-chiller-inv-5": {
+    primary: ["مینی چیلر", "چیلر", "chiller", "پنج تن", "5 تن", "چیلر اینورتر", "چیلر آپارتمانی", "چیلر ویلایی"],
+    secondary: ["سرمایش", "اسکرال", "اینورتر", "تبرید"],
+  },
+  "condensing-boiler-32": {
+    primary: ["پکیج", "پکیج دیواری", "پکیج چگالشی", "شوفاژ", "boiler", "32 هزار", "۳۲ هزار", "آبگرمکن"],
+    secondary: ["گرمایش", "چگالشی", "رادیاتور", "گرمایش از کف"],
+  },
+  "fancoil-concealed-600": {
+    primary: ["فن کویل", "فن کوئل", "فان کویل", "fancoil", "سقفی توکار", "600 cfm", "۶۰۰ cfm"],
+    secondary: ["کویل مسی", "سقف کاذب", "فن سقفی"],
+  },
+  "arun-zent-horizontal-direct": {
+    primary: ["زنت افقی", "هوارسان افقی", "زنت کوپل مستقیم افقی"],
+    secondary: ["زنت", "آرون تهویه", "کوپل مستقیم", "هوارسان", "ایرواشر", "zent", "بدون تسمه"],
+  },
+  "arun-zent-vertical-two-tier": {
+    primary: ["زنت عمودی", "زنت ایستاده", "زنت دو طبقه", "زنت دوطبقه", "زنت ۲ طبقه", "هوارسان عمودی"],
+    secondary: ["زنت", "آرون تهویه", "کوپل مستقیم", "هوارسان", "ایرواشر", "zent", "ایستاده"],
+  },
+  "arun-zent-touch-thermostat-wifi": {
+    primary: ["ترموستات", "پنل لمسی", "ترموستات زنت", "ترموستات لمسی", "ترموستات هوشمند", "وای فای", "wifi"],
+    secondary: ["کنترل دما", "پمپ تخلیه", "5 سرعت", "۵ سرعت", "هوشمندسازی"],
+  },
+  "arun-cellulose-pad-10-15": {
+    primary: ["پد سلولزی", "پوشال سلولزی", "پد زنت", "پد خنک کننده", "پد 10", "پد 15", "پد ۱۰", "پد ۱۵"],
+    secondary: ["سلولزی", "پد", "پوشال"],
+  },
+  "doulton-ceramic-candle-filters": {
+    primary: ["دالتون", "فیلتر شمعی", "فیلتر سرامیکی", "استراسیل", "اولتراکارب", "سوپرکارب", "doulton", "فیری", "انگلستان", "انگلیسی"],
+    secondary: ["تصفیه آب", "فیلتر آب", "شمعی", "سرامیکی", "بدون برق"],
+  },
+  "dupont-filmtec-ro-membrane": {
+    primary: ["ممبران", "فیلمتک", "داپونت", "دوپونت", "filmtec", "dupont", "غشا", "tw30", "bw30", "آمریکایی", "آمریکا"],
+    secondary: ["تصفیه آب", "اسمز معکوس", "فیلتر ممبران", "نمک زدایی"],
+  },
+  "anmax-ro-6stage-system": {
+    primary: ["آنماکس", "انماکس", "anmax", "تصفیه آب آنماکس", "کلسایت"],
+    secondary: ["تصفیه آب", "تصفیه اب", "6 مرحله", "۶ مرحله", "تایوانی", "تایوان", "زیرسینکی", "آب شیرین کن"],
+  },
+  "aquae-nanosilver-ro-system": {
+    primary: ["آکوا", "اکوا", "aquae", "aqua-e", "aqua e", "نانوسیلور", "نانو سیلور", "st-33", "lk-33", "آنتی سپتیک"],
+    secondary: ["تصفیه آب", "تصفیه اب", "تایوانی", "تایوان", "زیرسینکی", "آب شیرین کن"],
+  },
+};
+
+function scorePublicProductsForQuery(
+  normQuery: string,
+  publicProducts: ReturnType<typeof getSanitizedPublicProducts>
+) {
+  const meaningfulTerms = normQuery
+    .replace(/[^\w\sآ-ی]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !PERSIAN_STOPWORDS.has(w));
+
+  const scored = publicProducts.map((prod) => {
+    let score = 0;
+    const kwConfig = PRODUCT_SEMANTIC_KEYWORDS[prod.id];
+
+    if (kwConfig) {
+      for (const pk of kwConfig.primary) {
+        if (normQuery.includes(normalizePersianQuery(pk))) {
+          score += 25;
+        }
+      }
+      for (const sk of kwConfig.secondary) {
+        if (normQuery.includes(normalizePersianQuery(sk))) {
+          score += 10;
+        }
+      }
+    }
+
+    const prodTitleNorm = normalizePersianQuery(`${prod.persianName} ${prod.brand} ${prod.categoryLabel}`);
+    const prodDescNorm = normalizePersianQuery(`${prod.description} ${prod.capacity} ${(prod.features || []).join(" ")}`);
+
+    for (const term of meaningfulTerms) {
+      if (prodTitleNorm.includes(term)) {
+        score += 8;
+      } else if (prodDescNorm.includes(term)) {
+        score += 2;
+      }
+    }
+
+    return { prod, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
+
+interface ActiveSitePromotion {
+  id: string;
+  code: string;
+  title: string;
+  discountBadge: string;
+  description: string;
+  eligibleCategories: string[];
+  validUntil: string;
+  isActive: boolean;
+}
+
+function getActivePublicPromotions(): ActiveSitePromotion[] {
+  const promos: ActiveSitePromotion[] = [
+    {
+      id: "promo-zent-install",
+      code: "ARUN-VIP24",
+      title: "جشنواره فروش مستقیم زنت‌های کوپل مستقیم آرون تهویه",
+      discountBadge: "نصب رایگان + ۵٪ تخفیف نقدی",
+      description:
+        "خرید مستقیم انواع زنت افقی و عمودی دوطبقه آرون تهویه از کارخانه با نصب و راه‌اندازی رایگان، ۲۴ ماه گارانتی طلایی و ۵٪ تخفیف تسویه نقدی.",
+      eligibleCategories: ["zent", "automation"],
+      validUntil: "پایان فصل جاری",
+      isActive: true,
+    },
+    {
+      id: "promo-chiller-bundle",
+      code: "SHEMRON-PACK",
+      title: "پکیج ویژه مینی‌چیلر ۵ تن اینورتر + فن‌کویل سقفی شمرون تاسیسات",
+      discountBadge: "۱۰٪ تخفیف پکیج کامل",
+      description:
+        "در صورت سفارش همزمان مینی‌چیلر ۵ تن اینورتر به همراه حداقل ۳ دستگاه فن‌کویل سقفی توکار ۶۰۰ CFM، ۱۰٪ تخفیف ویژه پروژه و ارسال رایگان اعمال می‌گردد.",
+      eligibleCategories: ["cooling", "ventilation", "heating"],
+      validUntil: "ویژه پروژه‌های ساختمانی و نوسازی",
+      isActive: true,
+    },
+    {
+      id: "promo-water-filter",
+      code: "PURE-WATER",
+      title: "طرح سلامت آب شرب خانگی (تصفیه آب تایوانی ANMAX و AQUA-e)",
+      discountBadge: "ارسال فوری رایگان + پک فیلتر هدیه",
+      description:
+        "خرید دستگاه‌های تصفیه آب ۶ مرحله‌ای آنماکس یا آکوا-ای نانوسیلور تایوان به همراه ۱ پک فیلتر پیش‌تصفیه اضافی هدیه و تست رایگان سختی آب (TDS).",
+      eligibleCategories: ["water"],
+      validUntil: "فعال در سراسر کشور",
+      isActive: true,
+    },
+  ];
+
+  if (globalSiteSettings.announcementBanner?.enabled && globalSiteSettings.announcementBanner.text) {
+    promos.unshift({
+      id: "promo-live-banner",
+      code: "SITE-BANNER",
+      title: globalSiteSettings.announcementBanner.badge || "اطلاعیه و جشنواره فعال سایت",
+      discountBadge: "پیشنهاد ویژه سایت",
+      description: globalSiteSettings.announcementBanner.text,
+      eligibleCategories: ["all"],
+      validUntil: "فعال در بنر اصلی سایت",
+      isActive: true,
+    });
+  }
+
+  return promos;
+}
+
+function buildServerRagSystemMessage(params: {
+  siteSettings: typeof globalSiteSettings;
+  inventoryCount: { totalProducts: number; inStockCount: number; outOfStockCount: number };
+  activePromotions: ActiveSitePromotion[];
+  retrievedProducts: ReturnType<typeof getSanitizedPublicProducts>;
+  retrievedDocs: { id: string; title: string; content: string }[];
+  clientSystemMessage?: string;
+}): string {
+  const { siteSettings, inventoryCount, activePromotions, retrievedProducts, retrievedDocs } = params;
+
+  const promoLines = activePromotions
+    .map(
+      (pr, i) =>
+        `${i + 1}. [${pr.discountBadge}] ${pr.title} (کد: ${pr.code}): ${pr.description} (اعتبار: ${pr.validUntil})`
+    )
+    .join("\n");
+
+  const productLines = retrievedProducts
+    .map(
+      (p) =>
+        `- ${p.persianName} | برند: ${p.brand} | ظرفیت: ${p.capacity} | وضعیت: ${
+          p.inStock ? "موجود در انبار" : "ناموجود"
+        } | قیمت دقیق: ${p.priceFormatted} | مشخصات: ${p.detailedDescription || p.description}`
+    )
+    .join("\n");
+
+  const docLines = retrievedDocs.map((d) => `- ${d.title}: ${d.content}`).join("\n");
+
+  return `[SYSTEM MESSAGE — RETRIEVAL AUGMENTED GENERATION (RAG) CONTEXT]
+شما «دستیار هوش مصنوعی مهندسی و مشاور فروش سایت شمرون تاسیسات و آرون تهویه» هستید.
+قبل از پردازش سوال کاربر، اطلاعات زنده زیر از پایگاه داده و تنظیمات لحظه‌ای سایت استخراج (Retrieve) و به عنوان پیام سیستم (System Message) تزریق شده است. پاسخ شما باید دقیقاً منطبق بر این داده‌های زنده باشد:
+
+1. تنظیمات فعلی سایت (Current siteSettings):
+- وضعیت سامانه: ${siteSettings.maintenanceMode ? `حالت تعمیر و نگهداری (${siteSettings.maintenanceMessage})` : "فعال و آنلاین (سفارش‌گیری ۲۴ ساعته)"}
+- بنر اطلاعیه فعال سایت: ${siteSettings.announcementBanner.enabled ? `[${siteSettings.announcementBanner.badge}] ${siteSettings.announcementBanner.text}` : "غیرفعال"}
+- وضعیت ماژول‌های سایت: فروشگاه آنلاین (${siteSettings.modules.storeEnabled ? "فعال" : "غیرفعال"}) | رزرو اعزام تکنسین (${siteSettings.modules.serviceBookingEnabled ? "فعال" : "غیرفعال"}) | محاسبه‌گر ظرفیت (${siteSettings.modules.calculatorEnabled ? "فعال" : "غیرفعال"}) | رهگیری سفارش (${siteSettings.modules.orderTrackingEnabled ? "فعال" : "غیرفعال"})
+- تلفن‌های رسمی پشتیبانی و فروش: ${siteSettings.supportContact.primaryPhone} | خط اضطراری: ${siteSettings.supportContact.emergencyPhone} | کارخانه: ${siteSettings.supportContact.factoryPhone}
+- شرایط گارانتی رسمی: ${siteSettings.supportContact.warrantyLabel}
+- ساعات کاری: ${siteSettings.supportContact.workingHours}
+- آدرس مرکزی و کارخانه: ${siteSettings.supportContact.address}
+
+2. آمار موجودی لحظه‌ای انبار (Live Inventory Count):
+- کل محصولات کاتالوگ: ${inventoryCount.totalProducts} دستگاه
+- تعداد محصولات موجود در انبار (آماده ارسال فوری): ${inventoryCount.inStockCount} دستگاه
+- تعداد محصولات ناموجود: ${inventoryCount.outOfStockCount} دستگاه
+
+3. جشنواره‌ها و تخفیف‌های فعال (Active Promotions):
+${promoLines}
+
+4. محصولات بازیابی‌شده مرتبط با پرسش مشتری (Retrieved Catalog Context):
+${productLines}
+
+5. اسناد فنی بازیابی‌شده از پایگاه دانش برداری (Retrieved Technical RAG Knowledge):
+${docLines}`;
+}
+
+app.get("/api/public-ai/inventory", (req: Request, res: Response) => {
+  const publicProducts = getSanitizedPublicProducts();
+  const inStockCount = publicProducts.filter((p) => p.inStock).length;
+  const inventorySummary = {
+    totalProducts: publicProducts.length,
+    inStockCount,
+    outOfStockCount: publicProducts.length - inStockCount,
+  };
+  const activePromotions = getActivePublicPromotions();
+  const ragDocs = ragKnowledgeBase.map((d) => ({
+    id: d.id,
+    title: d.title,
+    content: d.content,
+  }));
+
+  const ragSystemPromptPreview = buildServerRagSystemMessage({
+    siteSettings: globalSiteSettings,
+    inventoryCount: inventorySummary,
+    activePromotions,
+    retrievedProducts: publicProducts.slice(0, 6),
+    retrievedDocs: ragDocs.slice(0, 4),
+  });
+
+  return res.json({
+    success: true,
+    privacyPolicy: "PUBLIC_NON_CONFIDENTIAL_ONLY",
+    inventorySummary,
+    inventoryCount: inStockCount,
+    siteSettings: globalSiteSettings,
+    activePromotions,
+    ragKnowledgeDocs: ragDocs,
+    ragSystemPromptPreview,
+    products: publicProducts,
+    pages: PUBLIC_SITE_PAGES,
+    publicContact: globalSiteSettings.supportContact,
+  });
+});
+
+app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
+  const { query, history, systemMessage, ragContext } = req.body || {};
+  const cleanQuery = String(query || "").trim();
+
+  if (!cleanQuery) {
+    return res.status(400).json({
+      success: false,
+      error: "لطفاً سوال یا عبارت مورد نظر خود را برای جستجو در سایت وارد نمایید.",
+    });
+  }
+
+  const normQuery = normalizePersianQuery(cleanQuery);
+  const publicProducts = getSanitizedPublicProducts();
+  const inStockProducts = publicProducts.filter((p) => p.inStock);
+  const inventorySummary = {
+    totalProducts: publicProducts.length,
+    inStockCount: inStockProducts.length,
+    outOfStockCount: publicProducts.length - inStockProducts.length,
+  };
+  const activePromotions = getActivePublicPromotions();
+
+  // 1. Strict Confidentiality Guard: Reject any attempt to access confidential/admin/customer data
+  const confidentialKeywords = [
+    "پسورد",
+    "رمز عبور",
+    "password",
+    "token",
+    "توکن",
+    "کلید api",
+    "api key",
+    "اطلاعات محرمانه",
+    "لیست مشتریان",
+    "شماره موبایل مشتریان",
+    "درآمد کل",
+    "حساب بانکی",
+    "لاگ سرور",
+    "پنل ادمین",
+    "دیتابیس ادمین",
+    "سفارشات دیگران",
+    "اطلاعات خصوصی",
+  ];
+
+  const isAskingConfidential = confidentialKeywords.some((kw) => normQuery.includes(normalizePersianQuery(kw)));
+
+  if (isAskingConfidential) {
+    return res.json({
+      success: true,
+      privacyGuardTriggered: true,
+      query: cleanQuery,
+      answer:
+        "🔒 **حریم خصوصی و امنیت داده‌ها:** من «دستیار هوش مصنوعی عمومی سایت» هستم و طبق پروتکل امنیتی **صرفاً به اطلاعات عمومی سایت دسترسی دارم** و به هیچ‌وجه به اطلاعات محرمانه، پنل مدیریت، اطلاعات شخصی مشتریان یا تنظیمات داخلی سرور دسترسی ندارم.\n\nاما در موارد زیر می‌توانم دقیق‌ترین راهنمایی را به شما ارائه دهم:\n- **استعلام قیمت روز و موجودی تک‌تک محصولات (زنت آرون تهویه، مینی‌چیلر، پکیج، فن‌کویل و تصفیه آب)**\n- **جشنواره‌های فروش ویژه، کدهای تخفیف و شرایط نصب رایگان**\n- **مقایسه فنی بین دستگاه‌ها و محاسبه ظرفیت مناسب بر اساس متراژ شما**\n- **عیب‌یابی فنی، شرایط ۲۴ ماه گارانتی طلایی و ثبت درخواست اعزام تکنسین**",
+      matchedProducts: inStockProducts.slice(0, 4),
+      matchedPages: PUBLIC_SITE_PAGES.slice(0, 3),
+      inventorySummary,
+      activePromotions,
+      siteSettings: globalSiteSettings,
+    });
+  }
+
+  // 2. Score products on current query; if current query is a follow-up (score === 0), check recent conversation history!
+  let scoredProducts = scorePublicProductsForQuery(normQuery, publicProducts);
+  let highConfidenceMatches = scoredProducts.filter((item) => item.score >= 8).map((item) => item.prod);
+
+  const recentHistoryArray: { sender?: string; text?: string }[] = Array.isArray(history) ? history.slice(-6) : [];
+  if (highConfidenceMatches.length === 0 && recentHistoryArray.length > 0) {
+    // Check if the user is asking a follow-up question about the previously discussed product
+    for (let i = recentHistoryArray.length - 1; i >= 0; i--) {
+      const prevText = normalizePersianQuery(recentHistoryArray[i]?.text || "");
+      if (!prevText) continue;
+      const prevScored = scorePublicProductsForQuery(prevText, publicProducts);
+      const prevMatches = prevScored.filter((item) => item.score >= 10).map((item) => item.prod);
+      if (prevMatches.length > 0) {
+        highConfidenceMatches = prevMatches.slice(0, 3);
+        break;
+      }
+    }
+  }
+
+  const matchedProducts =
+    highConfidenceMatches.length > 0 ? highConfidenceMatches.slice(0, 4) : publicProducts.slice(0, 4);
+
+  // 3. Match relevant public site pages
+  const matchedPages = PUBLIC_SITE_PAGES.filter((page) =>
+    page.keywords.some((kw) => normQuery.includes(normalizePersianQuery(kw)))
+  );
+  const finalPages = matchedPages.length > 0 ? matchedPages : PUBLIC_SITE_PAGES.slice(0, 3);
+
+  // 4. Retrieve top technical RAG documents via Vector Store Cosine Similarity
+  const ragHitsWithScore = vectorStore.similaritySearch(cleanQuery, 3);
+  const ragHits = ragHitsWithScore.map((r) => ({
+    id: r.doc.id,
+    title: r.doc.title,
+    content: r.doc.content,
+    score: Number(r.score.toFixed(3)),
+  }));
+
+  // Build the unified RAG System Message combining siteSettings, inventoryCount, activePromotions & retrieved chunks
+  const ragSystemMessage = buildServerRagSystemMessage({
+    siteSettings: globalSiteSettings,
+    inventoryCount: inventorySummary,
+    activePromotions,
+    retrievedProducts: highConfidenceMatches.length > 0 ? highConfidenceMatches : publicProducts,
+    retrievedDocs: ragHits.length > 0 ? ragHits : ragKnowledgeBase.slice(0, 4),
+    clientSystemMessage: typeof systemMessage === "string" ? systemMessage : undefined,
+  });
+
+  // 5. Intelligent NLU & RAG Knowledge Synthesis (handles all real customer questions accurately)
+  const buildSmartNluAnswer = (): string => {
+    // A0. Active Promotions, Discounts, Campaigns & Special Offers (RAG injected activePromotions + siteSettings banner)
+    if (
+      normQuery.includes("تخفیف") ||
+      normQuery.includes("جشنواره") ||
+      normQuery.includes("پروموشن") ||
+      normQuery.includes("پیشنهاد ویژه") ||
+      normQuery.includes("فروش ویژه") ||
+      normQuery.includes("کد تخفیف") ||
+      normQuery.includes("هدیه") ||
+      normQuery.includes("نصب رایگان") ||
+      normQuery.includes("شرایط اقساط") ||
+      normQuery.includes("کمپین")
+    ) {
+      const promoText = activePromotions
+        .map(
+          (pr, idx) =>
+            `${idx + 1}. **${pr.title}** — 🎁 **${pr.discountBadge}** (کد طرح: \`${pr.code}\`)\n   • ${pr.description}`
+        )
+        .join("\n\n");
+
+      return `🎉 **جشنواره‌ها، تخفیف‌های فعال و پیشنهادهای ویژه سایت (استخراج‌شده از موتور RAG):**\n\n${promoText}\n\n📌 **اطلاعیه فعال سایت:** ${globalSiteSettings.announcementBanner.text}\n📞 برای اعمال کد تخفیف روی پیش‌فاکتور یا هماهنگی نصب رایگان می‌توانید با شماره **${globalSiteSettings.supportContact.primaryPhone}** تماس بگیرید یا سفارش خود را آنلاین ثبت کنید.`;
+    }
+
+    // A1. Site Settings, Active Modules & System Status Queries
+    if (
+      normQuery.includes("تنظیمات سایت") ||
+      normQuery.includes("وضعیت سایت") ||
+      normQuery.includes("بخش های فعال") ||
+      normQuery.includes("امکانات سایت") ||
+      normQuery.includes("اطلاعیه سایت")
+    ) {
+      return `⚙️ **وضعیت لحظه‌ای تنظیمات سایت (siteSettings) و موجودی انبار:**\n\n- **وضعیت سامانه:** ${
+        globalSiteSettings.maintenanceMode ? "در حال بروزرسانی فنی" : "فعال و آنلاین ✅"
+      }\n- **اطلاعیه فعال بنر بالای سایت:** «${globalSiteSettings.announcementBanner.text}»\n- **موجودی لحظه‌ای انبار (Inventory Count):** **${
+        inventorySummary.inStockCount
+      } دستگاه موجود** از مجموع ${inventorySummary.totalProducts} محصول کاتالوگ\n- **بخش‌های فعال سایت:** فروشگاه آنلاین (${
+        globalSiteSettings.modules.storeEnabled ? "فعال" : "غیرفعال"
+      })، رزرو آنلاین سرویسکار (${
+        globalSiteSettings.modules.serviceBookingEnabled ? "فعال" : "غیرفعال"
+      })، محاسبه‌گر هوشمند ظرفیت (${
+        globalSiteSettings.modules.calculatorEnabled ? "فعال" : "غیرفعال"
+      }) و رهگیری سفارش (${
+        globalSiteSettings.modules.orderTrackingEnabled ? "فعال" : "غیرفعال"
+      })\n- **تلفن پشتیبانی و فروش:** \`${globalSiteSettings.supportContact.primaryPhone}\` | **تلفن اضطراری:** \`${
+        globalSiteSettings.supportContact.emergencyPhone
+      }\``;
+    }
+
+    // A. Live Tracking Code Lookup (if user types SHM-..., BF-..., INV-...)
+    const trackingMatch = normQuery.match(/\b(shm-\d+|bf-ord-\d+|bf-\d+|inv-\d+)\b/i);
+    if (trackingMatch) {
+      const code = trackingMatch[1].toUpperCase();
+      const bookingHit = maintenanceBookingsDb.findByCodeOrId(code);
+      if (bookingHit) {
+        const statusFa =
+          bookingHit.status === "completed"
+            ? "تکمیل و انجام شده ✅"
+            : bookingHit.status === "scheduled"
+            ? "تایید شده و تکنسین تخصیص یافته 🚚"
+            : bookingHit.status === "cancelled"
+            ? "لغو شده ❌"
+            : "در انتظار هماهنگی اولیه ⏳";
+        return `🔎 **نتیجه استعلام زنده کد پیگیری سرویس «${bookingHit.trackingCode}»:**\n\n- **نوع خدمت:** ${bookingHit.serviceTypeLabel}\n- **دستگاه:** ${bookingHit.equipmentType || "سیستم تهویه مطبوع"} ${bookingHit.equipmentModel ? `(${bookingHit.equipmentModel})` : ""}\n- **وضعیت فعلی:** **${statusFa}**\n- **تاریخ و بازه اعزام:** ${bookingHit.preferredDate} — ${bookingHit.preferredTime}\n- **تکنسین مسئول:** ${bookingHit.assignedTechnician || "در حال تعیین توسط واحد اعزام"}\n\n💡 برای مشاهده تایم‌لاین کامل می‌توانید به بخش **«رهگیری سفارش»** یا **«پنل کاربری > تاریخچه سرویس و نگهداری»** مراجعه فرمایید.`;
+      }
+      const orderHit = orders.find((o) => o.id.toUpperCase() === code);
+      if (orderHit) {
+        return `📦 **نتیجه استعلام زنده سفارش «${orderHit.id}»:**\n\n- **وضعیت سفارش:** ${orderHit.status === "delivered" ? "تحویل شده" : orderHit.status === "shipped" ? "ارسال شده با باربری" : "در حال آماده‌سازی و کنترل کیفیت در کارخانه"}\n- **مبلغ کل:** ${orderHit.totalAmount.toLocaleString("fa-IR")} تومان\n- **تاریخ ثبت:** ${orderHit.createdAt}\n\nبرای مشاهده جزئیات بیشتر به تب **«رهگیری سفارش»** در بالای سایت مراجعه کنید.`;
+      }
+      return `🔎 کد رهگیری **«${code}»** بررسی شد اما در حال حاضر رکوردی با این کد یافت نشد. لطفاً صحت کد (مثلاً \`SHM-84920\` یا \`BF-554422\`) را بررسی کرده یا از بخش **«رهگیری سفارش»** با شماره موبایل خود استعلام بگیرید.`;
+    }
+
+    // B. Capacity & Square Meter Calculation (e.g., "برای ۱۲۰ متر چی خوبه؟", "متراژ ۲۰۰ متر", "واحد ۹۰ متری")
+    const areaRegex = /(\d+)\s*(متر|متری|مترمربع|متر مربع)/;
+    const areaMatch = normQuery.match(areaRegex);
+    if (areaMatch || normQuery.includes("متراژ") || normQuery.includes("محاسبه ظرفیت")) {
+      const areaNum = areaMatch ? Math.max(15, Math.min(5000, Number(areaMatch[1]))) : 120;
+      const btu = Math.round(areaNum * 450);
+      const tons = Math.round((btu / 12000) * 10) / 10;
+      const cfm = Math.round(areaNum * 22);
+      const kcal = Math.round(areaNum * 130);
+
+      let recommendations = "";
+      if (areaNum <= 65) {
+        recommendations = `- **فن کویل سقفی توکار ۶۰۰ CFM شمرون تاسیسات** (قیمت: **۱۸,۵۰۰,۰۰۰ تومان** | موجود در انبار)\n- **پکیج دیواری چگالشی ۳۲ هزار شمرون تاسیسات** برای گرمایش و آبگرم (قیمت: **۴۸,۰۰۰,۰۰۰ تومان** | موجود در انبار)`;
+      } else if (areaNum <= 200) {
+        recommendations = `- **گزینه اول (اقتصادی و دوگانه سرمایش/گرمایش):** **دستگاه زنت کوپل مستقیم افقی آرون تهویه** با ظرفیت ۴۰۰۰ تا ۱۲۰۰۰ CFM، بدون تسمه و پولی با عایق ۶ جداره (قیمت: **۷۸,۰۰۰,۰۰۰ تومان** | موجود در انبار | 🎁 جشنواره نصب رایگان + ۵٪ تخفیف نقدی)\n- **گزینه دوم (سیکل تبرید تراکمی لوکس):** **مینی چیلر ۵ تن تبرید تمام اینورتر شمرون تاسیسات** (قیمت: **۱۶۵,۰۰۰,۰۰۰ تومان**) به همراه **${Math.max(2, Math.ceil(areaNum / 45))} دستگاه فن‌کویل سقفی توکار ۶۰۰ CFM** (هر عدد **۱۸,۵۰۰,۰۰۰ تومان** | 🎁 ۱۰٪ تخفیف پکیج کامل با کد \`SHEMRON-PACK\`)\n- **گرمایش مرکزی:** **پکیج دیواری چگالشی هوشمند ۳۲ هزار** با راندمان ۱۰۹٪ (قیمت: **۴۸,۰۰۰,۰۰۰ تومان**)`;
+      } else {
+        const zentCount = Math.max(1, Math.ceil(cfm / 9000));
+        recommendations = `- **پیشنهاد اول (ویژه متراژهای بزرگ، ویلا، تالار و سوله):** **${zentCount} دستگاه زنت عمودی دو طبقه آرون تهویه** با ظرفیت ۵۰۰۰ تا ۱۵۰۰۰ CFM و حداقل اشغال فضا (قیمت هر دستگاه: **۹۴,۰۰۰,۰۰۰ تومان** | موجود در انبار | 🎁 شامل نصب رایگان)\n- **پیشنهاد دوم:** **دستگاه زنت افقی کوپل مستقیم آرون تهویه** (قیمت: **۷۸,۰۰۰,۰۰۰ تومان**)\n- **تجهیزات کنترلی:** **ترموستات لمسی هوشمند وای‌فای آرون تهویه** با ۵ دور فن و پمپ تخلیه ضد رسوب خودکار (قیمت: **۵,۴۰۰,۰۰۰ تومان**)`;
+      }
+
+      return `📐 **محاسبه مهندسی ظرفیت تهویه مطبوع برای متراژ ${areaNum.toLocaleString("fa-IR")} متر مربع:**\n\n- **بار برودتی مورد نیاز:** حدود **${btu.toLocaleString("fa-IR")} BTU/hr** (معادل **${tons} تن تبرید**)\n- **حجم هوادهی استاندارد:** حدود **${cfm.toLocaleString("fa-IR")} CFM**\n- **بار حرارتی گرمایش:** حدود **${kcal.toLocaleString("fa-IR")} کیلوکالری بر ساعت**\n\n🏆 **دستگاه‌های پیشنهادی موجود در انبار (${inventorySummary.inStockCount} محصول آماده تحویل) برای متراژ شما:**\n${recommendations}\n\n💡 همچنین می‌توانید در بخش **«محاسبه‌گر هوشمند ظرفیت»** سایت، نوع کاربری و شهر پروژه را برای دریافت پیش‌فاکتور دقیق وارد نمایید.`;
+    }
+
+    // C. Product Comparisons (e.g. "فرق زنت افقی و عمودی چیه؟", "آنماکس بهتره یا آکوا؟", "زنت بهتره یا چیلر؟")
+    if (
+      normQuery.includes("فرق") ||
+      normQuery.includes("تفاوت") ||
+      normQuery.includes("مقایسه") ||
+      normQuery.includes("بهتره") ||
+      normQuery.includes("بهتر است") ||
+      normQuery.includes("کدام بهتر") ||
+      normQuery.includes("کدوم بهتر")
+    ) {
+      if (normQuery.includes("زنت") && (normQuery.includes("چیلر") || normQuery.includes("مینی چیلر"))) {
+        return `⚖️ **مقایسه تخصصی «دستگاه زنت آرون تهویه» و «مینی چیلر اینورتر شمرون تاسیسات»:**\n\n۱. **دستگاه زنت کوپل مستقیم آرون تهویه (۷۸ تا ۹۴ میلیون تومان):**\n- **مکانیزم:** سرمایش تبخیری با پد سلولزی ۱۰ و ۱۵ سانتی + گرمایش با کویل آبگرم (چهارفصل).\n- **مزایا:** مصرف برق بسیار پایین (تا ۷۰٪ کمتر از چیلر)، تامین هوای تازه و اکسیژن، بدون تسمه و پولی (کوپل مستقیم ضدآب)، قیمت خرید اقتصادی‌تر + **نصب رایگان و ۵٪ تخفیف نقدی (کد ARUN-VIP24)**.\n- **مناسب برای:** شهرهای با اقلیم خشک و نیمه‌خشک (تهران، کرج، اصفهان، مشهد، شیراز، تبریز و...).\n\n۲. **مینی چیلر ۵ تن اینورتر شمرون تاسیسات (۱۶۵ میلیون تومان):**\n- **مکانیزم:** سیکل تبرید تراکمی با کمپرسور اسکرال اینورتر و توزیع سرمایش با فن‌کویل سقفی.\n- **مزایا:** کنترل دمای مستقل هر اتاق با فن‌کویل مجزا، راندمان عالی حتی در روزهای شرجی و مرطوب + **۱۰٪ تخفیف در خرید پکیج با فن‌کویل (کد SHEMRON-PACK)**.\n- **مناسب برای:** آپارتمان‌های لوکس و ویلاهایی که لوله‌کشی فن‌کویل دارند.`;
+      }
+
+      if (normQuery.includes("زنت") || normQuery.includes("افقی") || normQuery.includes("عمودی") || normQuery.includes("ایستاده")) {
+        return `⚖️ **تفاوت «زنت افقی کوپل مستقیم» و «زنت عمودی دو طبقه» آرون تهویه:**\n\n۱. **زنت افقی کوپل مستقیم (قیمت: ۷۸,۰۰۰,۰۰۰ تومان — موجود در انبار):**\n- **ظرفیت هوادهی:** ۴,۰۰۰ تا ۱۲,۰۰۰ CFM\n- **محل نصب:** مناسب پشت‌بام، خرپشته یا فضاهایی که محدودیت طول ندارند.\n- **مشخصات مشترک:** الکتروموتور و فن کوپل مستقیم ضدآب (بدون تسمه و پولی)، استراکچر آلومینیوم ۳ سانتی، عایق ۶ جداره و تشت مجزا.\n\n۲. **زنت عمودی ایستاده دو طبقه (قیمت: ۹۴,۰۰۰,۰۰۰ تومان — موجود در انبار):**\n- **ظرفیت هوادهی:** ۵,۰۰۰ تا ۱۵,۰۰۰ CFM\n- **محل نصب:** طراحی دوطبقه کامپکت با **حداقل سطح اشغال کف**؛ ایده‌آل برای تراس‌ها، بالکن‌ها و پشت‌بام‌هایی که محدودیت جا دارند.\n\n🎁 **طرح جشنواره فعال:** هر دو مدل دارای **نصب رایگان و ۵٪ تخفیف تسویه نقدی** با کد \`ARUN-VIP24\` هستند.`;
+      }
+
+      if (
+        normQuery.includes("تصفیه") ||
+        normQuery.includes("آنماکس") ||
+        normQuery.includes("انماکس") ||
+        normQuery.includes("آکوا") ||
+        normQuery.includes("اکوا") ||
+        normQuery.includes("دالتون") ||
+        normQuery.includes("فیلمتک")
+      ) {
+        return `💧 **مقایسه تخصصی سیستم‌های تصفیه آب موجود در سایت:**\n\n۱. **تصفیه آب ۶ مرحله‌ای آنماکس تایوان (ANMAX) — قیمت: ۱۱,۸۰۰,۰۰۰ تومان:**\n- سیستم اسمز معکوس (RO) زیرسینکی کلاسیک و بسیار بادوام ساخت کائوسیونگ تایوان، مجهز به فیلتر کلسایت مینرال برای تنظیم کلسیم، منیزیم و pH آب و پمپ بی‌صدا.\n\n۲. **تصفیه آب آکوا-ای تایوان (AQUA-e) — قیمت: ۱۳,۹۰۰,۰۰۰ تومان:**\n- مدل لوکس و ارگونومیک ساخت تایوان مجهز به **فیلتر انحصاری نانوسیلور آنتی‌سپتیک ST-33** (با گواهی SGS و حذف ۹۹.۹۹٪ باکتری‌ها) و کارتریج‌های پیچی تعویض سریع **Easy Twist (LK-33)**.\n\n۳. **فیلتر شمعی سرامیکی دالتون انگلستان (Doulton) — قیمت: ۲,۸۵۰,۰۰۰ تومان:**\n- فیلتراسیون ۰.۵ میکرون با نانوذرات نقره **بدون نیاز به برق و بدون دورریز آب**، قابل شستشو با برس تا چندین بار.\n\n۴. **ممبران فیلمتک داپونت آمریکا (DuPont FilmTec) — قیمت: ۱۴,۵۰۰,۰۰۰ تومان:**\n- برترین غشای ممبران اسمز معکوس جهان با نرخ دفع نمک ۹۹.۸٪ (مناسب ارتقای دستگاه‌های خانگی و سیستم‌های نیمه‌صنعتی/صنعتی).\n\n🎁 **جشنواره فعال (کد PURE-WATER):** ارسال فوری رایگان + پک فیلتر پیش‌تصفیه هدیه برای سیستم‌های آنماکس و آکوا-ای.`;
+      }
+    }
+
+    // D. Budget / Cheapest / Most Expensive Queries
+    if (
+      normQuery.includes("ارزان") ||
+      normQuery.includes("ارزون") ||
+      normQuery.includes("کمترین قیمت") ||
+      normQuery.includes("اقتصادی")
+    ) {
+      const sortedAsc = [...publicProducts].sort((a, b) => a.price - b.price);
+      const top3 = sortedAsc
+        .slice(0, 4)
+        .map((p, i) => `${i + 1}. **${p.persianName}** — قیمت: **${p.priceFormatted}** (${p.stockLabel})`)
+        .join("\n");
+      return `💰 **اقتصادی‌ترین و ارزان‌ترین محصولات موجود در انبار سایت (${inventorySummary.inStockCount} دستگاه موجود):**\n\n${top3}\n\nتمامی این محصولات در انبار موجود بوده و آماده ارسال فوری هستند.`;
+    }
+
+    if (normQuery.includes("گران") || normQuery.includes("گرون") || normQuery.includes("بیشترین قیمت") || normQuery.includes("لوکس")) {
+      const sortedDesc = [...publicProducts].sort((a, b) => b.price - a.price);
+      const top3 = sortedDesc
+        .slice(0, 4)
+        .map((p, i) => `${i + 1}. **${p.persianName}** — قیمت: **${p.priceFormatted}** (${p.stockLabel})`)
+        .join("\n");
+      return `💎 **پیشرفته‌ترین و بالاترین رده تجهیزات موجود در سایت:**\n\n${top3}\n\nکلیه دستگاه‌ها دارای **${globalSiteSettings.supportContact.warrantyLabel}** می‌باشند.`;
+    }
+
+    // E. Technical Troubleshooting & Maintenance Questions (E1, E2, Acid Wash, Service Booking)
+    if (
+      normQuery.includes("ارور") ||
+      normQuery.includes("خطا") ||
+      normQuery.includes("e1") ||
+      normQuery.includes("e2") ||
+      normQuery.includes("خنک نمیکنه") ||
+      normQuery.includes("عیب یابی") ||
+      normQuery.includes("عیب‌یابی") ||
+      normQuery.includes("اسیدشویی") ||
+      normQuery.includes("رسوب")
+    ) {
+      return `🛠️ **راهنمای عیب‌یابی مهندسی و رفع خطای تجهیزات (بازیابی‌شده از دانشنامه فنی RAG):**\n\n- **خطای E1 در چیلر (High Pressure / فشار دیسشارژ بالا):** ناشی از رسوب‌گرفتگی کندانسور، قطع شدن پمپ یا فن برج خنک‌کننده است و با اسیدشویی مدار و بررسی فن برطرف می‌شود.\n- **خطای E2 در چیلر (Low Pressure / افت فشار مکش):** ناشی از کمبود گاز مبرد، نشتی مدار یا گرفتگی فیلتر درایر و شیر انبساط (TXV) است.\n- **کاهش خنک‌کنندگی دستگاه زنت:** در ابتدای فصل تابستان، سلامت پمپ آب، تمیزی نازل‌های آب‌پاش و سلامت **پد سلولزی ۱۰ یا ۱۵ سانتی** را بررسی کنید. ترموستات هوشمند آرون تهویه به صورت خودکار پمپ تخلیه ضد رسوب را فعال می‌کند.\n\n👨‍🔧 **نیاز به اعزام تکنسین دارید؟** از تب **«خدمات و اعزام تکنسین»** در بالای سایت می‌توانید درخواست خود را در جدول \`maintenance_bookings\` ثبت کنید (خط اضطراری: \`${globalSiteSettings.supportContact.emergencyPhone}\`).`;
+    }
+
+    // F. Service / Technician Dispatch / Installation Inquiry
+    if (
+      normQuery.includes("سرویسکار") ||
+      normQuery.includes("تکنسین") ||
+      normQuery.includes("تعمیرکار") ||
+      normQuery.includes("نصاب") ||
+      normQuery.includes("درخواست سرویس") ||
+      normQuery.includes("بازدید فنی") ||
+      (normQuery.includes("نصب") && highConfidenceMatches.length === 0)
+    ) {
+      return `🔧 **نحوه ثبت درخواست اعزام تکنسین، نصب و سرویس دوره‌ای:**\n\nواحد مهندسی شمرون تاسیسات و آرون تهویه خدمات زیر را با اعزام تکنسین مجرب ارائه می‌دهد:\n۱. **نصب و راه‌اندازی دستگاه جدید** (تایید برگ گارانتی ۲۴ ماهه طلایی — **نصب رایگان برای خریداران زنت و تصفیه آب**)\n۲. **سرویس دوره‌ای فصلی زنت، چیلر، پکیج و تعویض فیلتر تصفیه آب**\n۳. **تعمیرات تخصصی، شارژ گاز، اسیدشویی کویل و مبدل**\n\n⏱️ **زمان اعزام:** عادی (۲۴ ساعته)، فوری (۴ ساعته) و اضطراری VIP (حداکثر ۲ ساعته در تهران و البرز — تلفن کشیک: \`${globalSiteSettings.supportContact.emergencyPhone}\`).\n📌 برای ثبت آنلاین و دریافت آنی **کد رهگیری**، کافیست وارد بخش **«خدمات و اعزام تکنسین»** در منوی بالای سایت شوید.`;
+    }
+
+    // G. Warranty, Shipping, Address, Phone & Contact Info
+    if (
+      normQuery.includes("گارانتی") ||
+      normQuery.includes("ضمانت") ||
+      normQuery.includes("شماره تماس") ||
+      normQuery.includes("تلفن") ||
+      normQuery.includes("آدرس") ||
+      normQuery.includes("کجاست") ||
+      normQuery.includes("ساعت کاری") ||
+      normQuery.includes("ارسال") ||
+      normQuery.includes("شهرستان")
+    ) {
+      return `🛡️ **اطلاعات گارانتی، نحوه ارسال و راه‌های ارتباطی رسمی (از تنظیمات زنده سایت):**\n\n- **شرایط گارانتی:** کلیه تجهیزات دارای **${globalSiteSettings.supportContact.warrantyLabel}** هستند.\n- **شرایط ارسال:** ارسال فوری محصولات موجود در انبار (**${inventorySummary.inStockCount} محصول آماده ارسال**) در **تهران و البرز (تحویل همان‌روز)** و ارسال به **سراسر ایران (۲۴ الی ۴۸ ساعته)** با بسته‌بندی ایمن کارخانه و بیمه‌نامه معتبر باربری.\n- **تلفن مستقیم مشاوره و فروش:** \`${globalSiteSettings.supportContact.primaryPhone}\` | **خط اضطراری:** \`${globalSiteSettings.supportContact.emergencyPhone}\` | **کارخانه:** \`${globalSiteSettings.supportContact.factoryPhone}\`\n- **آدرس مرکزی و کارخانه:** ${globalSiteSettings.supportContact.address}\n- **ساعات پاسخگویی:** ${globalSiteSettings.supportContact.workingHours}`;
+    }
+
+    // H. Specific Product(s) Matched! Give a focused, rich answer about the exact product(s) asked + matching active promotion
+    if (highConfidenceMatches.length > 0) {
+      if (highConfidenceMatches.length === 1) {
+        const p = highConfidenceMatches[0];
+        const specsList =
+          p.specs && p.specs.length > 0
+            ? p.specs.map((s: { label: string; value: string }) => `  • **${s.label}:** ${s.value}`).join("\n")
+            : "";
+        const featuresList =
+          p.features && p.features.length > 0 ? p.features.join(" | ") : "";
+        const matchingPromo = activePromotions.find(
+          (pr) => pr.id !== "promo-live-banner" && pr.eligibleCategories.includes(p.category)
+        );
+
+        return `✅ **مشخصات کامل، قیمت و موجودی «${p.persianName}»:**\n\n- **برند سازنده:** ${p.brand}\n- **وضعیت انبار:** **${p.stockLabel}** (موجودی کل انبار سایت: ${inventorySummary.inStockCount} از ${inventorySummary.totalProducts} محصول)\n- **قیمت رسمی فروش:** **${p.priceFormatted}**\n- **ظرفیت / راندمان:** ${p.capacity}\n- **توضیحات فنی:** ${p.detailedDescription || p.description}${
+          specsList ? `\n\n📋 **جدول مشخصات فنی:**\n${specsList}` : ""
+        }${
+          featuresList ? `\n\n✨ **ویژگی‌های شاخص:** ${featuresList}` : ""
+        }${
+          matchingPromo
+            ? `\n\n🎁 **جشنواره فعال این محصول (${matchingPromo.discountBadge} — کد \`${matchingPromo.code}\`):** ${matchingPromo.description}`
+            : ""
+        }\n\n🛒 برای افزودن مستقیم این دستگاه به سبد خرید، می‌توانید روی دکمه **«خرید»** در کارت محصول زیر کلیک نمایید.`;
+      }
+
+      // Multiple specific products matched (e.g., user asked about "زنت" or "تصفیه آب")
+      const itemsText = highConfidenceMatches
+        .slice(0, 4)
+        .map(
+          (p, idx) =>
+            `${idx + 1}. **${p.persianName}** (${p.brand})\n   • **قیمت رسمی:** **${p.priceFormatted}** | **وضعیت:** ${p.stockLabel}\n   • **ظرفیت:** ${p.capacity}\n   • **مشخصات:** ${p.description}`
+        )
+        .join("\n\n");
+
+      return `🔍 **نتایج دقیق بازیابی‌شده (RAG) مرتبط با پرسش شما (${highConfidenceMatches.length} محصول تخصصی در انبار):**\n\n${itemsText}\n\n🎁 **پیشنهاد ویژه فعال سایت:** ${globalSiteSettings.announcementBanner.text}\n💡 اگر می‌خواهید بین این مدل‌ها مقایسه انجام دهم یا بر اساس متراژ شما بهترین گزینه را انتخاب کنم، کافیست متراژ یا سوال خود را بفرمایید.`;
+    }
+
+    // I. General Inventory / Price List Request (when no single product was specified)
+    if (
+      normQuery.includes("موجودی") ||
+      normQuery.includes("انبار") ||
+      normQuery.includes("لیست محصولات") ||
+      normQuery.includes("همه محصولات") ||
+      normQuery.includes("کاتالوگ") ||
+      normQuery.includes("لیست قیمت") ||
+      normQuery.includes("قیمت") ||
+      normQuery.includes("چی دارید") ||
+      normQuery.includes("چند تا محصول")
+    ) {
+      const hvacList = publicProducts
+        .filter((p) => p.category !== "water")
+        .map((p) => `• **${p.persianName}** — **${p.priceFormatted}** (${p.inStock ? "موجود ✅" : "ناموجود"})`)
+        .join("\n");
+      const waterList = publicProducts
+        .filter((p) => p.category === "water")
+        .map((p) => `• **${p.persianName}** — **${p.priceFormatted}** (${p.inStock ? "موجود ✅" : "ناموجود"})`)
+        .join("\n");
+
+      return `📦 **لیست کامل موجودی زنده انبار و قیمت روز محصولات (${inventorySummary.inStockCount} محصول آماده ارسال از ${inventorySummary.totalProducts} محصول):**\n\n**۱. تجهیزات تهویه مطبوع، زنت آرون تهویه و چیلر شمرون تاسیسات:**\n${hvacList}\n\n**۲. سیستم‌های تصفیه آب و فیلتراسیون اورجینال (تایوان، انگلستان و آمریکا):**\n${waterList}\n\n🎁 **جشنواره فعال:** ${globalSiteSettings.announcementBanner.text}\n👇 درباره هر کدام از دستگاه‌های بالا که سوال دارید، نام آن را بنویسید تا مشخصات فنی کامل و مشاوره خرید آن را برایتان نمایش دهم.`;
+    }
+
+    // J. Greetings & Conversational Queries
+    if (
+      normQuery.includes("سلام") ||
+      normQuery.includes("درود") ||
+      normQuery.includes("خسته نباشید") ||
+      normQuery.includes("وقت بخیر") ||
+      normQuery.includes("خوبی") ||
+      normQuery.includes("چطوری") ||
+      normQuery.includes("کی هستی") ||
+      normQuery.includes("چیکار") ||
+      normQuery.includes("راهنمایی") ||
+      normQuery.includes("کمک")
+    ) {
+      return `سلام و درود بر شما! 🌹 من **دستیار هوشمند مجهز به معماری بازیابی دانش (RAG) سایت شمرون تاسیسات و آرون تهویه** هستم.\n\nمن به صورت لحظه‌ای به **تنظیمات سایت (\`siteSettings\`)**، **موجودی زنده انبار (${inventorySummary.inStockCount} محصول آماده ارسال)**، **جشنواره‌های تخفیف فعال** و **دانشنامه فنی** متصل هستم و می‌توانم به سوالات زیر با دقت کامل پاسخ دهم:\n- **استعلام قیمت و مشخصات تک‌تک محصولات:** (مثلاً بپرسید: *«قیمت زنت افقی چنده؟»* یا *«مینی چیلر ۵ تن موجوده؟»*)\n- **جشنواره‌ها و کدهای تخفیف فعال:** (مثلاً: *«چه تخفیف‌ها و جشنواره‌هایی فعال است؟»*)\n- **مقایسه تخصصی دستگاه‌ها:** (مثلاً: *«فرق زنت افقی و عمودی چیه؟»* یا *«تصفیه آب آنماکس بهتره یا آکوا؟»*)\n- **محاسبه ظرفیت بر اساس متراژ:** (مثلاً: *«برای آپارتمان ۱۴۰ متری چه دستگاهی مناسبه؟»*)\n\nهر سوالی دارید همین‌جا به زبان ساده از من بپرسید!`;
+    }
+
+    // K. General About Site / Company
+    return `🏢 **راهنمای هوشمند سامانه مهندسی شمرون تاسیسات و آرون تهویه (مبتنی بر موتور RAG):**\nدر حال حاضر **${inventorySummary.inStockCount} محصول تخصصی از ${inventorySummary.totalProducts} محصول کاتالوگ** در انبار سایت موجود و آماده ارسال فوری است:\n- **زنت‌های کوپل مستقیم آرون تهویه:** مدل افقی (**۷۸,۰۰۰,۰۰۰ تومان**) و مدل عمودی دوطبقه (**۹۴,۰۰۰,۰۰۰ تومان**) + ترموستات لمسی وای‌فای (**۵,۴۰۰,۰۰۰ تومان**) و پد سلولزی (**۳,۲۰۰,۰۰۰ تومان**)\n- **سرمایش و گرمایش شمرون تاسیسات:** مینی‌چیلر ۵ تن اینورتر (**۱۶۵,۰۰۰,۰۰۰ تومان**)، پکیج دیواری چگالشی ۳۲ هزار (**۴۸,۰۰۰,۰۰۰ تومان**) و فن‌کویل سقفی ۶۰۰ CFM (**۱۸,۵۰۰,۰۰۰ تومان**)\n- **تصفیه آب اورجینال:** آنماکس تایوان (**۱۱,۸۰۰,۰۰۰ تومان**)، آکوا-ای نانوسیلور تایوان (**۱۳,۹۰۰,۰۰۰ تومان**)، ممبران فیلمتک آمریکا (**۱۴,۵۰۰,۰۰۰ تومان**) و فیلتر شمعی دالتون انگلستان (**۲,۸۵۰,۰۰۰ تومان**)\n\n🎁 **اطلاعیه و پروموشن فعال:** ${globalSiteSettings.announcementBanner.text}`;
+  };
+
+  // 6. Execute Gemini 3 Flash with injected RAG System Message (siteSettings, inventoryCount, activePromotions & retrieved vector docs)
+  const nluDraftAnswer = buildSmartNluAnswer();
+  const effectiveSystemInstruction =
+    typeof systemMessage === "string" && systemMessage.trim().length > 40
+      ? `${ragSystemMessage}\n\n[CLIENT INJECTED RAG SYSTEM MESSAGE]:\n${systemMessage}`
+      : ragSystemMessage;
+
+  const executeGeminiPublicAssistant = async () => {
+    if (!ai) throw new Error("Gemini not initialized");
+
+    const historyTranscript = recentHistoryArray
+      .map((m) => `${m.sender === "user" ? "مشتری" : "هوش مصنوعی"}: ${m.text}`)
+      .join("\n");
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: `گفتگوهای قبلی این نشست:
+${historyTranscript || "بدون پیشینه قبلی"}
+
+پاسخ مرجع استخراج‌شده از موتور RAG و کاتالوگ زنده (برای تضمین دقت ۱۰۰٪ ارقام و قیمت‌ها):
+${nluDraftAnswer}
+
+سوال جدید مشتری: «${cleanQuery}»`,
+      config: {
+        systemInstruction: `${effectiveSystemInstruction}
+
+قوانین طلایی پاسخگویی:
+۱. دقیقاً بر اساس اطلاعات تزریق‌شده در این System Message (شامل siteSettings، تعداد موجودی انبار ${inventorySummary.inStockCount} از ${inventorySummary.totalProducts} دستگاه، و جشنواره‌های تخفیف فعال) به سوال مشتری پاسخ دهید.
+۲. اگر درباره یک محصول خاص سوال شده، مشخصات، قیمت دقیق، وضعیت موجودی و جشنواره تخفیف مرتبط با همان محصول را بیان کنید.
+۳. اگر درباره تخفیف‌ها، جشنواره‌ها، کد تخفیف یا شرایط نصب رایگان سوال شده، کدهای تخفیف فعال (ARUN-VIP24، SHEMRON-PACK، PURE-WATER) و بنر اطلاعیه سایت را دقیق معرفی کنید.`,
+      },
+    });
+
+    return response.text || nluDraftAnswer;
+  };
+
+  const { result: aiAnswer, source: engineSource } = await executeResilientAICall(
+    executeGeminiPublicAssistant,
+    () => nluDraftAnswer,
+    9000,
+    1
+  );
+
+  return res.json({
+    success: true,
+    privacyGuardTriggered: false,
+    engineSource,
+    query: cleanQuery,
+    answer: aiAnswer,
+    matchedProducts,
+    matchedPages: finalPages,
+    inventorySummary,
+    activePromotions,
+    siteSettings: globalSiteSettings,
+    ragMetadata: {
+      approach: "Retrieval Augmented Generation (RAG)",
+      injectedSources: [
+        `siteSettings (بنر: ${globalSiteSettings.announcementBanner.badge} | تلفن: ${globalSiteSettings.supportContact.primaryPhone})`,
+        `inventoryCount (${inventorySummary.inStockCount}/${inventorySummary.totalProducts} موجود در انبار)`,
+        `activePromotions (${activePromotions.length} جشنواره و کد تخفیف فعال)`,
+        `vectorKnowledgeBase (${ragHits.length} سند فنی بازیابی‌شده)`,
+      ],
+      retrievedDocs: ragHits,
+      systemMessagePreview: effectiveSystemInstruction,
+      receivedClientRagContext: Boolean(ragContext || systemMessage),
+    },
   });
 });
 
