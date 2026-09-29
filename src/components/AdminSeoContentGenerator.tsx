@@ -81,8 +81,8 @@ export default function AdminSeoContentGenerator() {
   const [selectedPresetId, setSelectedPresetId] = useState<string>("");
 
   // Product Form State
-  const [productName, setProductName] = useState("دستگاه زنت افقی کوپل مستقیم آرون تهویه");
-  const [brand, setBrand] = useState("آرون تهویه (ARUN HVAC)");
+  const [productName, setProductName] = useState("دستگاه زنت افقی کوپل مستقیم شمرون تاسیسات");
+  const [brand, setBrand] = useState("شمرون تاسیسات");
   const [category, setCategory] = useState("دستگاه زنت و هوارسان");
   const [tone, setTone] = useState<"technical" | "commercial" | "luxury" | "comprehensive">("comprehensive");
   const [specs, setSpecs] = useState<TechnicalSpecs>({
@@ -96,15 +96,15 @@ export default function AdminSeoContentGenerator() {
     waterBasin: "تشت مجزا و مستقل از بدنه با دو لایه عایق اپوکسی ضد زنگ",
     powerConsumption: "تک‌فاز ۲۲۰ ولت و ۳ فاز کم‌مصرف",
     dimensionsWeight: "سفارشی طبق ابعاد دریچه دهانه کانال و شاسی",
-    customNotes: "حذف ۱۰۰٪ لرزش، صدای بسیار پایین، ۲۴ ماه گارانتی طلایی آرون تهویه",
+    customNotes: "حذف ۱۰۰٪ لرزش، صدای بسیار پایین، ۲۴ ماه گارانتی طلایی شمرون تاسیسات",
   });
-  const [productKeywordsInput, setProductKeywordsInput] = useState("خرید دستگاه زنت، زنت کوپل مستقیم، قیمت زنت آرون تهویه، زنت افقی آپارتمانی");
+  const [productKeywordsInput, setProductKeywordsInput] = useState("خرید دستگاه زنت، زنت کوپل مستقیم، قیمت زنت شمرون تاسیسات، زنت افقی آپارتمانی");
 
   // Blog Form State
   const [blogTopic, setBlogTopic] = useState("راهنمای جامع خرید دستگاه زنت: بررسی فنی مزایای کوپل مستقیم نسبت به مدل‌های تسمه‌ای");
   const [blogAudience, setBlogAudience] = useState<"engineers_builders" | "homeowners" | "facility_managers">("homeowners");
   const [blogLength, setBlogLength] = useState<"standard" | "deep_dive">("deep_dive");
-  const [blogKeywordsInput, setBlogKeywordsInput] = useState("راهنمای خرید زنت، زنت کوپل مستقیم آرون تهویه، محاسبه CFM زنت، زنت استراکچر ۳ سانت");
+  const [blogKeywordsInput, setBlogKeywordsInput] = useState("راهنمای خرید زنت، زنت کوپل مستقیم شمرون تاسیسات، محاسبه CFM زنت، زنت استراکچر ۳ سانت");
 
   // Loading and Results State
   const [isGeneratingProduct, setIsGeneratingProduct] = useState(false);
@@ -296,7 +296,7 @@ export default function AdminSeoContentGenerator() {
             </div>
             <h2 className="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
               <Sparkles className="w-6 h-6 text-amber-400 fill-amber-400" />
-              تولیدکننده هوشمند سئو و مقالات وبلاگ آرون تهویه
+              تولیدکننده هوشمند سئو و مقالات وبلاگ شمرون تاسیسات
             </h2>
             <p className="text-slate-300 text-sm mt-1.5 max-w-3xl leading-relaxed">
               تولید خودکار توضیحات فنی سئو، اسکیما مارک‌آپ (JSON-LD)، مزیت‌های رقابتی کوپل مستقیم، و مقالات عمیق مهندسی بر پایه مشخصات واقعی دستگاه‌های زنت و تجهیزات تهویه مطبوع.
@@ -382,7 +382,7 @@ export default function AdminSeoContentGenerator() {
                     value={productName}
                     onChange={(e) => setProductName(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-slate-800 text-xs"
-                    placeholder="مثال: دستگاه زنت افقی کوپل مستقیم آرون تهویه"
+                    placeholder="مثال: دستگاه زنت افقی کوپل مستقیم شمرون تاسیسات"
                   />
                 </div>
 

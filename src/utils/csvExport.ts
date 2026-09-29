@@ -190,7 +190,7 @@ export function downloadSalesReportCsv(orders: Order[]): void {
 
 export function downloadSalesAndInventoryCsv(orders: Order[], products: Product[]): void {
   const headerSection = [
-    ["گزارش جامع فروش، سفارشات و موجودی لحظه‌ای انبار - مجموعه شمرون تاسیسات و آرون تهویه"],
+    ["گزارش جامع فروش، سفارشات و موجودی لحظه‌ای انبار - مجموعه شمرون تاسیسات"],
     ["تاریخ صدور گزارش:", new Date().toLocaleDateString("fa-IR"), "تعداد کل سفارشات:", String(orders.length), "تعداد اقلام کاتالوگ:", String(products.length)],
     [],
     ["=== بخش اول: گزارش موجودی لحظه‌ای کالاها و هشدارهای انبار ==="],

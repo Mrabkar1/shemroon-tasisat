@@ -56,7 +56,7 @@ interface SeasonalComparisonItem {
 const BASE_CATEGORY_SHARES: Omit<CategoryShareItem, "sharePercent">[] = [
   {
     id: "zent",
-    name: "دستگاه‌های زنت (آرون تهویه)",
+    name: "دستگاه‌های زنت (شمرون تاسیسات)",
     revenueMillion: 5480,
     unitsSold: 186,
     color: "#E0680E",

@@ -230,7 +230,7 @@ export default function AdminDemandForecastingWidget({
       let liveOrderQty = 0;
       orders.forEach((order) => {
         order.items?.forEach((item) => {
-          if (item.product?.id === product.id) {
+          if (item.productId === product.id) {
             liveOrderQty += item.quantity || 1;
           }
         });

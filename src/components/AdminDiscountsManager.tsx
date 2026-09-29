@@ -64,7 +64,7 @@ const DEFAULT_DISCOUNT_CODES: DiscountCodeItem[] = [
   {
     id: "dc-2",
     code: "ARUNZENT10",
-    title: "تخفیف سفارش دستگاه‌های زنت آرون تهویه",
+    title: "تخفیف سفارش دستگاه‌های زنت شمرون تاسیسات",
     type: "percent",
     value: 10,
     minOrderAmount: 25000000,
@@ -136,8 +136,8 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
       {
         id: "td-1",
         productId: "prod-zent-1",
-        productName: "دستگاه زنت افقی ۴۰۰۰ تا ۱۶۰۰۰ آرون تهویه (کوپل مستقیم)",
-        categoryLabel: "دستگاه زنت (آرون تهویه)",
+        productName: "دستگاه زنت افقی ۴۰۰۰ تا ۱۶۰۰۰ شمرون تاسیسات (کوپل مستقیم)",
+        categoryLabel: "دستگاه زنت (شمرون تاسیسات)",
         originalPrice: 68500000,
         discountPercent: 12,
         discountedPrice: Math.round(68500000 * 0.88),

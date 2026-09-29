@@ -558,7 +558,7 @@ export default function InfrastructureHealthMonitor({
                 <span>لاگ‌های آپ‌تایم و پایداری پایگاه داده (Database Uptime & Continuity Logs)</span>
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
-                ثبت مستمر چک‌پوینت‌های سلامت جداول تراکنشی، ایندکس وکتور RAG، کش میکروسکوپی Redis و نشست‌های امنیتی
+                ثبت مستمر چک‌پوینت‌های سلامت جداول تراکنشی، پایگاه دانش فنی، کش میکروسکوپی Redis و نشست‌های امنیتی
               </p>
             </div>
 
@@ -567,7 +567,7 @@ export default function InfrastructureHealthMonitor({
               {[
                 { id: "all", label: "همه زیرسیستم‌ها" },
                 { id: "Primary Transactional DB", label: "دیتابیس اصلی" },
-                { id: "Vector RAG Store", label: "وکتور RAG" },
+                { id: "Vector RAG Store", label: "پایگاه دانش" },
                 { id: "Redis Micro-Cache", label: "کش سرور" },
                 { id: "Catalog & Orders Engine", label: "موتور سفارشات" },
               ].map((tab) => (

@@ -58,7 +58,7 @@ export default function Header({
     { id: "calculator", label: "محاسبه‌گر آنلاین ظرفیت" },
     { id: "track", label: "پیگیری سفارش و سرویسکار" },
     { id: "faq", label: "سوالات متداول و گارانتی" },
-    { id: "supervisor", label: "پنل همکاران" },
+    { id: "supervisor", label: "دریافت نمایندگی" },
     ...(isAdmin
       ? [{ id: "admin", label: isSeoAdmin ? "پنل مدیریت سئو (SEO)" : "پنل مدیریت" }]
       : user
@@ -156,11 +156,6 @@ export default function Header({
                   {item.id === "calculator" && (
                     <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4B044] text-[#112532] animate-pulse">
                       هوشمند
-                    </span>
-                  )}
-                  {item.id === "supervisor" && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#88A5B7] text-[#112532] animate-pulse">
-                      ویژه
                     </span>
                   )}
                   <span>{item.label}</span>
@@ -335,11 +330,6 @@ export default function Header({
               {item.id === "calculator" && (
                 <span className="mr-2 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-[#F4B044] text-[#112532] inline-block animate-pulse">
                   سیستم محاسب هوشمند
-                </span>
-              )}
-              {item.id === "supervisor" && (
-                <span className="mr-2 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-[#88A5B7] text-[#112532] inline-block animate-pulse">
-                  ویژه نمایندگان و همکاران
                 </span>
               )}
             </button>

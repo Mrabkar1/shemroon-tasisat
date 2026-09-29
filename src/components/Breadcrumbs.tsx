@@ -14,10 +14,10 @@ const TAB_META: Record<string, { label: string; icon: React.ElementType; subtitl
   calculator: { label: "محاسبه‌گر آنلاین بار سرمایشی (AI)", icon: Calculator, subtitle: "محاسبه دقیق ظرفیت برودتی بر اساس استانداردهای ASHRAE" },
   track: { label: "پیگیری سفارشات و خدمات", icon: Search, subtitle: "استعلام وضعیت فاکتور، مرسوله‌ها و تکنسین‌های اعزامی" },
   faq: { label: "سوالات متداول، نصب و گارانتی", icon: HelpCircle, subtitle: "راهنمای جامع نصب تجهیزات، سرویس دوره‌ای و شرایط گارانتی شمرون تاسیسات" },
-  supervisor: { label: "پنل همکاران", icon: ShieldCheck, subtitle: "پرتال اختصاصی همکاران، پیمانکاران، نمایندگان فروش و تکنسین‌های مجاز شمرون تاسیسات" },
+  supervisor: { label: "دریافت نمایندگی", icon: Wrench, subtitle: "اعطای نمایندگی فروش، نصب و خدمات پس از فروش ویژه تاسیساتی‌ها، نصاب‌ها و پیمانکاران استان تهران" },
   customer: { label: "پنل کاربری من", icon: Building2, subtitle: "مدیریت و پیگیری سفارشات، درخواست‌های سرویس و فاکتورها" },
-  admin: { label: "پنل مدیریت اتوماسیون", icon: ShieldCheck, subtitle: "مدیریت سفارشات، پیش‌فاکتورها، اعزام تکنسین و پایگاه RAG" },
-  cart: { label: "پیش‌فاکتور و سبد خرید", icon: ShoppingBag, subtitle: "بررسی اقلام انتخابی و صدور پیش‌فاکتور رسمی شمرون تاسیسات" },
+  admin: { label: "پنل مدیریت اتوماسیون", icon: ShieldCheck, subtitle: "مدیریت سفارشات، پیش‌فاکتورها، اعزام تکنسین و پایگاه دانش فنی" },
+  cart: { label: "سبد خرید و ثبت سفارش", icon: ShoppingBag, subtitle: "بررسی اقلام انتخابی، خرید عادی فروشگاهی یا صدور پیش‌فاکتور شمرون تاسیسات" },
 };
 
 export default function Breadcrumbs({ currentTab, setCurrentTab, cartCount = 0 }: BreadcrumbsProps) {

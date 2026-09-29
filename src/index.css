@@ -1,11 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Round-Dots/misc/Farsi-Digits/Vazirmatn-RD-FD-font-face.css');
+@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/Vazirmatn-FD-font-face.css');
+@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Round-Dots/Vazirmatn-RD-font-face.css');
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap');
 @import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *):not(:where(.admin-theme-light, .admin-theme-light *)));
 
 @theme {
-  --font-sans: "Vazirmatn", "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-mono: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-serif: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", system-ui, -apple-system, sans-serif;
 
   /* Palette from Image */
   --color-warm-gold: #F4B044;
@@ -30,14 +34,88 @@
   background: #E0680E;
 }
 
-body {
+html,
+body,
+#root {
   direction: rtl;
   text-align: right;
-  font-family: var(--font-sans);
+  font-family: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", sans-serif !important;
+  font-weight: 500;
   background-color: #faf9f6;
   color: #1e293b;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "tnum";
+  font-variant-numeric: tabular-nums;
+  line-height: 1.75;
+  letter-spacing: 0 !important;
   position: relative;
+}
+
+/* Force every element, pseudo-element, form control, SVG chart text, and utility class to use the exact same Persian font */
+html *,
+body *,
+*::before,
+*::after,
+button,
+input,
+select,
+option,
+optgroup,
+textarea,
+table,
+th,
+td,
+span,
+p,
+a,
+li,
+div,
+label,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+svg text,
+svg tspan,
+code,
+pre,
+.font-mono,
+.font-sans,
+.font-serif {
+  font-family: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", sans-serif !important;
+  letter-spacing: 0 !important;
+  font-feature-settings: "ss01", "tnum";
+}
+
+input::placeholder,
+textarea::placeholder {
+  font-family: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", sans-serif !important;
+  letter-spacing: 0 !important;
+}
+
+/* Make body and secondary text crisp and medium-weighted like the product price font */
+.font-light,
+.font-thin,
+.font-extralight {
+  font-weight: 500 !important;
+}
+
+.font-normal {
+  font-weight: 500 !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0 !important;
+}
+
+p {
+  line-height: 1.85;
 }
 
 /* Subtle warm ambient lighting glow for cozy residential atmosphere */

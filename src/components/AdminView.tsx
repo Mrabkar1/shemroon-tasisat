@@ -258,7 +258,7 @@ function AdminDashboardContent({
         id: "notif-4",
         category: "low_stock",
         severity: "warning",
-        title: "هشدار کمبود موجودی: دستگاه زنت افقی ۴۰۰۰ تا ۱۶۰۰۰ آرون تهویه",
+        title: "هشدار کمبود موجودی: دستگاه زنت افقی ۴۰۰۰ تا ۱۶۰۰۰ شمرون تاسیسات",
         description: "موجودی سالن A به ۳ دستگاه کاهش یافته است (حداقل مجاز: ۶ دستگاه).",
         timestamp: "۲ ساعت پیش",
         isRead: false,
@@ -331,7 +331,7 @@ function AdminDashboardContent({
   // SEO & AEO Automation State
   const [seoAudit, setSeoAudit] = useState<any>(null);
   const [isLoadingSeoAudit, setIsLoadingSeoAudit] = useState(false);
-  const [aeoQueryInput, setAeoQueryInput] = useState("مشخصات و تمایز زنت آرون تهویه چیست؟");
+  const [aeoQueryInput, setAeoQueryInput] = useState("مشخصات و تمایز زنت شمرون تاسیسات چیست؟");
   const [aeoSimulationResult, setAeoSimulationResult] = useState<any>(null);
   const [isSimulatingAeo, setIsSimulatingAeo] = useState(false);
   const [isReindexingSeo, setIsReindexingSeo] = useState(false);
@@ -1462,7 +1462,7 @@ function AdminDashboardContent({
             }`}
           >
             <Database className="w-4 h-4" />
-            <span>دانش فنی RAG ({ragDocs.length})</span>
+            <span>پایگاه دانش فنی ({ragDocs.length})</span>
           </button>
 
           <button
@@ -1598,10 +1598,10 @@ function AdminDashboardContent({
                 </div>
               </div>
 
-              {/* Card 4: RAG & System Health */}
+              {/* Card 4: Knowledge Base & System Health */}
               <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-500 dark:text-[#88A5B7]">سلامت پایگاه RAG و سرور</span>
+                  <span className="text-xs font-bold text-slate-500 dark:text-[#88A5B7]">سلامت پایگاه دانش و سرور</span>
                   <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
                     <Server className="w-5 h-5" />
                   </div>
@@ -1792,7 +1792,7 @@ function AdminDashboardContent({
                       <Database className="w-4 h-4" />
                     </div>
                     <div className="text-right">
-                      <span className="text-xs font-bold block">افزودن سند دانش فنی RAG</span>
+                      <span className="text-xs font-bold block">افزودن سند دانش فنی</span>
                       <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] font-light block">تغذیه پایگاه داده استانداردهای مهندسی ({ragDocs.length} سند)</span>
                     </div>
                   </div>
@@ -2153,7 +2153,7 @@ function AdminDashboardContent({
                     <span>گزارش جامع آماری سیستم (System Statistics Summary)</span>
                   </h3>
                   <p className="text-xs text-[#88A5B7] leading-relaxed">
-                    این ماژول خلاصه آماری وضعیت زیرساخت، سلامت سرور، توان عملیاتی ترافیک، داده‌های تجاری سفارشات، خدمات فنی و اسناد RAG را تجمیع نموده و امکان دانلود مستقیم فایل‌های استاندارد JSON و CSV (اکسل) را برای ناظرین فراهم می‌سازد. داده‌های خام کاملاً داخلی نگهداری شده و از دید کاربر نهایی محفوظ هستند.
+                    این ماژول خلاصه آماری وضعیت زیرساخت، سلامت سرور، توان عملیاتی ترافیک، داده‌های تجاری سفارشات، خدمات فنی و اسناد فنی را تجمیع نموده و امکان دانلود مستقیم فایل‌های استاندارد JSON و CSV (اکسل) را برای ناظرین فراهم می‌سازد. داده‌های خام کاملاً داخلی نگهداری شده و از دید کاربر نهایی محفوظ هستند.
                   </p>
                 </div>
 
@@ -2221,8 +2221,8 @@ function AdminDashboardContent({
                   <span className="font-mono font-bold text-xs text-emerald-400">{products.length} کالا</span>
                 </div>
                 <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
-                  <span className="text-[10px] text-[#88A5B7] block">اسناد وکتور</span>
-                  <span className="font-mono font-bold text-xs text-indigo-400">{ragDocs.length} سند RAG</span>
+                  <span className="text-[10px] text-[#88A5B7] block">اسناد فنی</span>
+                  <span className="font-mono font-bold text-xs text-indigo-400">{ragDocs.length} سند فنی</span>
                 </div>
               </div>
             </div>
@@ -2755,12 +2755,12 @@ function AdminDashboardContent({
           <AdminDiscountsManager products={products} />
         )}
 
-        {/* TAB 5: RAG KNOWLEDGE BASE MANAGEMENT */}
+        {/* TAB 5: KNOWLEDGE BASE MANAGEMENT */}
         {activeSubTab === "rag" && (
           <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 animate-fade-in">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">پایگاه دانش RAG و کلاستر یادگیری هوش مصنوعی</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">پایگاه دانش فنی و کلاستر یادگیری هوش مصنوعی</h2>
                 <p className="text-xs text-slate-500 dark:text-[#88A5B7]">افزودن دستورالعمل‌های فنی چیلر و پکیج جهت بازنویسی و پاسخ‌دهی به هوش ناظر</p>
               </div>
 
@@ -3223,11 +3223,11 @@ function AdminDashboardContent({
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className="text-slate-400 text-[11px] py-1">پیشنهاد سریع:</span>
                 {[
-                  "مشخصات و تمایز زنت آرون تهویه چیست؟",
+                  "مشخصات و تمایز زنت شمرون تاسیسات چیست؟",
                   "چرا زنت کوپل مستقیم نسبت به مدل‌های تسمه‌ای برتری دارد؟",
                   "ترموستات لمسی هوشمند زنت چه امکاناتی دارد؟",
                   "ضخامت پد سلولزی زنت چقدر است؟",
-                  "تلفن و آدرس کارخانه آرون تهویه کجاست؟"
+                  "تلفن و آدرس کارخانه شمرون تاسیسات کجاست؟"
                 ].map((sample, idx) => (
                   <button
                     key={idx}
@@ -3413,7 +3413,7 @@ function AdminDashboardContent({
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  استاندارد رسمی مورد تایید OpenAI، Anthropic، Google و Perplexity برای خلاصه کردن مشخصات زنت آرون تهویه بدون نیاز به رندر جاوااسکریپت.
+                  استاندارد رسمی مورد تایید OpenAI، Anthropic، Google و Perplexity برای خلاصه کردن مشخصات زنت شمرون تاسیسات بدون نیاز به رندر جاوااسکریپت.
                 </p>
                 {copiedFeedUrl === "llms" && (
                   <span className="text-[10px] text-emerald-400 block font-bold">آدرس کپی شد!</span>
@@ -3425,7 +3425,7 @@ function AdminDashboardContent({
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
                     <span className="px-2.5 py-1 bg-amber-500/10 text-amber-400 font-mono text-[10px] rounded-full font-bold">
-                      DEEP RAG & AEO
+                      DEEP KNOWLEDGE & AEO
                     </span>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                       مستندات کامل مهندسی هوش مصنوعی (llms-full.txt)
@@ -3474,7 +3474,7 @@ function AdminDashboardContent({
                 <div className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl space-y-2">
                   <span className="font-bold text-indigo-400 block">۲. پروتکل مدرن AEO (llms.txt)</span>
                   <p className="text-slate-500 dark:text-slate-300 text-[11px] leading-relaxed">
-                    ایجاد دسترسی مستقیم و ساختاریافته به داده‌های فنی زنت آرون تهویه برای موتورهای جستجوی نسلی (Generative Search Engines).
+                    ایجاد دسترسی مستقیم و ساختاریافته به داده‌های فنی زنت شمرون تاسیسات برای موتورهای جستجوی نسلی (Generative Search Engines).
                   </p>
                 </div>
                 <div className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl space-y-2">
@@ -3616,7 +3616,7 @@ function AdminDashboardContent({
               <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">نام تکنسین یا گروه اعزامی:</label>
               <input
                 type="text"
-                defaultValue={selectedService.assignedTechnician || "تکنسین کاظمی (گروه )"}
+                defaultValue={selectedService.assignedTechnician || "تکنسین کاظمی (گروه ۱)"}
                 onChange={(e) => {
                   setSelectedService({ ...selectedService, assignedTechnician: e.target.value });
                 }}
@@ -3857,7 +3857,7 @@ function AdminDashboardContent({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <form onSubmit={handleAddRagDoc} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-lg space-y-4 text-right dir-rtl shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">افزودن سند جدید به پایگاه دانش RAG</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">افزودن سند جدید به پایگاه دانش فنی</h3>
               <button type="button" onClick={() => setIsRagModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Trash2, Plus, Minus, FileText, CheckCircle, RefreshCw, ShoppingBag, Printer, Sparkles, Building, User, Phone, MapPin } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { Trash2, Plus, Minus, FileText, CheckCircle, RefreshCw, ShoppingBag, Printer, Building, User, Phone, MapPin, Truck, Scale, Navigation, PackageCheck, Info } from "lucide-react";
 import { CartItem, Product } from "../types";
 import AlertBanner from "./common/AlertBanner";
 
@@ -10,8 +10,89 @@ interface CartViewProps {
   clearCart: () => void;
 }
 
+interface IndustrialHub {
+  id: string;
+  name: string;
+  shortName: string;
+  locationLabel: string;
+  baseExtraKm: number;
+}
+
+const INDUSTRIAL_HUBS: IndustrialHub[] = [
+  {
+    id: "shamsabad",
+    name: "شهرک صنعتی شمس‌آباد (کارخانه مرکزی شمرون تاسیسات)",
+    shortName: "شهرک صنعتی شمس‌آباد",
+    locationLabel: "اتوبان تهران-قم، کیلومتر ۳۵",
+    baseExtraKm: 38,
+  },
+  {
+    id: "chahardangeh",
+    name: "شهرک صنعتی چهاردانگه (انبار مرکزی دستگاه‌های تهویه و چیلر)",
+    shortName: "شهرک صنعتی چهاردانگه",
+    locationLabel: "بزرگراه آزادگان، جنوب غرب تهران",
+    baseExtraKm: 18,
+  },
+  {
+    id: "abbasabad",
+    name: "شهرک صنعتی عباس‌آباد (خط تولید کانال، زنت و هواساز)",
+    shortName: "شهرک صنعتی عباس‌آباد",
+    locationLabel: "محور خاوران، پاکدشت",
+    baseExtraKm: 32,
+  },
+];
+
+const ADDRESS_DISTANCE_KEYWORDS: { keywords: string[]; kmFromCenter: number; zoneLabel: string }[] = [
+  { keywords: ["تجریش", "نیاوران", "فرمانیه", "اقدسیه", "زعفرانیه", "ولنجک", "الهیه", "شمیران", "قیطریه", "کامرانیه"], kmFromCenter: 26, zoneLabel: "شمال تهران و شمیرانات" },
+  { keywords: ["جردن", "ونک", "میرداماد", "ظفر", "شریعتی", "پاسداران", "دروس", "هروی", "سیدخندان"], kmFromCenter: 20, zoneLabel: "شمال و شمال‌شرق تهران" },
+  { keywords: ["سعادت‌آباد", "سعادت آباد", "شهرک غرب", "پونک", "جنت‌آباد", "جنت آباد", "مرزداران", "صادقیه", "ستارخان"], kmFromCenter: 22, zoneLabel: "غرب تهران" },
+  { keywords: ["چیتگر", "منطقه ۲۲", "منطقه 22", "دریاچه", "دهکده المپیک", "گرمدره", "وردآورد"], kmFromCenter: 28, zoneLabel: "غرب تهران (منطقه ۲۲)" },
+  { keywords: ["تهرانپارس", "نارمک", "پیروزی", "نیروهوایی", "رسالت", "حکیمیه", "شرق"], kmFromCenter: 21, zoneLabel: "شرق تهران" },
+  { keywords: ["یوسف‌آباد", "یوسف آباد", "امیرآباد", "مطهری", "بهشتی", "ولیعصر", "انقلاب", "طالقانی", "سهروردی", "فاطمی", "مرکز"], kmFromCenter: 15, zoneLabel: "مرکز تهران" },
+  { keywords: ["بازار", "سعدی", "لاله‌زار", "شوش", "مولوی", "نازی‌آباد", "خزانه", "جنوب"], kmFromCenter: 10, zoneLabel: "جنوب و بازار تهران" },
+  { keywords: ["شهرری", "ری", "باقرشهر", "کهریزک"], kmFromCenter: 8, zoneLabel: "شهرری و جنوب تهران" },
+  { keywords: ["لواسان", "فشم", "میگون", "اوشان", "رودبار قصران"], kmFromCenter: 48, zoneLabel: "لواسانات و رودبار قصران" },
+  { keywords: ["دماوند", "رودهن", "بومهن", "گیلاوند", "آبسرد"], kmFromCenter: 65, zoneLabel: "شرق استان (دماوند و رودهن)" },
+  { keywords: ["پردیس", "جاجرود", "کمرد"], kmFromCenter: 38, zoneLabel: "شرق استان (پردیس و جاجرود)" },
+  { keywords: ["شهریار", "اندیشه", "ملارد", "قدس", "شهرقدس"], kmFromCenter: 27, zoneLabel: "غرب استان (شهریار و اندیشه)" },
+  { keywords: ["اسلامشهر", "واوان", "چهاردانگه", "احمدآباد مستوفی"], kmFromCenter: 14, zoneLabel: "جنوب‌غرب استان (اسلامشهر)" },
+  { keywords: ["رباط‌کریم", "رباط کریم", "پرند", "نصیرشهر"], kmFromCenter: 32, zoneLabel: "جنوب‌غرب استان (رباط‌کریم و پرند)" },
+  { keywords: ["ورامین", "پاکدشت", "قرچک", "پیشوا", "شریف‌آباد"], kmFromCenter: 34, zoneLabel: "جنوب‌شرق استان (ورامین و پاکدشت)" },
+];
+
+export function getProductWeightKg(product: Product): number {
+  const weightsById: Record<string, number> = {
+    "zent-direct-horizontal": 240,
+    "zent-direct-vertical": 210,
+    "cellulose-pad-replacement": 14,
+    "mini-chiller-inv-5": 185,
+    "condensing-boiler-32": 38,
+    "fancoil-concealed-600": 22,
+    "smart-thermostat-wifi": 1.2,
+    "home-water-purifier-uv": 28,
+    "silent-booster-pump-home": 18,
+    "floor-heating-system-kit": 35,
+    "vrf-residential-multi": 145,
+    "doulton-ceramic-candle-filters": 0.8,
+    "dupont-filmtec-ro-membrane": 3.5,
+    "anmax-ro-6stage-system": 14.5,
+    "aquae-nanosilver-ro-system": 16,
+  };
+
+  if (weightsById[product.id] !== undefined) {
+    return weightsById[product.id];
+  }
+
+  if (product.category === "zent" || product.category === "cooling") return 180;
+  if (product.category === "heating") return 42;
+  if (product.category === "ventilation") return 25;
+  if (product.category === "water") return 15;
+  return 5;
+}
+
 export default function CartView({ cartItems, updateCartQty, removeFromCart, clearCart }: CartViewProps) {
   const [buyerName, setBuyerName] = useState("");
+  const [invoiceType, setInvoiceType] = useState<"regular" | "official">("regular");
   const [nationalId, setNationalId] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -20,12 +101,110 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
   const [orderCode, setOrderCode] = useState("");
   const [cartError, setCartError] = useState<string | null>(null);
 
+  // Delivery Estimation State
+  const [selectedHubId, setSelectedHubId] = useState<string>("shamsabad");
+  const [distanceKm, setDistanceKm] = useState<number>(45);
+  const [isManualDistance, setIsManualDistance] = useState<boolean>(false);
+  const [detectedZoneLabel, setDetectedZoneLabel] = useState<string>("تهران (میانگین مسافت از شهرک صنعتی)");
+  const [needsCraneUnloading, setNeedsCraneUnloading] = useState<boolean>(false);
+  const [includeShippingInInvoice, setIncludeShippingInInvoice] = useState<boolean>(true);
+
+  const selectedHub = useMemo(
+    () => INDUSTRIAL_HUBS.find((h) => h.id === selectedHubId) || INDUSTRIAL_HUBS[0],
+    [selectedHubId]
+  );
+
+  // Auto-estimate distance from industrial zone whenever user types an address or switches industrial hub
+  useEffect(() => {
+    if (isManualDistance) return;
+    const trimmed = address.trim();
+    if (!trimmed) {
+      setDistanceKm(selectedHub.baseExtraKm + 15);
+      setDetectedZoneLabel("پیش‌فرض کلان‌شهر تهران");
+      return;
+    }
+
+    const matched = ADDRESS_DISTANCE_KEYWORDS.find((entry) =>
+      entry.keywords.some((kw) => trimmed.includes(kw))
+    );
+
+    if (matched) {
+      const estimated = Math.max(8, selectedHub.baseExtraKm + matched.kmFromCenter);
+      setDistanceKm(estimated);
+      setDetectedZoneLabel(matched.zoneLabel);
+    } else {
+      // Deterministic estimate based on address length so typing feels responsive
+      const fallbackExtra = 18 + (trimmed.length % 18);
+      setDistanceKm(selectedHub.baseExtraKm + fallbackExtra);
+      setDetectedZoneLabel("محدوده نشانی واردشده در استان تهران");
+    }
+  }, [address, selectedHub, isManualDistance]);
+
+  // Calculate total weight and vehicle class
+  const totalWeightKg = useMemo(() => {
+    return Number(
+      cartItems
+        .reduce((acc, item) => acc + getProductWeightKg(item.product) * item.quantity, 0)
+        .toFixed(1)
+    );
+  }, [cartItems]);
+
+  const deliveryEstimate = useMemo(() => {
+    // Vehicle selection and rate structure based on total weight (kg) and distance (km) from Industrial Zone
+    let vehicleType = "پیک موتوری / اکسپرس شهری";
+    let baseFare = 180000;
+    let perKmRate = 4500;
+    let perKgRate = 2500;
+    let estimatedTime = "۳ الی ۵ ساعت کاری";
+
+    if (totalWeightKg > 1200) {
+      vehicleType = "کامیون تک / تریلی کفی سنگین شهرک صنعتی";
+      baseFare = 2800000;
+      perKmRate = 36000;
+      perKgRate = 1600;
+      estimatedTime = "۱ روز کاری (هماهنگی بارنامه صنعتی)";
+    } else if (totalWeightKg > 300) {
+      vehicleType = "خاور مسقف / نیسان صنعتی مخصوص تجهیزات تهویه";
+      baseFare = 1350000;
+      perKmRate = 22000;
+      perKgRate = 2100;
+      estimatedTime = "۴ الی ۸ ساعت پس از بارگیری";
+    } else if (totalWeightKg > 25) {
+      vehicleType = "وانت‌بار کفی‌دار ایمن (ویژه حمل پکیج، فن‌کویل و تصفیه آب)";
+      baseFare = 620000;
+      perKmRate = 13500;
+      perKgRate = 2400;
+      estimatedTime = "۳ الی ۶ ساعت پس از بارگیری";
+    }
+
+    const distanceCost = Math.round(distanceKm * perKmRate);
+    const weightCost = Math.round(totalWeightKg * perKgRate);
+    const craneFee = needsCraneUnloading ? (totalWeightKg > 150 ? 1850000 : 850000) : 0;
+    const insuranceFee = Math.round((baseFare + distanceCost + weightCost) * 0.05);
+    const totalShippingCost = Math.round((baseFare + distanceCost + weightCost + craneFee + insuranceFee) / 10000) * 10000;
+
+    return {
+      vehicleType,
+      baseFare,
+      perKmRate,
+      perKgRate,
+      distanceCost,
+      weightCost,
+      craneFee,
+      insuranceFee,
+      totalShippingCost,
+      estimatedTime,
+    };
+  }, [totalWeightKg, distanceKm, needsCraneUnloading]);
+
   // Math totals
-  const totalAmount = cartItems.reduce((acc, item) => {
+  const catalogSubtotal = cartItems.reduce((acc, item) => {
     // Treat "Request Quote" items as 0 in pricing or standard catalog price if below 100M
     const priceToSum = item.product.price > 100000000 ? 0 : item.product.price;
     return acc + (priceToSum * item.quantity);
   }, 0);
+
+  const totalAmount = catalogSubtotal + (includeShippingInInvoice ? deliveryEstimate.totalShippingCost : 0);
 
   const containsIndustrialItems = cartItems.some(item => item.product.price > 100000000);
 
@@ -35,7 +214,12 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
     if (cartItems.length === 0) return;
 
     if (!buyerName.trim() || !phone.trim() || !address.trim()) {
-      setCartError("لطفاً تمامی فیلدهای الزامی (نام، شماره تماس و نشانی) را وارد نمایید.");
+      setCartError("لطفاً فیلدهای الزامی (نام، شماره تماس و نشانی تحویل) را وارد نمایید.");
+      return;
+    }
+
+    if (invoiceType === "official" && !nationalId.trim()) {
+      setCartError("برای صدور پیش‌فاکتور رسمی، وارد کردن کد ملی یا شناسه ملی شرکت الزامی است.");
       return;
     }
 
@@ -95,9 +279,9 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
         <div className="w-20 h-20 bg-slate-100 dark:bg-[#112532] rounded-full flex items-center justify-center mx-auto text-slate-400 dark:text-[#88A5B7]">
           <ShoppingBag className="w-10 h-10 text-[#E0680E]" />
         </div>
-        <h2 className="text-xl font-bold">پیش‌فاکتور شما خالی است</h2>
+        <h2 className="text-xl font-bold">سبد خرید شما خالی است</h2>
         <p className="text-xs text-slate-500 dark:text-[#88A5B7] max-w-sm mx-auto leading-relaxed">
-          لطفاً به بخش فروشگاه مراجعه فرمایید و ماشین‌آلات یا تجهیزات مورد نیاز پروژه خود را انتخاب و به لیست اضافه نمایید.
+          لطفاً به بخش فروشگاه مراجعه فرمایید و تجهیزات یا قطعات مورد نیاز خود را انتخاب و به سبد خرید اضافه نمایید.
         </p>
       </div>
     );
@@ -108,9 +292,9 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
       
       {/* Title Header */}
       <div className="text-right space-y-2 no-print">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">لیست انتخاب و درخواست پیش‌فاکتور رسمی</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">سبد خرید و تکمیل سفارش</h1>
         <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
-          تجهیزات انتخابی خود را بازبینی نموده و با پرکردن مشخصات پروژه، پیش‌فاکتور رسمی ممهور به مهر شمرون تاسیسات را به صورت زنده صادر کنید.
+          تجهیزات انتخابی خود را بازبینی نموده و به انتخاب خود به صورت <strong className="text-slate-800 dark:text-white">فاکتور عادی فروشگاهی (بدون تشریفات رسمی)</strong> یا <strong className="text-slate-800 dark:text-white">پیش‌فاکتور رسمی شرکتی</strong> ثبت نمایید.
         </p>
       </div>
 
@@ -120,19 +304,31 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
           {/* Right Column: Item List (8 cols) */}
           <div className="lg:col-span-8 space-y-6">
             <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 overflow-hidden shadow-sm">
-              <div className="p-6 border-b border-slate-100 dark:border-[#88A5B7]/20 text-right">
+              <div className="p-6 border-b border-slate-100 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-2 text-right">
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">تجهیزات و متریال‌های برگزیده</h3>
+                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
+                  <Scale className="w-3.5 h-3.5 text-[#E0680E]" />
+                  <span>مجموع وزن محموله:</span>
+                  <strong className="font-mono text-slate-900 dark:text-white">{totalWeightKg.toLocaleString("fa-IR")} کیلوگرم</strong>
+                </div>
               </div>
 
               <div className="divide-y divide-slate-100 dark:divide-[#88A5B7]/20">
-                {cartItems.map((item) => (
+                {cartItems.map((item) => {
+                  const unitWeight = getProductWeightKg(item.product);
+                  const rowWeight = Number((unitWeight * item.quantity).toFixed(1));
+                  return (
                   <div key={item.product.id} className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-right">
                     
                     {/* Item title & details */}
                     <div className="space-y-1 flex-1">
-                      <span className="text-[10px] bg-slate-100 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] px-2 py-0.5 rounded-md font-semibold font-mono border border-slate-200/50 dark:border-[#88A5B7]/20">
-                        {item.product.capacity}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7]">
+                        <span className="font-semibold font-mono">{item.product.capacity}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono">وزن واحد: {unitWeight} kg</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono font-bold text-slate-700 dark:text-slate-200">وزن کل: {rowWeight} kg</span>
+                      </div>
                       <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{item.product.persianName}</h4>
                       <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]/70 font-light">{item.product.brand}</p>
                     </div>
@@ -161,7 +357,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                         <span className="text-xs font-bold text-[#E0680E]">نیازمند استعلام مهندسی</span>
                       ) : (
                         <span className="text-xs font-bold text-slate-800 dark:text-white font-mono block">
-                          {((item.product.price > 100000000 ? 0 : item.product.price) * item.quantity).toLocaleString("en-US")} تومان
+                          {((item.product.price > 100000000 ? 0 : item.product.price) * item.quantity).toLocaleString("fa-IR")} تومان
                         </span>
                       )}
                     </div>
@@ -175,7 +371,8 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                     </button>
 
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Reset Clear Cart and Print Quick Receipt buttons */}
@@ -198,14 +395,293 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
               </div>
 
             </div>
+
+            {/* Delivery & Freight Cost Estimation Component */}
+            <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-6 sm:p-8 shadow-sm space-y-6 text-right">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-[#88A5B7]/20">
+                <div className="space-y-1">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <Truck className="w-5 h-5 text-[#E0680E]" />
+                    <span>محاسبه‌گر هزینه حمل و ارسال از شهرک صنعتی</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] leading-relaxed">
+                    برآورد دقیق کرایه حمل بار بر اساس مجموع وزن تجهیزات ({totalWeightKg.toLocaleString("fa-IR")} کیلوگرم) و مسافت از شهرک صنعتی مبدأ تا نشانی پروژه شما.
+                  </p>
+                </div>
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="text-[10px] text-slate-400 dark:text-[#88A5B7] block">زمان تخمینی تحویل:</span>
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{deliveryEstimate.estimatedTime}</span>
+                </div>
+              </div>
+
+              {/* 1. Industrial Zone Origin Selection */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                  ۱. انتخاب شهرک صنعتی مبدأ بارگیری:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {INDUSTRIAL_HUBS.map((hub) => {
+                    const isSelected = selectedHubId === hub.id;
+                    return (
+                      <button
+                        key={hub.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedHubId(hub.id);
+                          setIsManualDistance(false);
+                        }}
+                        className={`p-3 rounded-2xl border text-right transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-[#E0680E]/10 border-[#E0680E] text-slate-900 dark:text-white"
+                            : "bg-slate-50 dark:bg-[#112532] border-slate-200/70 dark:border-[#88A5B7]/20 text-slate-600 dark:text-[#88A5B7] hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold text-xs text-slate-900 dark:text-white">{hub.shortName}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-[#88A5B7] mt-1">{hub.locationLabel}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Destination Address & Distance Control */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#E0680E]" />
+                    <span>۲. نشانی مقصد جهت تخمین خودکار مسافت:</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="مثال: تهران، نیاوران، خیابان باهنر یا شهرک غرب..."
+                    value={address}
+                    onChange={(e) => {
+                      setAddress(e.target.value);
+                      setIsManualDistance(false);
+                    }}
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
+                  />
+                  {/* Quick Zone Selector Buttons */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[10px] text-slate-400 ml-1">مناطق پرتردد:</span>
+                    {[
+                      { label: "شمیرانات و نیاوران", sample: "تهران، نیاوران" },
+                      { label: "سعادت‌آباد و غرب", sample: "تهران، سعادت‌آباد" },
+                      { label: "پاسداران و شرق", sample: "تهران، پاسداران" },
+                      { label: "چیتگر و منطقه ۲۲", sample: "تهران، چیتگر منطقه ۲۲" },
+                      { label: "لواسانات", sample: "استان تهران، لواسان" },
+                      { label: "دماوند و پردیس", sample: "استان تهران، دماوند" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          setAddress(preset.sample);
+                          setIsManualDistance(false);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#112532] hover:bg-[#E0680E]/15 hover:text-[#E0680E] text-[10px] font-semibold text-slate-600 dark:text-[#88A5B7] transition-colors cursor-pointer"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Distance Slider & Manual Adjustment */}
+                <div className="space-y-2 bg-slate-50 dark:bg-[#112532] p-4 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/20">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <Navigation className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
+                      <span>مسافت از شهرک صنعتی تا مقصد:</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={5}
+                        max={200}
+                        value={distanceKm}
+                        onChange={(e) => {
+                          const val = Math.max(5, Math.min(200, Number(e.target.value) || 5));
+                          setDistanceKm(val);
+                          setIsManualDistance(true);
+                        }}
+                        className="w-16 px-2 py-1 text-center font-mono font-bold text-xs rounded-lg bg-white dark:bg-[#0e1e29] border border-slate-200 dark:border-[#88A5B7]/30 text-slate-900 dark:text-white"
+                      />
+                      <span className="text-xs font-bold text-slate-600 dark:text-[#88A5B7]">کیلومتر</span>
+                    </div>
+                  </div>
+
+                  <input
+                    type="range"
+                    min={5}
+                    max={150}
+                    step={1}
+                    value={Math.min(150, distanceKm)}
+                    onChange={(e) => {
+                      setDistanceKm(Number(e.target.value));
+                      setIsManualDistance(true);
+                    }}
+                    className="w-full accent-[#E0680E] cursor-pointer"
+                  />
+
+                  <div className="flex justify-between items-center text-[10px] text-slate-500 dark:text-[#88A5B7]">
+                    <span>محدوده تشخیص‌داده‌شده: <strong className="text-slate-700 dark:text-slate-200">{detectedZoneLabel}</strong></span>
+                    {isManualDistance && (
+                      <button
+                        type="button"
+                        onClick={() => setIsManualDistance(false)}
+                        className="text-blue-600 dark:text-cyan-400 font-bold hover:underline cursor-pointer"
+                      >
+                        بازگشت به محاسبه خودکار
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Weight & Vehicle Breakdown */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-slate-100 dark:border-[#88A5B7]/20">
+                <div className="md:col-span-6 space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500 dark:text-[#88A5B7]">ناوگان حمل پیشنهادی:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{deliveryEstimate.vehicleType}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500 dark:text-[#88A5B7]">مجموع وزن خالص بار:</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{totalWeightKg.toLocaleString("fa-IR")} کیلوگرم</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500 dark:text-[#88A5B7]">مسافت حمل از {selectedHub.shortName}:</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{distanceKm} کیلومتر</span>
+                  </div>
+
+                  {/* Crane Unloading Option */}
+                  <label className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#88A5B7]/15 cursor-pointer">
+                    <div className="space-y-0.5">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                        اعزام جرثقیل / تخلیه تخصصی در محل پروژه
+                      </span>
+                      <span className="text-[10px] text-slate-400 dark:text-[#88A5B7] block">
+                        مناسب انتقال زنت، چیلر و دیگ به پشت‌بام یا موتورخانه
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={needsCraneUnloading}
+                      onChange={(e) => setNeedsCraneUnloading(e.target.checked)}
+                      className="w-4 h-4 accent-[#E0680E] rounded cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                {/* Cost Breakdown Summary */}
+                <div className="md:col-span-6 bg-slate-50 dark:bg-[#112532] p-4 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 space-y-2">
+                  <div className="flex justify-between text-[11px] text-slate-600 dark:text-[#88A5B7]">
+                    <span>کرایه پایه ناوگان ({deliveryEstimate.vehicleType.split(" ")[0]}):</span>
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                      {deliveryEstimate.baseFare.toLocaleString("fa-IR")} تومان
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-slate-600 dark:text-[#88A5B7]">
+                    <span>هزینه مسافت ({distanceKm} کیلومتر × {deliveryEstimate.perKmRate.toLocaleString("fa-IR")}):</span>
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                      {deliveryEstimate.distanceCost.toLocaleString("fa-IR")} تومان
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-slate-600 dark:text-[#88A5B7]">
+                    <span>هزینه تناژ و وزن ({totalWeightKg} کیلوگرم × {deliveryEstimate.perKgRate.toLocaleString("fa-IR")}):</span>
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                      {deliveryEstimate.weightCost.toLocaleString("fa-IR")} تومان
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-slate-600 dark:text-[#88A5B7]">
+                    <span>بیمه باربری و بسته‌بندی ضربه‌گیر صنعتی:</span>
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                      {deliveryEstimate.insuranceFee.toLocaleString("fa-IR")} تومان
+                    </span>
+                  </div>
+                  {needsCraneUnloading && (
+                    <div className="flex justify-between text-[11px] text-amber-700 dark:text-[#F4B044]">
+                      <span>هزینه جرثقیل و تخلیه تخصصی در محل:</span>
+                      <span className="font-mono font-semibold">
+                        {deliveryEstimate.craneFee.toLocaleString("fa-IR")} تومان
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-slate-900 dark:text-white">برآورد نهایی هزینه ارسال:</span>
+                    <span className="text-sm font-mono font-black text-[#E0680E]">
+                      {deliveryEstimate.totalShippingCost.toLocaleString("fa-IR")} تومان
+                    </span>
+                  </div>
+
+                  <label className="flex items-center justify-between pt-2 text-[11px] text-slate-600 dark:text-[#88A5B7] cursor-pointer">
+                    <span>منظور شدن هزینه حمل در جمع کل فاکتور</span>
+                    <input
+                      type="checkbox"
+                      checked={includeShippingInInvoice}
+                      onChange={(e) => setIncludeShippingInInvoice(e.target.checked)}
+                      className="w-4 h-4 accent-[#E0680E] rounded cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Left Column: Customer Form & Generation CTA (4 cols) */}
           <div className="lg:col-span-4">
             <div className="bg-white dark:bg-[#0e1e29] p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
               <div className="text-right border-b border-slate-150 dark:border-[#88A5B7]/20 pb-4">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">مشخصات کارفرما و صدور پیش‌فاکتور</h3>
-                <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]">تکمیل فیلدهای کارفرمایی جهت ثبت فاکتور رسمی قانونی لازم است.</p>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">مشخصات خریدار و نوع فاکتور</h3>
+                <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]">
+                  می‌توانید سفارش خود را به صورت عادی (فروشگاهی) یا فاکتور رسمی شرکتی ثبت کنید.
+                </p>
+              </div>
+
+              {/* Invoice Type Selector: Regular (Non-official) vs Official */}
+              <div className="space-y-2 text-right">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                  نوع فاکتور درخواستی:
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setInvoiceType("regular")}
+                    className={`p-3 rounded-2xl border text-right transition-all cursor-pointer ${
+                      invoiceType === "regular"
+                        ? "bg-[#E0680E]/15 border-[#E0680E] text-slate-900 dark:text-white shadow-sm"
+                        : "bg-slate-50 dark:bg-[#112532] border-slate-200 dark:border-[#88A5B7]/25 text-slate-600 dark:text-[#88A5B7]"
+                    }`}
+                  >
+                    <div className="font-black text-xs flex items-center justify-between">
+                      <span>فاکتور عادی (غیررسمی)</span>
+                      {invoiceType === "regular" && <CheckCircle className="w-3.5 h-3.5 text-[#E0680E]" />}
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block mt-1">
+                      خرید شخصی بدون نیاز به شناسه ملی و تشریفات مالیاتی
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInvoiceType("official")}
+                    className={`p-3 rounded-2xl border text-right transition-all cursor-pointer ${
+                      invoiceType === "official"
+                        ? "bg-[#E0680E]/15 border-[#E0680E] text-slate-900 dark:text-white shadow-sm"
+                        : "bg-slate-50 dark:bg-[#112532] border-slate-200 dark:border-[#88A5B7]/25 text-slate-600 dark:text-[#88A5B7]"
+                    }`}
+                  >
+                    <div className="font-black text-xs flex items-center justify-between">
+                      <span>پیش‌فاکتور رسمی</span>
+                      {invoiceType === "official" && <CheckCircle className="w-3.5 h-3.5 text-[#E0680E]" />}
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block mt-1">
+                      ویژه شرکت‌ها و اشخاص حقوقی (با شناسه ملی)
+                    </span>
+                  </button>
+                </div>
               </div>
 
               <form onSubmit={handleGenerateInvoice} className="space-y-4 text-right">
@@ -213,12 +689,12 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                 {/* Buyer Name */}
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-end gap-1.5">
-                    نام خریدار حقیقی / حقوقی (شرکت) *
+                    {invoiceType === "official" ? "نام خریدار حقیقی / حقوقی (شرکت) *" : "نام و نام خانوادگی خریدار *"}
                     <User className="w-3.5 h-3.5 text-slate-400" />
                   </label>
                   <input
                     type="text"
-                    placeholder="مثال: شرکت توسعه ابنیه البرز"
+                    placeholder={invoiceType === "official" ? "مثال: شرکت توسعه ابنیه البرز" : "مثال: علی رضایی"}
                     value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
                     className="w-full px-4 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
@@ -226,27 +702,29 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                   />
                 </div>
 
-                {/* Economic / National ID */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-end gap-1.5">
-                    شناسه ملی / کد ملی خریدار *
-                    <Building className="w-3.5 h-3.5 text-slate-400" />
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={11}
-                    placeholder="مثال: 10108938219"
-                    value={nationalId}
-                    onChange={(e) => setNationalId(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-left font-mono text-slate-900 dark:text-white"
-                    required
-                  />
-                </div>
+                {/* Economic / National ID - Only shown/required if Official Invoice is selected */}
+                {invoiceType === "official" && (
+                  <div className="space-y-1 animate-fade-in">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-end gap-1.5">
+                      شناسه ملی شرکت / کد ملی خریدار *
+                      <Building className="w-3.5 h-3.5 text-slate-400" />
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={11}
+                      placeholder="مثال: 10108938219"
+                      value={nationalId}
+                      onChange={(e) => setNationalId(e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-left font-mono text-slate-900 dark:text-white"
+                      required
+                    />
+                  </div>
+                )}
 
                 {/* Telephone */}
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-end gap-1.5">
-                    شماره تماس هماهنگی پیش‌فاکتور *
+                    شماره موبایل هماهنگی و تحویل *
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
                   </label>
                   <input
@@ -262,7 +740,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                 {/* Project Address */}
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-end gap-1.5">
-                    نشانی پروژه ارسال تجهیزات *
+                    نشانی تحویل سفارش در استان تهران *
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                   </label>
                   <input
@@ -278,8 +756,28 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                 {/* Invoice Totals Panel */}
                 <div className="bg-slate-50 dark:bg-[#112532] p-4 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20 text-right space-y-2.5">
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400 dark:text-[#88A5B7]">جمع کل برودتی کاتالوگی:</span>
-                    <span className="font-mono font-bold text-slate-800 dark:text-white">{totalAmount.toLocaleString("en-US")} تومان</span>
+                    <span className="text-slate-400 dark:text-[#88A5B7]">نوع فاکتور انتخابی:</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      {invoiceType === "official" ? "پیش‌فاکتور رسمی شرکتی" : "فاکتور عادی فروشگاهی (غیررسمی)"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400 dark:text-[#88A5B7]">جمع کالاها:</span>
+                    <span className="font-mono font-bold text-slate-800 dark:text-white">{catalogSubtotal.toLocaleString("fa-IR")} تومان</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400 dark:text-[#88A5B7]">
+                      هزینه حمل ({totalWeightKg} کیلوگرم · {distanceKm} کیلومتر):
+                    </span>
+                    <span className="font-mono font-bold text-slate-800 dark:text-white">
+                      {includeShippingInInvoice
+                        ? `${deliveryEstimate.totalShippingCost.toLocaleString("fa-IR")} تومان`
+                        : "جداگانه (پس‌کرایه)"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs pt-2 border-t border-slate-200 dark:border-[#88A5B7]/20">
+                    <span className="font-extrabold text-slate-700 dark:text-slate-200">مبلغ کل قابل پرداخت:</span>
+                    <span className="font-mono font-black text-[#E0680E]">{totalAmount.toLocaleString("fa-IR")} تومان</span>
                   </div>
                   {containsIndustrialItems && (
                     <div className="text-[10px] text-[#E0680E] font-bold leading-normal bg-[#E0680E]/10 p-2 rounded-lg border border-[#E0680E]/20">
@@ -291,7 +789,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                 {cartError && (
                   <AlertBanner
                     type="error"
-                    title="خطا در صدور پیش‌فاکتور"
+                    title="خطا در ثبت سفارش"
                     message={cartError}
                     onClose={() => setCartError(null)}
                   />
@@ -307,7 +805,11 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                   ) : (
                     <FileText className="w-4.5 h-4.5" />
                   )}
-                  {submittingOrder ? "در حال ثبت پیش‌فاکتور رسمی..." : "صدور پیش‌فاکتور رسمی و معتبر"}
+                  {submittingOrder
+                    ? "در حال ثبت سفارش..."
+                    : invoiceType === "official"
+                    ? "صدور پیش‌فاکتور رسمی شرکتی"
+                    : "ثبت سفارش و صدور فاکتور عادی"}
                 </button>
 
               </form>
@@ -322,7 +824,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
           {/* Action buttons on top of invoice */}
           <div className="flex justify-between items-center no-print bg-slate-100 dark:bg-[#0e1e29] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20">
             <span className="text-xs font-semibold text-slate-600 dark:text-[#88A5B7]">
-              پیش‌فاکتور رسمی شما با شماره موقت <span className="font-mono text-[#F4B044] font-bold">{orderCode}</span> با موفقیت تنظیم گردید.
+              {invoiceType === "official" ? "پیش‌فاکتور رسمی شما" : "فاکتور عادی خرید شما"} با کد پیگیری <span className="font-mono text-[#F4B044] font-bold">{orderCode}</span> با موفقیت صادر گردید.
             </span>
             <div className="flex gap-3">
               <button
@@ -352,9 +854,13 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                 <span className="text-[10px] text-slate-500 block">اعتبار پیش‌فاکتور: <span className="font-mono text-slate-900 font-bold">7 روز کاری</span></span>
               </div>
               <div className="text-center space-y-1">
-                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">پیش‌فاکتور رسمی فروش کالا</h2>
-                <span className="text-[10px] text-slate-500 block">مجموعه شمرون تاسیسات</span>
-                <span className="text-[9px] text-slate-400 block">شماره ثبت: 482319 • شناسه ملی: 1010483729</span>
+                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
+                  {invoiceType === "official" ? "پیش‌فاکتور رسمی فروش کالا" : "فاکتور فروشگاهی و رسید سفارش کالا"}
+                </h2>
+                <span className="text-[10px] text-slate-500 block">مجموعه شمرون تاسیسات (استان تهران)</span>
+                {invoiceType === "official" && (
+                  <span className="text-[9px] text-slate-400 block">شماره ثبت: 482319 • شناسه ملی: 1010483729</span>
+                )}
               </div>
               <div className="flex justify-end items-center space-x-reverse space-x-2.5">
                 <div className="text-left">
@@ -378,10 +884,12 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
 
               {/* Buyer details */}
               <div className="space-y-1 bg-slate-50 p-4 rounded-xl border border-slate-200/50">
-                <h4 className="font-bold text-slate-900 text-xs border-r-2 border-[#E0680E] pr-1.5 mb-1.5">مشخصات خریدار (کارفرمای محترم):</h4>
-                <p><span className="text-slate-500">نام حقیقی/حقوقی:</span> <span className="font-semibold text-slate-800">{buyerName}</span></p>
-                <p><span className="text-slate-500">شناسه ملی / کد ملی:</span> <span className="font-mono text-slate-800">{nationalId}</span></p>
-                <p><span className="text-slate-500">نشانی پروژه:</span> <span className="text-slate-800">{address}</span></p>
+                <h4 className="font-bold text-slate-900 text-xs border-r-2 border-[#E0680E] pr-1.5 mb-1.5">مشخصات خریدار:</h4>
+                <p><span className="text-slate-500">نام خریدار:</span> <span className="font-semibold text-slate-800">{buyerName}</span></p>
+                {invoiceType === "official" && nationalId && (
+                  <p><span className="text-slate-500">شناسه ملی / کد ملی:</span> <span className="font-mono text-slate-800">{nationalId}</span></p>
+                )}
+                <p><span className="text-slate-500">نشانی تحویل:</span> <span className="text-slate-800">{address}</span></p>
                 <p><span className="text-slate-500">تلفن تماس هماهنگی:</span> <span className="font-mono text-slate-800">{phone}</span></p>
               </div>
             </div>
@@ -419,6 +927,16 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                   ))}
 
                   {/* Pricing summaries rows */}
+                  {includeShippingInInvoice && (
+                    <tr className="bg-slate-50/70">
+                      <td colSpan={4} className="border border-slate-800 p-2.5 text-left text-[11px] text-slate-700">
+                        هزینه حمل و بیمه باربری از {selectedHub.shortName} ({totalWeightKg} کیلوگرم - مسافت {distanceKm} کیلومتر - {deliveryEstimate.vehicleType}):
+                      </td>
+                      <td colSpan={2} className="border border-slate-800 p-2.5 text-left font-mono text-xs font-bold text-slate-800">
+                        {deliveryEstimate.totalShippingCost.toLocaleString("en-US")} تومان
+                      </td>
+                    </tr>
+                  )}
                   <tr className="bg-slate-50 font-bold">
                     <td colSpan={4} className="border border-slate-800 p-3 text-left">جمع کل ناخالص پیش‌فاکتور (بدون احتساب مالیات ارزش افزوده):</td>
                     <td colSpan={2} className="border border-slate-800 p-3 text-left font-mono text-sm text-slate-800">

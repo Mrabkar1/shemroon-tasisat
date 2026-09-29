@@ -71,7 +71,7 @@ const PRESET_AI_COMMANDS = [
     badge: "سئو و AEO هوشمند",
     title: "اسکن کامل سئو و تزریق کلیدواژه‌های پرجاذبه (Tier 1)",
     command:
-      "وضعیت سئو و AEO کل سایت را ممیزی کن و کلیدواژه‌های پرجاذبه خرید مستقیم زنت کوپل مستقیم آرون تهویه را روی متادیتای محصولات اعمال کن.",
+      "وضعیت سئو و AEO کل سایت را ممیزی کن و کلیدواژه‌های پرجاذبه خرید مستقیم زنت کوپل مستقیم شمرون تاسیسات را روی متادیتای محصولات اعمال کن.",
   },
   {
     id: "cmd-support-reply",
@@ -92,14 +92,14 @@ const PRESET_AI_COMMANDS = [
     badge: "افزودن کالا با AI",
     title: "افزودن محصول جدید «زنت استخری ضد رطوبت ۹۰۰۰ CFM»",
     command:
-      "یک محصول جدید به نام دستگاه زنت استخری ضد رطوبت ۹۰۰۰ CFM آرون تهویه به کاتالوگ فروشگاه اضافه کن.",
+      "یک محصول جدید به نام دستگاه زنت استخری ضد رطوبت ۹۰۰۰ CFM شمرون تاسیسات به کاتالوگ فروشگاه اضافه کن.",
   },
   {
     id: "cmd-banner-campaign",
     badge: "کنترل زنده سایت",
     title: "بروزرسانی بنر اطلاع‌رسانی بالای سایت برای جشنواره فروش",
     command:
-      "بنر اطلاع‌رسانی بالای سایت را فعال کن و متن آن را به «جشنواره فروش ویژه دستگاه‌های زنت کوپل مستقیم آرون تهویه با ارسال رایگان و ۲۴ ماه گارانتی طلایی» تغییر بده.",
+      "بنر اطلاع‌رسانی بالای سایت را فعال کن و متن آن را به «جشنواره فروش ویژه دستگاه‌های زنت کوپل مستقیم شمرون تاسیسات با ارسال رایگان و ۲۴ ماه گارانتی طلایی» تغییر بده.",
   },
 ];
 
@@ -109,7 +109,7 @@ const CATEGORY_BADGE_MAP: Record<string, { label: string; color: string }> = {
   support: { label: "چت و پشتیبانی مشتریان", color: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" },
   site_control: { label: "کنترل زنده سایت", color: "bg-purple-500/15 text-purple-400 border-purple-500/30" },
   orders: { label: "سفارشات و اعزام تکنسین", color: "bg-blue-500/15 text-blue-400 border-blue-500/30" },
-  rag: { label: "پایگاه دانش وکتور RAG", color: "bg-rose-500/15 text-rose-400 border-rose-500/30" },
+  rag: { label: "پایگاه دانش فنی", color: "bg-rose-500/15 text-rose-400 border-rose-500/30" },
 };
 
 export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProps) {
@@ -319,7 +319,7 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
       );
     }
     if (mcpConfigFormat === "openai_langchain") {
-      return `// اتصال سایت شمرون تاسیسات و آرون تهویه به عنوان ابزار MCP به ایجنت‌های هوش مصنوعی (LangChain / OpenAI Agents SDK)
+      return `// اتصال سایت شمرون تاسیسات به عنوان ابزار MCP به ایجنت‌های هوش مصنوعی (LangChain / OpenAI Agents SDK)
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 
 const mcpEndpoint = "${originUrl}/api/mcp";

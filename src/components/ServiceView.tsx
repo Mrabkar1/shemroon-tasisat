@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Wrench, ShieldCheck, Settings, Activity, FileText, CheckCircle, Clock, Calendar, Search, MapPin, User, Phone, ArrowLeft, ArrowRight, BookOpen, Trash2, Users, Compass, Globe } from "lucide-react";
+import { Wrench, ShieldCheck, Settings, Activity, FileText, CheckCircle, Clock, Calendar, Search, MapPin, User, Phone, ArrowLeft, ArrowRight, Trash2, Users, Globe } from "lucide-react";
 import { SERVICE_TYPES, IRANIAN_CITIES } from "../data";
 import { ServiceRequest } from "../types";
 import AlertBanner from "./common/AlertBanner";
@@ -9,80 +9,80 @@ const SERVICE_IMAGE_PATH = "/src/assets/images/hvac_service_1782567497269.jpg";
 const REGIONS_DATA = [
   {
     id: "capital",
-    title: "شعبه پایتخت و البرز",
+    title: "شعبه شمال تهران و شمیرانات",
     color: "from-blue-500 to-indigo-600",
     badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/20",
     glowColor: "bg-blue-500",
-    cities: ["تهران", "کرج", "قم"],
-    techs: 42,
-    responseTime: "کمتر از  ساعت",
-    focus: "چیلرهای سنگین صنعتی، VRF هوشمند، داکت اسپلیت و تعمیرات فوری",
-    mapPos: { top: "25%", right: "52%" }
-  },
-  {
-    id: "north",
-    title: "شعبه شمال و خزر",
-    color: "from-emerald-500 to-teal-600",
-    badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-    glowColor: "bg-emerald-500",
-    cities: ["رشت", "ساری"],
-    techs: 14,
-    responseTime: "کمتر از 2 ساعت",
-    focus: "سیستم‌های مقاوم در برابر رطوبت شدید، داکت اسپلیت‌های گلدفین، برج خنک‌کننده",
-    mapPos: { top: "14%", right: "48%" }
-  },
-  {
-    id: "center",
-    title: "شعبه مرکزی و یزد",
-    color: "from-amber-500 to-orange-600",
-    badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    glowColor: "bg-amber-500",
-    cities: ["اصفهان", "یزد", "کرمان"],
-    techs: 18,
-    responseTime: "کمتر از 1.5 ساعت",
-    focus: "بهینه‌سازی مصرف آب چیلرها، هواسازهای هایژنیک، دیگ‌های آبگرم چدنی",
-    mapPos: { top: "48%", right: "44%" }
-  },
-  {
-    id: "south",
-    title: "شعبه جنوب و جزایر خلیج فارس",
-    color: "from-rose-500 to-red-600",
-    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-    glowColor: "bg-rose-500",
-    cities: ["شیراز", "اهواز", "بندرعباس", "کیش"],
-    techs: 25,
-    responseTime: "کمتر از 2 ساعت",
-    focus: "کمپرسورهای حاره‌ای (Tropical)، چیلرهای گلدفین مقاوم در برابر خوردگی و گاز R134a",
-    mapPos: { top: "78%", right: "50%" }
+    cities: ["شمیرانات و تجریش", "تهران", "لواسانات و فشم"],
+    techs: 28,
+    responseTime: "کمتر از ۳۰ دقیقه",
+    focus: "مینی‌چیلرهای ویلایی و آپارتمانی، زنت کوپل مستقیم، پکیج چگالشی و هوشمندسازی موتورخانه",
+    mapPos: { top: "20%", right: "48%" }
   },
   {
     id: "west",
-    title: "شعبه غرب و آذربایجان",
+    title: "شعبه غرب تهران و منطقه ۲۲",
     color: "from-cyan-500 to-blue-600",
     badgeColor: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
     glowColor: "bg-cyan-500",
-    cities: ["تبریز", "ارومیه", "کرمانشاه", "همدان"],
-    techs: 16,
-    responseTime: "کمتر از 2 ساعت",
-    focus: "سیستم‌های گرمایشی پرقدرت، موتورخانه‌های چگالشی، پکیج‌های چگالشی هوشمند",
-    mapPos: { top: "20%", right: "78%" }
+    cities: ["شهرک غرب و سعادت‌آباد", "چیتگر و منطقه ۲۲", "تهران"],
+    techs: 24,
+    responseTime: "کمتر از ۴۵ دقیقه",
+    focus: "برج‌های مسکونی، چیلر مرکزی، فن‌کویل‌های سقفی توکار، داکت اسپلیت و بوستر پمپ آبرسانی",
+    mapPos: { top: "36%", right: "68%" }
   },
   {
     id: "east",
-    title: "شعبه شرق و خراسان",
+    title: "شعبه شرق تهران و پاسداران",
+    color: "from-emerald-500 to-teal-600",
+    badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+    glowColor: "bg-emerald-500",
+    cities: ["پاسداران و تهرانپارس", "تهران"],
+    techs: 22,
+    responseTime: "کمتر از ۴۵ دقیقه",
+    focus: "سرویس دوره‌ای دستگاه زنت، پکیج‌های دیواری، تصفیه آب ورودی ساختمان و گرمایش از کف",
+    mapPos: { top: "34%", right: "34%" }
+  },
+  {
+    id: "center",
+    title: "شعبه مرکز تهران",
+    color: "from-amber-500 to-orange-600",
+    badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+    glowColor: "bg-amber-500",
+    cities: ["تهران"],
+    techs: 26,
+    responseTime: "کمتر از ۳۰ دقیقه",
+    focus: "اورهال موتورخانه‌های مرکزی، هواساز، چیلرهای تراکمی، نشت‌یابی دیجیتال و تعمیرات فوری",
+    mapPos: { top: "48%", right: "50%" }
+  },
+  {
+    id: "north",
+    title: "شعبه شرق استان (دماوند و پردیس)",
     color: "from-purple-500 to-violet-600",
     badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
     glowColor: "bg-purple-500",
-    cities: ["مشهد"],
-    techs: 15,
-    responseTime: "کمتر از 1.5 ساعت",
-    focus: "سرویس هواسازها و فن‌کویل‌های بیمارستانی، دیگ‌های مرکزی و موتورخانه",
-    mapPos: { top: "22%", right: "14%" }
+    cities: ["دماوند و رودهن", "پردیس و بومهن", "لواسانات و فشم"],
+    techs: 16,
+    responseTime: "کمتر از ۱ ساعت",
+    focus: "تاسیسات ویلایی سردسیر، سیستم‌های ضدیخ‌زدگی، گرمایش از کف، سختی‌گیر و تصفیه آب",
+    mapPos: { top: "28%", right: "18%" }
+  },
+  {
+    id: "south",
+    title: "شعبه جنوب و غرب استان تهران",
+    color: "from-rose-500 to-red-600",
+    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+    glowColor: "bg-rose-500",
+    cities: ["شهریار و اندیشه", "اسلامشهر و واوان", "شهرری و باقرشهر", "رباط‌کریم و پرند", "ورامین و پاکدشت", "قدس و ملارد"],
+    techs: 20,
+    responseTime: "کمتر از ۱ ساعت",
+    focus: "چیلر و زنت صنعتی و کارگاهی، تصفیه آب اسمز معکوس، سرویس پکیج و بوستر پمپ",
+    mapPos: { top: "74%", right: "56%" }
   }
 ];
 
 const EQUIPMENT_CATEGORIES = [
-  "دستگاه زنت کوپل مستقیم آرون تهویه (افقی / عمودی)",
+  "دستگاه زنت کوپل مستقیم شمرون تاسیسات (افقی / عمودی)",
   "مینی چیلر و چیلر تراکمی شمرون تاسیسات",
   "فن‌کویل سقفی توکار و داکت اسپلیت",
   "دستگاه تصفیه آب خانگی ۶ مرحله‌ای تایوانی (ANMAX / AQUA-e)",
@@ -121,7 +121,7 @@ const URGENCY_OPTIONS = [
 export default function ServiceView() {
   const [step, setStep] = useState(1);
   const [bookingMode, setBookingMode] = useState<"quick" | "wizard">("quick");
-  const [selectedService, setSelectedService] = useState("maintenance");
+  const [selectedService, setSelectedService] = useState("home-servicing");
   const [equipmentType, setEquipmentType] = useState(EQUIPMENT_CATEGORIES[0]);
   const [equipmentModel, setEquipmentModel] = useState("");
   const [maintenancePlan, setMaintenancePlan] = useState<"one_time" | "seasonal" | "annual_vip">("seasonal");
@@ -310,7 +310,7 @@ export default function ServiceView() {
 
   const resetForm = () => {
     setStep(1);
-    setSelectedService("maintenance");
+    setSelectedService("home-servicing");
     setEquipmentType(EQUIPMENT_CATEGORIES[0]);
     setEquipmentModel("");
     setMaintenancePlan("seasonal");
@@ -354,9 +354,6 @@ export default function ServiceView() {
               <h2 className="text-sm sm:text-base font-black text-white">
                 دایره هوش مصنوعی — جستجوی سایت، استعلام موجودی و راهنمای مشتری
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
-                فقط داده‌های عمومی (ایمن و بدون دسترسی محرمانه)
-              </span>
             </div>
             <p className="text-[11px] text-[#88A5B7] leading-relaxed">
               برای جستجو در کل سایت، پرسیدن درباره موجودی انبار، قیمت روز دستگاه‌های زنت و چیلر یا راهنمایی خدمات، روی دایره <strong className="text-white">«هوش مصنوعی»</strong> کلیک کنید.
@@ -393,13 +390,9 @@ export default function ServiceView() {
       {/* Title Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-5">
         <div className="text-right space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>متصل به جدول دیتابیس: maintenance_bookings ({dbTableMeta?.totalRows ?? myRequests.length} رکورد فعال)</span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">رزرو آنلاین بازدید فنی، سرویس دوره‌ای و تعمیرات</h1>
           <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
-            فرم رسمی درخواست اعزام تکنسین، سرویس فصلی دستگاه زنت، چیلر و تصفیه آب با ثبت مستقیم در جدول <code className="font-mono text-blue-600 dark:text-cyan-400">maintenance_bookings</code> دیتابیس.
+            فرم رسمی درخواست اعزام تکنسین، سرویس فصلی دستگاه زنت، چیلر و تصفیه آب با صدور آنی کد پیگیری.
           </p>
         </div>
 
@@ -449,15 +442,12 @@ export default function ServiceView() {
                   <div>
                     <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                       <Wrench className="w-5 h-5 text-[#E0680E]" />
-                      <span>فرم ثبت درخواست بازدید و سرویس دوره‌ای (Maintenance Visit Booking)</span>
+                      <span>فرم ثبت درخواست بازدید و سرویس دوره‌ای</span>
                     </h2>
                     <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] mt-1">
                       مشخصات دستگاه، نوع برنامه سرویس و زمان مطلوب بازدید تکنسین را وارد نمایید.
                     </p>
                   </div>
-                  <span className="text-[10px] font-mono bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-cyan-400 px-2.5 py-1 rounded-lg border border-blue-200/50 dark:border-cyan-500/30">
-                    TABLE: maintenance_bookings
-                  </span>
                 </div>
 
                 {/* Section 1: Service Type & Maintenance Plan */}
@@ -697,7 +687,7 @@ export default function ServiceView() {
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-[#88A5B7]/20">
                   <span className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
-                    با ثبت این فرم، درخواست شما مستقیماً در جدول <code className="font-mono font-bold">maintenance_bookings</code> ذخیره شده و کد رهگیری صادر می‌گردد.
+                    با ثبت این فرم، درخواست شما در سامانه خدمات شمرون تاسیسات ثبت شده و کد رهگیری صادر می‌گردد.
                   </span>
                   <button
                     type="submit"
@@ -705,7 +695,7 @@ export default function ServiceView() {
                     className="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-md shadow-emerald-600/15 cursor-pointer"
                   >
                     <CheckCircle className="w-4 h-4" />
-                    <span>{isSubmitting ? "در حال ذخیره در دیتابیس..." : "ثبت درخواست بازدید و دریافت کد پیگیری"}</span>
+                    <span>{isSubmitting ? "در حال ثبت درخواست..." : "ثبت درخواست بازدید و دریافت کد پیگیری"}</span>
                   </button>
                 </div>
               </form>
@@ -925,7 +915,7 @@ export default function ServiceView() {
                   </label>
                   <input
                     type="text"
-                    placeholder="مثال: فرمانیه، دیباجی شمالی، کوچه نوری، پلاک 4، زنگ 3"
+                    placeholder="مثال: فرمانیه، دیباجی شمالی، کوچه نوری، پلاک ۴، زنگ ۳"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
@@ -983,16 +973,16 @@ export default function ServiceView() {
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">درخواست بازدید و سرویس در جدول <code className="font-mono text-emerald-600">maintenance_bookings</code> ثبت شد</h3>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">درخواست بازدید و سرویس با موفقیت ثبت شد</h3>
                   <p className="text-xs text-slate-500 dark:text-[#88A5B7] max-w-md mx-auto leading-relaxed">
-                    کارفرمای گرامی، درخواست شما با موفقیت در پایگاه داده مهندسی شمرون تاسیسات ذخیره گردید. کارشناسان ما جهت تایید نهایی ساعت حضور کمتر از ۳۰ دقیقه دیگر با شما تماس خواهند گرفت.
+                    کارفرمای گرامی، درخواست شما با موفقیت در سامانه مهندسی شمرون تاسیسات ثبت گردید. کارشناسان ما جهت تایید نهایی ساعت حضور کمتر از ۳۰ دقیقه دیگر با شما تماس خواهند گرفت.
                   </p>
                 </div>
 
                 {/* Receipt Card */}
                 <div className="max-w-md mx-auto bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/20 p-5 rounded-2xl text-right space-y-3">
                   <div className="flex justify-between text-xs border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-2">
-                    <span className="text-slate-400">کد پیگیری دیتابیس:</span>
+                    <span className="text-slate-400">کد پیگیری:</span>
                     <span className="font-mono font-bold text-blue-600 dark:text-cyan-400 text-sm tracking-wider">{justSubmittedRequest.trackingCode}</span>
                   </div>
                   <div className="flex justify-between text-xs border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-2">
@@ -1057,7 +1047,7 @@ export default function ServiceView() {
           <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-5 shadow-sm space-y-4">
             <div className="text-right space-y-1">
               <h4 className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-end gap-1.5">
-                رهگیری سریع از جدول maintenance_bookings
+                رهگیری سریع وضعیت درخواست سرویس
                 <Search className="w-4 h-4 text-blue-600" />
               </h4>
               <p className="text-[10px] text-slate-400 leading-relaxed font-light">کد پیگیری دریافت شده (مانند BF-554422) را جهت استعلام وضعیت زنده کارشناس وارد کنید.</p>
@@ -1119,17 +1109,17 @@ export default function ServiceView() {
                     </div>
                   </>
                 ) : (
-                  <p className="text-[10px] text-red-500 text-center font-semibold">کد پیگیری در جدول maintenance_bookings یافت نشد.</p>
+                  <p className="text-[10px] text-red-500 text-center font-semibold">کد پیگیری واردشده یافت نشد.</p>
                 )}
               </div>
             )}
           </div>
 
-          {/* Bookings list stored in maintenance_bookings table */}
+          {/* Bookings list */}
           {myRequests.length > 0 && (
             <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-5 shadow-sm space-y-4">
               <h4 className="text-xs font-extrabold text-slate-900 dark:text-white border-r-2 border-cyan-500 pr-2 flex items-center justify-between">
-                <span>رکوردهای ثبت‌شده در جدول maintenance_bookings</span>
+                <span>درخواست‌های سرویس ثبت‌شده شما</span>
                 <span className="text-[10px] bg-slate-100 dark:bg-[#112532] text-slate-500 dark:text-[#88A5B7] px-2 py-0.5 rounded-full font-mono">{myRequests.length}</span>
               </h4>
 
@@ -1169,12 +1159,12 @@ export default function ServiceView() {
       <div className="bg-white rounded-3xl border border-slate-100 p-6 sm:p-8 shadow-sm space-y-8 mt-12 text-right">
         <div className="space-y-2">
           <div className="flex items-center justify-end gap-2 text-blue-600 font-bold text-xs">
-            <span>گستره خدمات شمرون تاسیسات</span>
+            <span>گستره خدمات شمرون تاسیسات در استان تهران</span>
             <Globe className="w-4 h-4 animate-spin" style={{ animationDuration: '15s' }} />
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900">محدوده پوشش و شعب فعال خدمات فنی</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900">محدوده پوشش و شعب فعال خدمات فنی در استان تهران</h2>
           <p className="text-xs text-slate-500 leading-relaxed font-light">
-            شمرون تاسیسات با استقرار شبکه‌ای مجهز از شعب و تکنسین‌های بومی در کلان‌شهرهای ایران، زمان پاسخ‌دهی و پشتیبانی تاسیسات شما را به حداقل رسانده است.
+            شمرون تاسیسات با استقرار شبکه‌ای مجهز از پایگاه‌های خدماتی و تکنسین‌های مقیم در سراسر استان تهران (مناطق ۲۲گانه تهران، شمیرانات، لواسانات و شهرستان‌های تابعه)، زمان پاسخ‌دهی و پشتیبانی تاسیسات شما را به حداقل رسانده است.
           </p>
         </div>
 
@@ -1189,17 +1179,17 @@ export default function ServiceView() {
             <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-emerald-600/10 rounded-full blur-3xl z-0"></div>
 
             <div className="relative z-10 flex justify-between items-center bg-slate-900/85 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-800/80 self-start">
-              <span className="text-[10px] text-slate-300 font-bold">نقشه گرافیکی پراکندگی شعب خدمات</span>
+              <span className="text-[10px] text-slate-300 font-bold">نقشه گرافیکی شعب و پایگاه‌های خدمات استان تهران</span>
             </div>
 
             {/* Map Nodes Layer */}
             <div className="absolute inset-0 z-10">
               
-              {/* Caspian Sea label */}
-              <div className="absolute top-[6%] right-[40%] text-[10px] font-bold text-blue-400/20 select-none tracking-widest">CASPIAN SEA (دریای خزر)</div>
+              {/* North Alborz label */}
+              <div className="absolute top-[6%] right-[35%] text-[10px] font-bold text-blue-400/20 select-none tracking-widest">ALBORZ & SHEMIRANAT (دامنه‌های البرز و شمیرانات)</div>
 
-              {/* Persian Gulf label */}
-              <div className="absolute bottom-[6%] right-[32%] text-[10px] font-bold text-cyan-400/20 select-none tracking-widest">PERSIAN GULF (خلیج همیشه فارس)</div>
+              {/* South Tehran Plain label */}
+              <div className="absolute bottom-[6%] right-[32%] text-[10px] font-bold text-cyan-400/20 select-none tracking-widest">TEHRAN PROVINCE SOUTH (جنوب استان تهران)</div>
 
               {REGIONS_DATA.map((region) => {
                 const isActive = activeRegion === region.id;
@@ -1298,7 +1288,7 @@ export default function ServiceView() {
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${region.badgeColor}`}>
-                        Behafarin-{region.id.toUpperCase()}
+                        Shemron-TEHRAN
                       </span>
                       <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
                         {region.title}
@@ -1306,7 +1296,7 @@ export default function ServiceView() {
                       </h3>
                     </div>
                     <p className="text-[10px] text-slate-400 leading-relaxed font-light">
-                      این شعبه پشتیبان و متولی اصلی پاسخ‌دهی به پروژه‌های صنعتی و ساختمانی محدوده اقلیمی مربوطه می‌باشد.
+                      این پایگاه پشتیبان و متولی اصلی اعزام تکنسین به پروژه‌های مسکونی، ویلایی و تجاری محدوده مربوطه در استان تهران می‌باشد.
                     </p>
                   </div>
 
@@ -1330,7 +1320,7 @@ export default function ServiceView() {
 
                   {/* Cities Tags */}
                   <div className="space-y-2 bg-white p-3 rounded-xl border border-slate-100/80">
-                    <span className="text-[10px] text-slate-400 block font-extrabold">شهرهای کلیدی تحت پوشش اعزام بومی:</span>
+                    <span className="text-[10px] text-slate-400 block font-extrabold">مناطق و شهرهای تحت پوشش در استان تهران:</span>
                     <div className="flex flex-wrap gap-1.5 justify-start">
                       {region.cities.map((city) => (
                         <span key={city} className="text-[10px] bg-slate-50 hover:bg-blue-50 hover:text-blue-600 text-slate-700 px-2 py-0.5 rounded-md font-bold transition-all border border-slate-100 hover:border-blue-100">

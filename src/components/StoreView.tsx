@@ -71,7 +71,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
   // Categories list
   const categories = [
     { id: "all", label: "همه تجهیزات" },
-    { id: "zent", label: "دستگاه‌های زنت (آرون تهویه)" },
+    { id: "zent", label: "دستگاه‌های زنت و هوارسان" },
     { id: "cooling", label: "سرمایش و چیلر" },
     { id: "heating", label: "گرمایش و پکیج" },
     { id: "ventilation", label: "تهویه و فن‌کویل" },
@@ -290,9 +290,9 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                 </div>
 
                 {/* Price and CTA */}
-                <div className="pt-3 flex items-center justify-between">
+                <div className="pt-3 flex items-center justify-between gap-2">
                   <div className="text-right">
-                    <span className="text-[9px] text-slate-400 dark:text-[#88A5B7]/70 block">بهای محصول با گارانتی:</span>
+                    <span className="text-[11px] text-slate-400 dark:text-[#88A5B7]/80 block mb-0.5">بهای محصول با گارانتی:</span>
                     {(() => {
                       const activePromo = timedDiscounts.find(
                         (d) => d.productId === product.id && d.isActive && d.endsAtTimestamp > Date.now()
@@ -300,19 +300,19 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                       if (activePromo) {
                         return (
                           <div>
-                            <span className="text-[10px] line-through text-slate-400 font-mono block">
+                            <span className="text-xs line-through text-slate-400 font-mono block">
                               {activePromo.originalPrice.toLocaleString("fa-IR")} تومان
                             </span>
-                            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono block">
+                            <span className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono block">
                               {activePromo.discountedPrice.toLocaleString("fa-IR")} تومان
                             </span>
                           </div>
                         );
                       }
                       return product.price > 100000000 ? (
-                        <span className="text-xs font-bold text-[#E0680E]">نیازمند استعلام پروژه</span>
+                        <span className="text-sm sm:text-base font-extrabold text-[#E0680E] block">نیازمند استعلام پروژه</span>
                       ) : (
-                        <span className="text-xs font-bold text-slate-900 dark:text-white font-mono block">{product.priceFormatted}</span>
+                        <span className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-mono block">{product.priceFormatted}</span>
                       );
                     })()}
                   </div>

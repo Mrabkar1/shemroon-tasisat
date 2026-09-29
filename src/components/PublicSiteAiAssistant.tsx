@@ -101,7 +101,7 @@ interface PublicSiteAiAssistantProps {
 
 const QUICK_CUSTOMER_PROMPTS = [
   "چه جشنواره‌ها و کدهای تخفیفی در سایت فعال است؟",
-  "قیمت زنت افقی و عمودی آرون تهویه چنده؟",
+  "قیمت زنت افقی و عمودی شمرون تاسیسات چنده؟",
   "فرق زنت افقی با عمودی دو طبقه چیه؟",
   "برای آپارتمان ۱۴۰ متری چه دستگاهی مناسبه؟",
   "تصفیه آب آنماکس بهتره یا آکوا-ای؟",
@@ -114,7 +114,7 @@ const DEFAULT_SITE_SETTINGS: PublicSiteSettingsData = {
   announcementBanner: {
     enabled: true,
     badge: "اطلاعیه پشتیبانی",
-    text: "فروش مستقیم دستگاه‌های زنت کوپل مستقیم آرون تهویه و تصفیه آب ۶ مرحله‌ای تایوانی با ۲۴ ماه گارانتی طلایی و نصب رایگان",
+    text: "فروش مستقیم دستگاه‌های زنت کوپل مستقیم شمرون تاسیسات و تصفیه آب ۶ مرحله‌ای تایوانی با ۲۴ ماه گارانتی طلایی و نصب رایگان",
     type: "promo",
     actionLabel: "مشاهده کاتالوگ",
     targetTab: "store",
@@ -141,11 +141,11 @@ const DEFAULT_SITE_SETTINGS: PublicSiteSettingsData = {
 const DEFAULT_PROMOTIONS: ActiveSitePromotion[] = [
   {
     id: "promo-zent-install",
-    code: "ARUN-VIP24",
-    title: "جشنواره فروش مستقیم زنت‌های کوپل مستقیم آرون تهویه",
+    code: "SHEMRON-VIP24",
+    title: "جشنواره فروش مستقیم زنت‌های کوپل مستقیم شمرون تاسیسات",
     discountBadge: "نصب رایگان + ۵٪ تخفیف نقدی",
     description:
-      "خرید مستقیم انواع زنت افقی و عمودی دوطبقه آرون تهویه از کارخانه با نصب و راه‌اندازی رایگان، ۲۴ ماه گارانتی طلایی و ۵٪ تخفیف تسویه نقدی.",
+      "خرید مستقیم انواع زنت افقی و عمودی دوطبقه شمرون تاسیسات از کارخانه با نصب و راه‌اندازی رایگان، ۲۴ ماه گارانتی طلایی و ۵٪ تخفیف تسویه نقدی.",
     eligibleCategories: ["zent", "automation"],
     validUntil: "پایان فصل جاری",
     isActive: true,
@@ -308,9 +308,9 @@ export default function PublicSiteAiAssistant({
 
     const activePromosList = activePromotions.filter((pr) => pr.isActive);
 
-    const systemMessage = `[RAG SYSTEM MESSAGE — INJECTED BEFORE USER QUERY]
-نقش سیستم: دستیار هوش مصنوعی مهندسی و مشاور فروش سایت شمرون تاسیسات و آرون تهویه.
-اطلاعات زنده زیر از وضعیت فعلی سایت بازیابی (Retrieve) شده و باید مبنای دقیق پاسخگویی به پرسش کاربر قرار گیرد:
+    const systemMessage = `[SYSTEM MESSAGE — INJECTED BEFORE USER QUERY]
+نقش سیستم: دستیار هوش مصنوعی مهندسی و مشاور فروش سایت شمرون تاسیسات.
+اطلاعات زنده زیر از وضعیت فعلی سایت بازیابی شده و باید مبنای دقیق پاسخگویی به پرسش کاربر قرار گیرد:
 
 === 1. CURRENT SITE SETTINGS (siteSettings) ===
 - وضعیت فعالیت سایت: ${
@@ -358,7 +358,7 @@ ${retrievedProducts
   )
   .join("\n")}
 
-=== 5. RETRIEVED TECHNICAL RAG DOCUMENTS ===
+=== 5. RETRIEVED TECHNICAL DOCUMENTS ===
 ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
 
     return {
@@ -476,7 +476,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
           matchedProducts: Array.isArray(data.matchedProducts) ? data.matchedProducts.slice(0, 4) : [],
           matchedPages: Array.isArray(data.matchedPages) ? data.matchedPages.slice(0, 3) : [],
           ragMetadata: data.ragMetadata || {
-            approach: "Retrieval Augmented Generation (RAG)",
+            approach: "Smart Knowledge Synthesis",
             injectedSources: [
               `siteSettings (${siteSettings.announcementBanner.badge})`,
               `inventoryCount (${inventorySummary.inStockCount}/${inventorySummary.totalProducts} موجود)`,
@@ -506,14 +506,14 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
         {
           id: "ai-fallback-" + Date.now(),
           sender: "ai",
-          text: `بر اساس اطلاعات بازیابی‌شده (RAG): در حال حاضر **${inventorySummary.inStockCount} محصول از ${inventorySummary.totalProducts} محصول** در انبار سایت موجود است و **${activePromotions.length} جشنواره تخفیف فعال** (شامل «${siteSettings.announcementBanner.text}») برقرار می‌باشد. برای تماس مستقیم با شماره **${siteSettings.supportContact.primaryPhone}** در ارتباط باشید.`,
+          text: `بر اساس اطلاعات لحظه‌ای سایت: در حال حاضر **${inventorySummary.inStockCount} محصول از ${inventorySummary.totalProducts} محصول** در انبار سایت موجود است و **${activePromotions.length} جشنواره تخفیف فعال** (شامل «${siteSettings.announcementBanner.text}») برقرار می‌باشد. برای تماس مستقیم با شماره **${siteSettings.supportContact.primaryPhone}** در ارتباط باشید.`,
           time: new Date().toLocaleTimeString("fa-IR-u-nu-latn", {
             hour: "2-digit",
             minute: "2-digit",
           }),
           matchedProducts: allPublicProducts.slice(0, 3),
           ragMetadata: {
-            approach: "Client-Side RAG Fallback",
+            approach: "Client-Side Smart Fallback",
             injectedSources: [
               `siteSettings (${siteSettings.supportContact.primaryPhone})`,
               `inventoryCount (${inventorySummary.inStockCount} در انبار)`,
@@ -547,7 +547,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           id="public-ai-circle-button"
-          aria-label="هوش مصنوعی - جستجو و اطلاعات سایت (RAG)"
+          aria-label="هوش مصنوعی - جستجو و اطلاعات سایت"
           className={`relative group w-16 h-16 rounded-full shadow-2xl transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center cursor-pointer border-2 ${
             isOpen
               ? "bg-rose-600 hover:bg-rose-500 border-rose-300 text-white"
@@ -567,7 +567,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                 هوش مصنوعی
               </span>
               <span className="absolute -top-1 -right-1 bg-emerald-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full border-2 border-[#0e1e29] shadow">
-                RAG
+                AI
               </span>
             </>
           )}
@@ -575,13 +575,13 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
           {!isOpen && (
             <span className="absolute left-20 bg-[#0e1e29] text-white text-[10px] font-bold px-3.5 py-2 rounded-xl whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-[#F4B044]/40 flex items-center gap-1.5">
               <Bot className="w-3.5 h-3.5 text-[#F4B044]" />
-              <span>هوش مصنوعی مجهز به RAG (موجودی، تخفیف‌ها و تنظیمات زنده سایت)</span>
+              <span>دستیار هوشمند سایت (موجودی، تخفیف‌ها و تنظیمات زنده سایت)</span>
             </span>
           )}
         </button>
       </div>
 
-      {/* 2. Public Customer AI Search & RAG Assistant Modal */}
+      {/* 2. Public Customer AI Search & Assistant Modal */}
       {isOpen && (
         <div
           id="public-ai-assistant-modal"
@@ -594,7 +594,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
               <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#E0680E] to-[#F4B044] p-0.5 shadow-lg shrink-0">
                 <div className="w-full h-full rounded-full bg-[#0e1e29] flex flex-col items-center justify-center">
                   <Sparkles className="w-4 h-4 text-[#F4B044]" />
-                  <span className="text-[7px] font-black text-white">RAG AI</span>
+                  <span className="text-[7px] font-black text-white">AI</span>
                 </div>
               </div>
               <div>
@@ -602,13 +602,10 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                   <h3 className="text-xs sm:text-sm font-black text-white">
                     هوش مصنوعی راهنما و جستجوگر سایت
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[9px] font-bold">
-                    معماری RAG فعال
-                  </span>
                 </div>
                 <p className="text-[10px] text-[#88A5B7] mt-0.5 flex items-center gap-1">
                   <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
-                  <span>تزریق خودکار تنظیمات سایت، موجودی ({inventorySummary.inStockCount}) و تخفیف‌ها</span>
+                  <span>پاسخگویی هوشمند به سوالات محصولات، موجودی و خدمات</span>
                 </p>
               </div>
             </div>
@@ -620,33 +617,6 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
               aria-label="بستن"
             >
               <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Live RAG Context Status Strip (siteSettings + inventoryCount + activePromotions) */}
-          <div className="bg-slate-900/95 text-slate-200 px-3 py-1.5 border-b border-slate-800 flex items-center justify-between gap-2 text-[9px]">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold shrink-0">
-                <Database className="w-2.5 h-2.5" />
-                <span>موجودی: {inventorySummary.inStockCount}/{inventorySummary.totalProducts}</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold shrink-0">
-                <Tag className="w-2.5 h-2.5" />
-                <span>{activePromotions.length} پروموشن فعال</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold shrink-0">
-                <Settings className="w-2.5 h-2.5" />
-                <span>siteSettings همگام</span>
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={loadPublicRagContext}
-              title="بروزرسانی زمینه RAG"
-              className="text-slate-400 hover:text-white p-1 rounded cursor-pointer shrink-0"
-            >
-              <RefreshCw className="w-3 h-3" />
             </button>
           </div>
 
@@ -663,7 +633,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                 }`}
               >
                 <Bot className="w-3 h-3" />
-                <span>گفتگوی هوشمند (RAG)</span>
+                <span>گفتگوی هوشمند</span>
               </button>
               <button
                 type="button"
@@ -687,7 +657,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                 }`}
               >
                 <Layers className="w-3 h-3" />
-                <span>زمینه RAG و تخفیف‌ها</span>
+                <span>اطلاعیه وتخفیفات</span>
               </button>
             </div>
           </div>
@@ -740,7 +710,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="text-[9px] font-extrabold text-cyan-600 dark:text-cyan-400 flex items-center gap-1">
                               <Database className="w-2.5 h-2.5" />
-                              <span>منابع تزریق‌شده در پیام سیستم (RAG):</span>
+                              <span>منابع اطلاعاتی متصل به پاسخ:</span>
                             </span>
                             {msg.ragMetadata.systemMessagePreview && (
                               <button
@@ -885,7 +855,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                 {isLoading && (
                   <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#88A5B7] bg-white dark:bg-[#112532] p-3 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/20 w-fit">
                     <Sparkles className="w-4 h-4 text-[#E0680E] animate-spin" />
-                    <span>در حال تزریق System Message (تنظیمات، موجودی و تخفیف‌ها) و تولید پاسخ RAG...</span>
+                    <span>در حال بررسی اطلاعات زنده سایت و آماده‌سازی پاسخ...</span>
                   </div>
                 )}
 
@@ -1120,7 +1090,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black text-amber-400 flex items-center gap-1.5">
                     <FileCode2 className="w-3.5 h-3.5" />
-                    <span>پیش‌نمایش زنده System Message تزریق‌شده به مدل (RAG Prompt):</span>
+                    <span>پیش‌نمایش زنده اطلاعات سیستم متصل به هوش مصنوعی:</span>
                   </span>
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 </div>

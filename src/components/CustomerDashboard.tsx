@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { User, Order, ServiceBooking, MaintenanceBooking } from "../types";
+import { User, Order, ServiceBooking, MaintenanceBooking, Product } from "../types";
+import { HVAC_PRODUCTS } from "../data";
+import OrderTimeline from "./OrderTimeline";
+import MaintenanceCalendar from "./MaintenanceCalendar";
 import {
   User as UserIcon,
   ShoppingBag,
@@ -30,12 +33,15 @@ import {
   Check,
   PlayCircle,
   XCircle,
+  Package,
+  RotateCcw,
 } from "lucide-react";
 
 interface CustomerDashboardProps {
   user: User | null;
   setCurrentTab: (tab: string) => void;
   onLogout: () => void;
+  addToCart?: (product: Product) => void;
 }
 
 export type MaintenanceStepStatus = "pending" | "scheduled" | "in_progress" | "completed";
@@ -498,8 +504,16 @@ export default function CustomerDashboard({
   user,
   setCurrentTab,
   onLogout,
+  addToCart,
 }: CustomerDashboardProps) {
-  const [activeTab, setActiveTab] = useState<"service_history" | "orders" | "new_request">("service_history");
+  const [activeTab, setActiveTab] = useState<
+    | "maintenance_calendar"
+    | "purchase_history"
+    | "track_order"
+    | "service_history"
+    | "orders"
+    | "new_request"
+  >("maintenance_calendar");
   const [orders, setOrders] = useState<any[]>([]);
   const [bookings, setBookings] = useState<MaintenanceBooking[]>([]);
   const [tableMeta, setTableMeta] = useState<{
@@ -513,6 +527,27 @@ export default function CustomerDashboard({
   const [selectedBookingDetail, setSelectedBookingDetail] = useState<MaintenanceBooking | null>(null);
   const [selectedTimelineBookingId, setSelectedTimelineBookingId] = useState<string | null>(null);
 
+  // Purchase History Filter & Action Feedback State
+  const [purchaseHistoryTypeFilter, setPurchaseHistoryTypeFilter] = useState<
+    "all" | "orders" | "services"
+  >("all");
+  const [purchaseHistorySearch, setPurchaseHistorySearch] = useState("");
+  const [repeatActionFeedback, setRepeatActionFeedback] = useState<{
+    type: "reorder" | "repeat_service";
+    title: string;
+    message: string;
+    trackingOrOrderCode?: string;
+  } | null>(null);
+  const [repeatingBookingId, setRepeatingBookingId] = useState<string | null>(null);
+  const [reorderingOrderId, setReorderingOrderId] = useState<string | null>(null);
+
+  // Track Order / Service Lookup State
+  const [trackInputId, setTrackInputId] = useState("");
+  const [isTrackingLookup, setIsTrackingLookup] = useState(false);
+  const [trackError, setTrackError] = useState<string | null>(null);
+  const [trackedOrderResult, setTrackedOrderResult] = useState<any | null>(null);
+  const [trackedServiceResult, setTrackedServiceResult] = useState<MaintenanceBooking | null>(null);
+
   // Service History Filters
   const [statusFilter, setStatusFilter] = useState<
     "all" | "pending" | "scheduled" | "in_progress" | "completed" | "cancelled"
@@ -523,7 +558,7 @@ export default function CustomerDashboard({
   const [serviceFullName, setServiceFullName] = useState(user?.displayName || "");
   const [servicePhone, setServicePhone] = useState(user?.phoneNumber || "09121234567");
   const [serviceCity, setServiceCity] = useState("تهران");
-  const [equipmentType, setEquipmentType] = useState("دستگاه زنت کوپل مستقیم آرون تهویه");
+  const [equipmentType, setEquipmentType] = useState("دستگاه زنت کوپل مستقیم شمرون تاسیسات");
   const [equipmentModel, setEquipmentModel] = useState("");
   const [serviceType, setServiceType] = useState("maintenance");
   const [maintenancePlan, setMaintenancePlan] = useState<"one_time" | "seasonal" | "annual_vip">("seasonal");
@@ -571,6 +606,75 @@ export default function CustomerDashboard({
   useEffect(() => {
     fetchCustomerData();
   }, []);
+
+  const handleTrackById = async (e?: React.FormEvent, overrideId?: string) => {
+    if (e) e.preventDefault();
+    const rawId = (overrideId !== undefined ? overrideId : trackInputId).trim();
+    if (!rawId) {
+      setTrackError("لطفاً شناسه سفارش (مانند BF-ORD-99120) یا کد پیگیری سرویس (مانند BF-104920) را وارد نمایید.");
+      return;
+    }
+
+    setIsTrackingLookup(true);
+    setTrackError(null);
+    setTrackedOrderResult(null);
+    setTrackedServiceResult(null);
+
+    const normalized = rawId.toUpperCase();
+
+    try {
+      // 1. Check loaded product orders first
+      const localOrder = orders.find(
+        (o) => String(o.id || "").toUpperCase() === normalized
+      );
+      if (localOrder) {
+        setTrackedOrderResult(localOrder);
+        setIsTrackingLookup(false);
+        return;
+      }
+
+      // 2. Check loaded HVAC service bookings
+      const localBooking = bookings.find(
+        (b) =>
+          String(b.trackingCode || "").toUpperCase() === normalized ||
+          String(b.id || "").toUpperCase() === normalized
+      );
+      if (localBooking) {
+        setTrackedServiceResult(localBooking);
+        setIsTrackingLookup(false);
+        return;
+      }
+
+      // 3. Query backend order endpoint
+      const orderRes = await fetch(`/api/orders/${encodeURIComponent(normalized)}`);
+      if (orderRes.ok) {
+        const orderData = await orderRes.json();
+        if (orderData.success && orderData.order) {
+          setTrackedOrderResult(orderData.order);
+          setIsTrackingLookup(false);
+          return;
+        }
+      }
+
+      // 4. Query backend service booking endpoint
+      const bookingRes = await fetch(`/api/service-booking/${encodeURIComponent(normalized)}`);
+      if (bookingRes.ok) {
+        const bookingData = await bookingRes.json();
+        if (bookingData.success && bookingData.booking) {
+          setTrackedServiceResult(bookingData.booking);
+          setIsTrackingLookup(false);
+          return;
+        }
+      }
+
+      setTrackError(`هیچ سفارش محصول یا درخواست سرویسی با شناسه «${rawId}» یافت نشد. لطفاً صحت کد واردشده را بررسی کنید.`);
+    } catch (err) {
+      console.error("Error tracking order/service in dashboard:", err);
+      setTrackError("خطا در استعلام وضعیت سفارش. لطفاً دوباره تلاش کنید.");
+    } finally {
+      setIsTrackingLookup(false);
+    }
+  };
 
   const handleCreateServiceRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -643,6 +747,155 @@ export default function CustomerDashboard({
 
   const handleCancelBooking = async (id: string) => {
     await handleUpdateBookingStatus(id, "cancelled");
+  };
+
+  // Reorder Past Product Order: Adds items back to cart & optionally creates a new repeat order
+  const handleReorderProductOrder = async (order: any, goToCartAfter = false) => {
+    if (!order || !Array.isArray(order.items)) return;
+    setReorderingOrderId(order.id);
+    setRepeatActionFeedback(null);
+
+    try {
+      const savedCartRaw = localStorage.getItem("behafarin_cart");
+      let currentCart: { product: Product; quantity: number }[] = [];
+      if (savedCartRaw) {
+        try {
+          currentCart = JSON.parse(savedCartRaw);
+        } catch {
+          currentCart = [];
+        }
+      }
+
+      let addedCount = 0;
+      for (const item of order.items) {
+        const matchedProduct: Product =
+          HVAC_PRODUCTS.find(
+            (p) =>
+              p.id === item.productId ||
+              p.persianName === item.persianName ||
+              p.persianName.includes(item.persianName)
+          ) || {
+            id: item.productId || `reorder-${Date.now()}-${addedCount}`,
+            name: item.persianName || "HVAC Equipment",
+            persianName: item.persianName || "تجهیزات تهویه مطبوع شمرون تاسیسات",
+            category: "cooling",
+            categoryLabel: "تجهیزات تهویه مطبوع",
+            description: `سفارش مجدد از پیش‌فاکتور ${order.id}`,
+            detailedDescription: `سفارش مجدد از پیش‌فاکتور ${order.id}`,
+            price: Number(item.price) || 0,
+            priceFormatted: `${Number(item.price || 0).toLocaleString("en-US")} تومان`,
+            brand: "شمرون تاسیسات و آرون تهویه",
+            rating: 5.0,
+            specs: [],
+            features: [],
+            image: "mini-chiller",
+            capacity: item.capacity || "استاندارد مهندسی",
+            inStock: true,
+          };
+
+        const qtyToAdd = Math.max(1, Number(item.quantity) || 1);
+        addedCount += qtyToAdd;
+
+        if (addToCart) {
+          for (let i = 0; i < qtyToAdd; i++) {
+            addToCart(matchedProduct);
+          }
+        } else {
+          const existingIdx = currentCart.findIndex((c) => c.product.id === matchedProduct.id);
+          if (existingIdx >= 0) {
+            currentCart[existingIdx].quantity += qtyToAdd;
+          } else {
+            currentCart.push({ product: matchedProduct, quantity: qtyToAdd });
+          }
+        }
+      }
+
+      if (!addToCart) {
+        localStorage.setItem("behafarin_cart", JSON.stringify(currentCart));
+      }
+
+      setRepeatActionFeedback({
+        type: "reorder",
+        title: `سفارش مجدد (${order.id}) به سبد خرید اضافه شد`,
+        message: `تمامی اقلام سفارش «${order.id}» (${order.items.length} ردیف کالا) با موفقیت به سبد خرید و پیش‌فاکتور شما افزوده شد.`,
+        trackingOrOrderCode: order.id,
+      });
+
+      if (goToCartAfter) {
+        setCurrentTab("cart");
+      }
+    } finally {
+      setReorderingOrderId(null);
+    }
+  };
+
+  // Request Repeat Service: Either submits a repeat service booking immediately or pre-fills the form
+  const handleRequestRepeatService = async (
+    booking: MaintenanceBooking,
+    mode: "instant" | "prefill_form" = "instant"
+  ) => {
+    // Always pre-fill form states with the past booking's details
+    setServiceFullName(booking.fullName || user?.displayName || "");
+    setServicePhone(booking.phoneNumber || user?.phoneNumber || "09121234567");
+    setServiceCity(booking.city || "تهران");
+    setEquipmentType(booking.equipmentType || "دستگاه زنت کوپل مستقیم آرون تهویه");
+    setEquipmentModel(booking.equipmentModel || "");
+    setServiceType(booking.serviceType || "maintenance");
+    setMaintenancePlan(booking.maintenancePlan || "seasonal");
+    setUrgencyLevel(booking.urgencyLevel || "normal");
+    setPreferredTime(booking.preferredTime || "صبح (8 الی 12)");
+    setServiceAddress(booking.address || "");
+    setServiceDesc(
+      booking.description
+        ? `تکرار سرویس دوره‌ای (پیرو کد ${booking.trackingCode}): ${booking.description}`
+        : `درخواست تکرار سرویس دوره‌ای پیرو پرونده قبلی (${booking.trackingCode})`
+    );
+
+    if (mode === "prefill_form") {
+      setSubmitSuccessCode(null);
+      setActiveTab("new_request");
+      return;
+    }
+
+    setRepeatingBookingId(booking.id);
+    setRepeatActionFeedback(null);
+
+    try {
+      const res = await fetch("/api/maintenance-bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: booking.fullName || user?.displayName || "کارفرمای محترم",
+          phoneNumber: booking.phoneNumber || user?.phoneNumber || "09121234567",
+          city: booking.city || "تهران",
+          equipmentType: booking.equipmentType || "دستگاه زنت کوپل مستقیم آرون تهویه",
+          equipmentModel: booking.equipmentModel || "",
+          serviceType: booking.serviceType || "maintenance",
+          serviceTypeLabel: `${booking.serviceTypeLabel} (تکرار سرویس)`,
+          maintenancePlan: booking.maintenancePlan || "seasonal",
+          urgencyLevel: booking.urgencyLevel || "normal",
+          preferredDate: "1405/07/20",
+          preferredTime: booking.preferredTime || "صبح (8 الی 12)",
+          address: booking.address || "تهران",
+          description: `درخواست تکرار سرویس دوره‌ای پیرو پرونده ${booking.trackingCode}`,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.booking) {
+        await fetchCustomerData();
+        setSelectedTimelineBookingId(data.booking.id);
+        setRepeatActionFeedback({
+          type: "repeat_service",
+          title: "درخواست تکرار سرویس با موفقیت ثبت شد",
+          message: `نوبت جدید بازدید و سرویس برای «${booking.equipmentType || booking.serviceTypeLabel}» در نشانی «${booking.address}» ثبت گردید.`,
+          trackingOrOrderCode: data.booking.trackingCode,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to repeat service booking:", err);
+    } finally {
+      setRepeatingBookingId(null);
+    }
   };
 
   const activeTimelineBookings = useMemo(() => {
@@ -734,19 +987,15 @@ export default function CustomerDashboard({
             </div>
             <div>
               <span className="font-bold text-white block text-sm">
-                پنل اختصاصی مشتریان شمرون تاسیسات و آرون تهویه
+                پنل اختصاصی مشتریان شمرون تاسیسات
               </span>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                در این بخش می‌توانید خط زمانی پیشرفت سرویس‌ها (Visual Timeline Stepper)، تاریخچه کامل درخواست‌های سرویس (<code className="font-mono text-cyan-400">maintenance_bookings</code>) و وضعیت اعزام تکنسین را مشاهده و پیگیری نمایید.
+                در این بخش می‌توانید وضعیت ارسال مرسولات، خط زمانی پیشرفت سرویس‌ها، تاریخچه کامل درخواست‌های سرویس و وضعیت اعزام تکنسین را مشاهده و پیگیری نمایید.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-mono text-[10px] font-bold flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5" />
-              <span>TABLE: {tableMeta?.tableName || "maintenance_bookings"}</span>
-            </span>
             <button
               type="button"
               onClick={fetchCustomerData}
@@ -900,6 +1149,42 @@ export default function CustomerDashboard({
         {/* Customer Nav Tabs */}
         <div className="flex items-center gap-3 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800">
           <button
+            onClick={() => setActiveTab("maintenance_calendar")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+              activeTab === "maintenance_calendar"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/20"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>تقویم سرویس و نگهداری ({bookings.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("purchase_history")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+              activeTab === "purchase_history"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/20"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>سابقه خرید و خدمات (Purchase History)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("track_order")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+              activeTab === "track_order"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/20"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Truck className="w-4 h-4" />
+            <span>پیگیری سفارش و خدمات با شناسه (Track Order)</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("service_history")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "service_history"
@@ -908,7 +1193,7 @@ export default function CustomerDashboard({
             }`}
           >
             <History className="w-4 h-4" />
-            <span>سابقه خدمات و بازدیدهای فنی (Service History: {bookings.length})</span>
+            <span>سابقه خدمات و بازدیدهای فنی ({bookings.length})</span>
           </button>
 
           <button
@@ -932,9 +1217,566 @@ export default function CustomerDashboard({
             }`}
           >
             <Plus className="w-4 h-4" />
-            <span>ثبت درخواست بازدید جدید در دیتابیس</span>
+            <span>ثبت درخواست بازدید جدید</span>
           </button>
         </div>
+
+        {/* Feedback Banner for Reorder / Request Repeat Service */}
+        {repeatActionFeedback && (
+          <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fade-in">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                    {repeatActionFeedback.title}
+                  </h4>
+                  {repeatActionFeedback.trackingOrOrderCode && (
+                    <span className="font-mono text-xs font-bold text-[#E0680E] dark:text-[#F4B044]">
+                      کد: {repeatActionFeedback.trackingOrOrderCode}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {repeatActionFeedback.message}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              {repeatActionFeedback.type === "reorder" ? (
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab("cart")}
+                  className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>مشاهده سبد خرید و پیش‌فاکتور</span>
+                </button>
+              ) : (
+                repeatActionFeedback.trackingOrOrderCode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("track_order");
+                      setTrackInputId(repeatActionFeedback.trackingOrOrderCode || "");
+                      handleTrackById(undefined, repeatActionFeedback.trackingOrOrderCode);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                  >
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>رهگیری نوبت جدید</span>
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                onClick={() => setRepeatActionFeedback(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                title="بستن پیام"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* MAINTENANCE CALENDAR SECTION: PAST & UPCOMING SCHEDULED APPOINTMENTS  */}
+        {/* ===================================================================== */}
+        {activeTab === "maintenance_calendar" && (
+          <MaintenanceCalendar
+            bookings={bookings}
+            onSelectBookingDetail={(booking) => setSelectedBookingDetail(booking)}
+            onTrackBooking={(code) => {
+              setActiveTab("track_order");
+              setTrackInputId(code);
+              handleTrackById(undefined, code);
+            }}
+            onRepeatService={(booking) => handleRequestRepeatService(booking, "instant")}
+            onScheduleOnDate={(jalaliDate) => {
+              setPreferredDate(jalaliDate);
+              setSubmitSuccessCode(null);
+              setActiveTab("new_request");
+            }}
+          />
+        )}
+
+        {/* ===================================================================== */}
+        {/* PURCHASE HISTORY SECTION: PAST PRODUCT ORDERS & SERVICE BOOKINGS      */}
+        {/* ===================================================================== */}
+        {activeTab === "purchase_history" && (
+          <div className="space-y-6" id="customer-purchase-history-section">
+            {/* Section Header & Filter Controls */}
+            <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <RotateCcw className="w-5 h-5 text-[#E0680E]" />
+                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      سابقه خرید تجهیزات و خدمات فنی (Purchase History)
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                    مشاهده یکپارچه تمامی سفارش‌های پیشین تجهیزات و نوبت‌های سرویس دوره‌ای با امکان <strong className="text-slate-800 dark:text-white">سفارش مجدد (Reorder)</strong> و <strong className="text-slate-800 dark:text-white">درخواست تکرار سرویس (Request Repeat Service)</strong> با یک کلیک.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: "all", label: `همه سوابق (${orders.length + bookings.length})` },
+                    { id: "orders", label: `سفارشات کالا (${orders.length})` },
+                    { id: "services", label: `خدمات و سرویس‌ها (${bookings.length})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setPurchaseHistoryTypeFilter(tab.id as any)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                        purchaseHistoryTypeFilter === tab.id
+                          ? "bg-[#112532] dark:bg-[#E0680E] text-white border-transparent shadow-sm"
+                          : "bg-slate-50 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7] border-slate-200/70 dark:border-[#88A5B7]/20 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Search Input inside Purchase History */}
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={purchaseHistorySearch}
+                  onChange={(e) => setPurchaseHistorySearch(e.target.value)}
+                  placeholder="جستجو در سوابق خرید و سرویس (نام دستگاه، کد سفارش، کد رهگیری، نشانی پروژه)..."
+                  className="w-full pr-11 pl-4 py-2.5 bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-2xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                />
+              </div>
+            </div>
+
+            {/* 1. Past Product Orders Sub-Section (with 'Reorder' button) */}
+            {(purchaseHistoryTypeFilter === "all" || purchaseHistoryTypeFilter === "orders") && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between px-1">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <ShoppingBag className="w-4 h-4 text-[#E0680E]" />
+                    <span>سفارش‌های پیشین تجهیزات و قطعات (Product Orders)</span>
+                  </h3>
+                  <span className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                    {orders.length} سفارش ثبت‌شده
+                  </span>
+                </div>
+
+                {orders.filter((o) => {
+                  if (!purchaseHistorySearch.trim()) return true;
+                  const q = purchaseHistorySearch.toLowerCase();
+                  const itemsText = (o.items || []).map((i: any) => i.persianName).join(" ");
+                  return `${o.id} ${o.buyerName} ${o.address} ${itemsText}`.toLowerCase().includes(q);
+                }).length === 0 ? (
+                  <div className="bg-white dark:bg-[#112532] p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-3">
+                    <ShoppingBag className="w-10 h-10 text-slate-400 mx-auto" />
+                    <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                      سفارشی مطابق جستجوی شما یافت نشد.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {orders
+                      .filter((o) => {
+                        if (!purchaseHistorySearch.trim()) return true;
+                        const q = purchaseHistorySearch.toLowerCase();
+                        const itemsText = (o.items || []).map((i: any) => i.persianName).join(" ");
+                        return `${o.id} ${o.buyerName} ${o.address} ${itemsText}`.toLowerCase().includes(q);
+                      })
+                      .map((order: any) => (
+                        <div
+                          key={order.id}
+                          className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md flex flex-col justify-between space-y-4"
+                        >
+                          <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2 text-xs">
+                                <span className="font-mono font-black text-sm text-[#E0680E] dark:text-[#F4B044]">
+                                  {order.id}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono text-[11px] text-slate-400">
+                                  {order.createdAt}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                                خریدار: {order.buyerName}
+                              </p>
+                              {order.address && (
+                                <p className="text-[11px] text-slate-400 dark:text-[#88A5B7] flex items-center gap-1">
+                                  <MapPin className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">{order.address}</span>
+                                </p>
+                              )}
+                            </div>
+                            <span className="text-xs font-bold text-slate-600 dark:text-[#88A5B7]">
+                              {order.status === "delivered"
+                                ? "تحویل شده"
+                                : order.status === "shipped"
+                                ? "ارسال شده"
+                                : order.status === "in_production"
+                                ? "در خط مونتاژ"
+                                : "ثبت‌شده"}
+                            </span>
+                          </div>
+
+                          {/* Order Items */}
+                          <div className="space-y-2 bg-slate-50 dark:bg-[#183142] p-3.5 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/15">
+                            {order.items?.map((item: any, idx: number) => (
+                              <div key={idx} className="flex justify-between items-center text-xs">
+                                <div className="min-w-0">
+                                  <span className="font-bold text-slate-900 dark:text-white block truncate">
+                                    {item.persianName}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 dark:text-[#88A5B7] font-mono">
+                                    {item.capacity} · تعداد: {item.quantity || 1}
+                                  </span>
+                                </div>
+                                <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold shrink-0 mr-2">
+                                  {Number(item.price).toLocaleString("en-US")} تومان
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Total & Action Buttons ('Reorder') */}
+                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block">مبلغ کل سفارش:</span>
+                              <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
+                                {Number(order.totalAmount).toLocaleString("en-US")} تومان
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={reorderingOrderId === order.id}
+                                onClick={() => handleReorderProductOrder(order, false)}
+                                className="px-4 py-2 bg-[#E0680E] hover:bg-[#c6580a] disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>سفارش مجدد (Reorder)</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleReorderProductOrder(order, true)}
+                                className="px-3 py-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all"
+                              >
+                                <ShoppingBag className="w-3.5 h-3.5 text-[#F4B044]" />
+                                <span>انتقال مستقیم به سبد</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedOrder(order)}
+                                className="p-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-600 dark:text-slate-300 rounded-xl cursor-pointer transition-all"
+                                title="مشاهده پیش‌فاکتور"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 2. Past Service Bookings Sub-Section (with 'Request Repeat Service' button) */}
+            {(purchaseHistoryTypeFilter === "all" || purchaseHistoryTypeFilter === "services") && (
+              <div className="space-y-4 pt-2">
+                <div className="flex items-center justify-between px-1">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <Wrench className="w-4 h-4 text-[#E0680E]" />
+                    <span>نوبت‌های پیشین سرویس و بازدید فنی (Past Service Bookings)</span>
+                  </h3>
+                  <span className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                    {bookings.length} پرونده سرویس
+                  </span>
+                </div>
+
+                {bookings.filter((b) => {
+                  if (!purchaseHistorySearch.trim()) return true;
+                  const q = purchaseHistorySearch.toLowerCase();
+                  return `${b.trackingCode} ${b.serviceTypeLabel} ${b.equipmentType || ""} ${b.equipmentModel || ""} ${b.city} ${b.address}`.toLowerCase().includes(q);
+                }).length === 0 ? (
+                  <div className="bg-white dark:bg-[#112532] p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-3">
+                    <Wrench className="w-10 h-10 text-slate-400 mx-auto" />
+                    <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                      سابقه سرویسی مطابق جستجوی شما یافت نشد.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {bookings
+                      .filter((b) => {
+                        if (!purchaseHistorySearch.trim()) return true;
+                        const q = purchaseHistorySearch.toLowerCase();
+                        return `${b.trackingCode} ${b.serviceTypeLabel} ${b.equipmentType || ""} ${b.equipmentModel || ""} ${b.city} ${b.address}`.toLowerCase().includes(q);
+                      })
+                      .map((b) => {
+                        const statusBadge = getStatusBadgeInfo(b.status);
+                        return (
+                          <div
+                            key={b.id}
+                            className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md flex flex-col justify-between space-y-4"
+                          >
+                            <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2 text-xs">
+                                  <span className="font-mono font-black text-blue-600 dark:text-[#F4B044]">
+                                    {b.trackingCode}
+                                  </span>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-[11px] text-slate-400 font-mono">
+                                    {b.preferredDate}
+                                  </span>
+                                </div>
+                                <h4 className="font-black text-sm text-slate-900 dark:text-white">
+                                  {b.serviceTypeLabel}
+                                </h4>
+                                {b.equipmentType && (
+                                  <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                                    دستگاه: <strong className="text-slate-700 dark:text-slate-200">{b.equipmentType}</strong>
+                                    {b.equipmentModel ? ` (${b.equipmentModel})` : ""}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="text-[11px] font-bold text-slate-600 dark:text-[#88A5B7] shrink-0">
+                                {statusBadge.label}
+                              </span>
+                            </div>
+
+                            <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#183142] p-3.5 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/15">
+                              <div className="flex items-center gap-1.5">
+                                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <span className="truncate">{b.city} — {b.address}</span>
+                              </div>
+                              {b.assignedTechnician && (
+                                <div className="flex items-center gap-1.5 text-indigo-500 dark:text-indigo-300 font-semibold">
+                                  <UserIcon className="w-3.5 h-3.5 shrink-0" />
+                                  <span>تکنسین: {b.assignedTechnician}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Footer with 'Request Repeat Service' buttons */}
+                            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={repeatingBookingId === b.id}
+                                  onClick={() => handleRequestRepeatService(b, "instant")}
+                                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                                >
+                                  {repeatingBookingId === b.id ? (
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>درخواست تکرار سرویس (Request Repeat Service)</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRequestRepeatService(b, "prefill_form")}
+                                  className="px-3 py-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 rounded-xl text-[11px] font-bold cursor-pointer transition-all"
+                                >
+                                  تکرار با انتخاب تاریخ جدید
+                                </button>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setSelectedBookingDetail(b)}
+                                className="p-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-600 dark:text-slate-300 rounded-xl cursor-pointer transition-all"
+                                title="مشاهده پرونده فنی"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* TAB 0: TRACK ORDER & SERVICE SHIPMENT BY ID ('Track Order')           */}
+        {/* ===================================================================== */}
+        {activeTab === "track_order" && (
+          <div className="space-y-6" id="customer-track-order-section">
+            <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-5 h-5 text-[#E0680E]" />
+                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      رهگیری زنده سفارش تجهیزات و خدمات فنی (Track Order & Service)
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                    شناسه پیش‌فاکتور یا سفارش کالا (مانند <span className="font-mono font-bold text-slate-700 dark:text-slate-200">BF-ORD-99120</span>) و یا کد رهگیری سرویس دوره‌ای (مانند <span className="font-mono font-bold text-slate-700 dark:text-slate-200">BF-104920</span>) را وارد کنید تا وضعیت ساخت، ارسال مرسوله یا اعزام تکنسین نمایش داده شود.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={(e) => handleTrackById(e)} className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={trackInputId}
+                    onChange={(e) => setTrackInputId(e.target.value)}
+                    placeholder="شناسه سفارش یا کد رهگیری سرویس را وارد کنید (مثال: BF-ORD-99120 یا BF-104920)..."
+                    className="w-full pr-11 pl-4 py-3 bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-2xl text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isTrackingLookup}
+                  className="px-7 py-3 bg-[#E0680E] hover:bg-[#c6580a] disabled:opacity-50 text-white rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-md shadow-[#E0680E]/20 shrink-0"
+                >
+                  {isTrackingLookup ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Search className="w-4 h-4" />
+                  )}
+                  <span>استعلام و رهگیری وضعیت</span>
+                </button>
+              </form>
+
+              {/* Quick Sample & Existing IDs for One-Click Tracking */}
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <span className="text-[11px] text-slate-400 dark:text-[#88A5B7]">شناسه‌های فعال شما برای تست سریع:</span>
+                {orders.slice(0, 3).map((o: any) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => {
+                      setTrackInputId(o.id);
+                      handleTrackById(undefined, o.id);
+                    }}
+                    className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-[#E0680E]/15 hover:text-[#E0680E] text-slate-700 dark:text-slate-200 font-mono text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    {o.id} (سفارش کالا)
+                  </button>
+                ))}
+                {bookings.slice(0, 3).map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      setTrackInputId(b.trackingCode);
+                      handleTrackById(undefined, b.trackingCode);
+                    }}
+                    className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-[#E0680E]/15 hover:text-[#E0680E] text-slate-700 dark:text-slate-200 font-mono text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    {b.trackingCode} (سرویس فنی)
+                  </button>
+                ))}
+              </div>
+
+              {trackError && (
+                <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{trackError}</span>
+                </div>
+              )}
+
+              {/* Result 1: Tracked Product Shipment / Order */}
+              {trackedOrderResult && (
+                <div className="space-y-6 pt-4 border-t border-slate-100 dark:border-slate-800 animate-fade-in">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <Package className="w-4 h-4 text-[#E0680E]" />
+                        <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
+                          {trackedOrderResult.id}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-slate-500 dark:text-[#88A5B7]">
+                          خریدار: <strong className="text-slate-800 dark:text-white">{trackedOrderResult.buyerName}</strong>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-slate-500 dark:text-[#88A5B7]">
+                          تاریخ ثبت: <span className="font-mono">{trackedOrderResult.createdAt}</span>
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-[#88A5B7] flex items-center gap-1.5 pt-1">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span>مقصد ارسال محموله: {trackedOrderResult.address}</span>
+                      </p>
+                    </div>
+                    <div className="text-left shrink-0">
+                      <span className="text-[10px] text-slate-400 block">مبلغ کل فاکتور:</span>
+                      <span className="font-mono font-black text-sm text-emerald-500">
+                        {Number(trackedOrderResult.totalAmount || 0).toLocaleString("en-US")} تومان
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Interactive Shipment & Factory Production Timeline */}
+                  <OrderTimeline
+                    status={trackedOrderResult.status || "pending_review"}
+                    createdAt={trackedOrderResult.createdAt || "1405/04/10"}
+                    orderId={trackedOrderResult.id}
+                  />
+
+                  {/* Ordered Items List */}
+                  <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 space-y-3">
+                    <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      اقلام موجود در مرسوله ({trackedOrderResult.items?.length || 0} قلم):
+                    </h4>
+                    <div className="divide-y divide-slate-200/60 dark:divide-slate-700/60">
+                      {trackedOrderResult.items?.map((item: any, idx: number) => (
+                        <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
+                          <div>
+                            <span className="font-bold text-slate-900 dark:text-white">{item.persianName}</span>
+                            <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] mr-2 font-mono">
+                              ({item.capacity} · تعداد: {item.quantity || 1})
+                            </span>
+                          </div>
+                          <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                            {Number(item.price || 0).toLocaleString("en-US")} تومان
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Result 2: Tracked HVAC Service / Maintenance Request */}
+              {trackedServiceResult && (
+                <div className="space-y-5 pt-4 border-t border-slate-100 dark:border-slate-800 animate-fade-in">
+                  <MaintenanceTimelineStepper
+                    booking={trackedServiceResult}
+                    compact={false}
+                    onStatusChange={async (id, nextStatus) => {
+                      await handleUpdateBookingStatus(id, nextStatus);
+                      setTrackedServiceResult((prev) =>
+                        prev ? { ...prev, status: nextStatus } : null
+                      );
+                    }}
+                    isUpdating={isUpdatingStatus}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ===================================================================== */}
         {/* TAB 1: SERVICE HISTORY SECTION (FETCHED FROM 'maintenance_bookings') */}
@@ -950,12 +1792,9 @@ export default function CustomerDashboard({
                     <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                       سابقه درخواست‌های سرویس و نگهداری (Service History)
                     </h2>
-                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 text-[10px] font-mono font-bold">
-                      maintenance_bookings
-                    </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                    مشاهده وضعیت لحظه‌ای بازدیدهای دوره‌ای، تعمیرات و اعزام تکنسین ثبت‌شده در جدول <code className="font-mono">maintenance_bookings</code> پایگاه داده.
+                    مشاهده وضعیت لحظه‌ای بازدیدهای دوره‌ای، تعمیرات و اعزام تکنسین و امکان ثبت مجدد سرویس دوره‌ای.
                   </p>
                 </div>
 
@@ -1121,8 +1960,17 @@ export default function CustomerDashboard({
                       </div>
 
                       {/* Card Footer Actions */}
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={repeatingBookingId === b.id}
+                            onClick={() => handleRequestRepeatService(b, "instant")}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>درخواست تکرار سرویس</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => setSelectedBookingDetail(b)}
@@ -1131,19 +1979,6 @@ export default function CustomerDashboard({
                             <Eye className="w-3.5 h-3.5 text-[#F4B044]" />
                             <span>جزئیات و تایم‌لاین</span>
                           </button>
-                          {b.status !== "cancelled" && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedTimelineBookingId(b.id);
-                                const el = document.getElementById("customer-maintenance-visual-timeline");
-                                el?.scrollIntoView({ behavior: "smooth", block: "center" });
-                              }}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#E0680E]/10 hover:bg-[#E0680E]/20 text-[#E0680E] dark:text-[#F4B044] text-[10px] font-bold cursor-pointer transition-all"
-                            >
-                              نمایش در تایم‌لاین بالا
-                            </button>
-                          )}
                           {b.status === "pending" && (
                             <button
                               type="button"
@@ -1157,7 +1992,11 @@ export default function CustomerDashboard({
 
                         <button
                           type="button"
-                          onClick={() => setCurrentTab("track")}
+                          onClick={() => {
+                            setActiveTab("track_order");
+                            setTrackInputId(b.trackingCode);
+                            handleTrackById(undefined, b.trackingCode);
+                          }}
                           className="text-[#E0680E] hover:underline text-xs font-bold flex items-center gap-1 cursor-pointer"
                         >
                           <span>رهگیری زنده</span>
@@ -1180,7 +2019,7 @@ export default function CustomerDashboard({
                 <ShoppingBag className="w-12 h-12 text-slate-400 mx-auto" />
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">هنوز سفارشی ثبت نکرده‌اید</h3>
                 <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                  برای سفارش دستگاه زنت آرون تهویه، چیلر، پکیج یا قطعات مصرفی به فروشگاه مراجعه فرمایید.
+                  برای سفارش دستگاه زنت، چیلر، پکیج یا قطعات مصرفی به فروشگاه مراجعه فرمایید.
                 </p>
                 <button
                   onClick={() => setCurrentTab("store")}
@@ -1228,13 +2067,36 @@ export default function CustomerDashboard({
                           {Number(order.totalAmount).toLocaleString("fa-IR-u-nu-latn")} تومان
                         </span>
                       </div>
-                      <button
-                        onClick={() => setSelectedOrder(order)}
-                        className="px-3.5 py-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-[#F4B044]" />
-                        <span>مشاهده پیش‌فاکتور</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={reorderingOrderId === order.id}
+                          onClick={() => handleReorderProductOrder(order, false)}
+                          className="px-3.5 py-2 bg-[#E0680E] hover:bg-[#c6580a] disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>سفارش مجدد (Reorder)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab("track_order");
+                            setTrackInputId(order.id);
+                            handleTrackById(undefined, order.id);
+                          }}
+                          className="px-3.5 py-2 bg-[#E0680E]/15 hover:bg-[#E0680E]/25 text-[#E0680E] dark:text-[#F4B044] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                        >
+                          <Truck className="w-3.5 h-3.5" />
+                          <span>رهگیری ارسال</span>
+                        </button>
+                        <button
+                          onClick={() => setSelectedOrder(order)}
+                          className="px-3.5 py-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#F4B044]" />
+                          <span>مشاهده پیش‌فاکتور</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1252,7 +2114,7 @@ export default function CustomerDashboard({
                   ثبت درخواست جدید بازدید فنی و سرویس دوره‌ای
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                  درخواست شما مستقیماً در جدول <code className="font-mono text-cyan-400">maintenance_bookings</code> ذخیره شده و در تایم‌لاین پیشرفت و سابقه خدمات قابل پیگیری است.
+                  درخواست شما مستقیماً در سامانه خدمات ثبت شده و در تایم‌لاین پیشرفت و سابقه خدمات قابل پیگیری است.
                 </p>
               </div>
             </div>
@@ -1260,7 +2122,7 @@ export default function CustomerDashboard({
             {submitSuccessCode ? (
               <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center space-y-3">
                 <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-                <h4 className="text-base font-bold text-slate-900 dark:text-white">درخواست شما در جدول maintenance_bookings ثبت شد</h4>
+                <h4 className="text-base font-bold text-slate-900 dark:text-white">درخواست سرویس شما با موفقیت ثبت شد</h4>
                 <p className="text-xs text-slate-500 dark:text-slate-300">
                   کد رهگیری اختصاصی شما:
                 </p>
@@ -1319,7 +2181,7 @@ export default function CustomerDashboard({
                       onChange={(e) => setEquipmentType(e.target.value)}
                       className="w-full bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#F4B044]"
                     >
-                      <option value="دستگاه زنت کوپل مستقیم آرون تهویه">دستگاه زنت کوپل مستقیم آرون تهویه</option>
+                      <option value="دستگاه زنت کوپل مستقیم شمرون تاسیسات">دستگاه زنت کوپل مستقیم شمرون تاسیسات</option>
                       <option value="مینی چیلر و فن‌کویل شمرون تاسیسات">مینی چیلر و فن‌کویل شمرون تاسیسات</option>
                       <option value="دستگاه تصفیه آب ۶ مرحله‌ای تایوانی (ANMAX / AQUA-e)">دستگاه تصفیه آب ۶ مرحله‌ای تایوانی (ANMAX / AQUA-e)</option>
                       <option value="فیلتر سرامیکی دالتون و ممبران فیلمتک داپونت">فیلتر سرامیکی دالتون و ممبران فیلمتک داپونت</option>
@@ -1466,7 +2328,7 @@ export default function CustomerDashboard({
                   className="w-full sm:w-auto px-8 py-3 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl shadow-lg shadow-[#E0680E]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingService ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Wrench className="w-4 h-4" />}
-                  <span>ثبت در جدول maintenance_bookings و صدور کد رهگیری</span>
+                  <span>ثبت درخواست سرویس و صدور کد رهگیری</span>
                 </button>
               </form>
             )}

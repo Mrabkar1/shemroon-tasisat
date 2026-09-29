@@ -68,7 +68,7 @@ export default function AdminSiteSupportControlCenter({
     announcementBanner: {
       enabled: true,
       badge: "اطلاعیه پشتیبانی",
-      text: "فروش مستقیم دستگاه‌های زنت کوپل مستقیم آرون تهویه و تصفیه آب ۶ مرحله‌ای تایوانی با ۲۴ ماه گارانتی طلایی و نصب رایگان",
+      text: "فروش مستقیم دستگاه‌های زنت کوپل مستقیم شمرون تاسیسات و تصفیه آب ۶ مرحله‌ای تایوانی با ۲۴ ماه گارانتی طلایی و نصب رایگان",
       type: "promo",
       actionLabel: "مشاهده کاتالوگ",
       targetTab: "store",
@@ -898,7 +898,7 @@ export default function AdminSiteSupportControlCenter({
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">
-                  تلفن مستقیم کارخانه آرون تهویه:
+                  تلفن مستقیم کارخانه شمرون تاسیسات:
                 </label>
                 <input
                   type="text"
@@ -1509,7 +1509,7 @@ export default function AdminSiteSupportControlCenter({
                   دانلود فول‌بکاپ کل دیتابیس سایت
                 </h4>
                 <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] leading-relaxed">
-                  دریافت فایل یکپارچه JSON شامل کل محصولات، سفارشات، نوبت‌های سرویس، کاربران، تیکت‌ها، اسناد RAG و تنظیمات سایت.
+                  دریافت فایل یکپارچه JSON شامل کل محصولات، سفارشات، نوبت‌های سرویس، کاربران، تیکت‌ها، اسناد فنی و تنظیمات سایت.
                 </p>
               </div>
               <button

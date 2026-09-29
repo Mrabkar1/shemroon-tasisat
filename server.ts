@@ -139,7 +139,7 @@ const authLoginLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxRequests: 20,
   keyPrefix: "auth_login",
-  errorMessage: "تلاش‌های ورود غیرمجاز متوالی. حساب شما موقتاً به مدت  دقیقه محدود شد (Auth Security Limit).",
+  errorMessage: "تلاش‌های ورود غیرمجاز متوالی. حساب شما موقتاً به مدت ۱۵ دقیقه محدود شد (Auth Security Limit).",
 });
 
 // Apply global rate limiter to all API endpoints
@@ -308,7 +308,7 @@ function authenticateToken(req: Request & { user?: UserSession }, res: Response,
   next();
 }
 
-function requireRole(allowedRoles: ("admin" | "supervisor" | "customer")[]) {
+function requireRole(allowedRoles: ("admin" | "seo_admin" | "supervisor" | "customer")[]) {
   return (req: Request & { user?: UserSession }, res: Response, next: NextFunction) => {
     if (!req.user || !allowedRoles.includes(req.user.role)) {
       return res.status(403).json({ success: false, error: "سطح دسترسی شما برای این عملیات کافی نیست (Forbidden)." });
@@ -906,27 +906,27 @@ const ragKnowledgeBase = [
   {
     id: "rag-02",
     title: "کمپرسورهای برودتی کارخانه به‌آفرین",
-    content: "شرکت به‌آفرین در چیلرهای تراکمی خود به طور استاندارد از کمپرسورهای اسکرال برند دانفوس (Danfoss) فرانسه یا کمپرسورهای اسکرو برند بیتزر (Bitzer) آلمان استفاده می‌کند. کمپرسورهای بیتزر مجهز به سیستم کنترل ظرفیت پله‌ای (Capacity Control) ٪، ٪، ٪ و ٪ هستند که به کاهش چشمگیر مصرف برق کمک می‌کند. روغن مصرفی استاندارد برای کمپرسورهای بیتزر با گاز R134a از نوع BSE170 و برای گاز R22 از نوع B320SH می‌باشد."
+    content: "شرکت به‌آفرین در چیلرهای تراکمی خود به طور استاندارد از کمپرسورهای اسکرال برند دانفوس (Danfoss) فرانسه یا کمپرسورهای اسکرو برند بیتزر (Bitzer) آلمان استفاده می‌کند. کمپرسورهای بیتزر مجهز به سیستم کنترل ظرفیت پله‌ای (Capacity Control) ۲۵٪، ۵٪، ۷۵٪ و ۱٪ هستند که به کاهش چشمگیر مصرف برق کمک می‌کند. روغن مصرفی استاندارد برای کمپرسورهای بیتزر با گاز R134a از نوع BSE170 و برای گاز R22 از نوع B320SH می‌باشد."
   },
   {
     id: "rag-03",
     title: "سیستم‌های VRF مرکزی هوشمند به‌آفرین",
-    content: "سیستم‌های جریان متغیر مبرد (VRF) به‌آفرین مجهز به کمپرسورهای تمام اینورتر DC برند میتسوبیشی الکتریک هستند. این سیستم‌ها قابلیت کارکرد در شرایط اقلیمی فوق حاره‌ای ایران (تا دمای محیطی  درجه سانتی‌گراد) را دارا بوده و امکان لوله‌کشی عمودی تا ارتفاع  متر و طول لوله‌کشی کل تا  متر را فراهم می‌کنند. مبرد استفاده شده گاز R410A سازگار با لایه اوزون است."
+    content: "سیستم‌های جریان متغیر مبرد (VRF) به‌آفرین مجهز به کمپرسورهای تمام اینورتر DC برند میتسوبیشی الکتریک هستند. این سیستم‌ها قابلیت کارکرد در شرایط اقلیمی فوق حاره‌ای ایران (تا دمای محیطی ۵۲ درجه سانتی‌گراد) را دارا بوده و امکان لوله‌کشی عمودی تا ارتفاع ۵ متر و طول لوله‌کشی کل تا ۳ متر را فراهم می‌کنند. مبرد استفاده شده گاز R410A سازگار با لایه اوزون است."
   },
   {
     id: "rag-04",
     title: "مشخصات فن کویل‌های به آفرین",
-    content: "فن کویل‌های سقفی توکار و زمینی به‌آفرین در ظرفیت‌های ، ، ، ، ،  و  CFM تولید می‌شوند. الکتروموتورهای مصرفی از برند تکو (TECO) یا الکتروژن با کلاس عایق‌بندی B و فوق‌العاده کم‌صدا می‌باشند. کویل‌های سه ردیفه مسی با فین‌های آلومینیومی هایدروفیلیک (ضد رسوب و خوردگی) راندمان انتقال حرارت را به بالاترین سطح ممکن می‌رسانند."
+    content: "فن کویل‌های سقفی توکار و زمینی به‌آفرین در ظرفیت‌های ۲، ۳، ۴، ۶، ۸، ۱ و ۱۲ CFM تولید می‌شوند. الکتروموتورهای مصرفی از برند تکو (TECO) یا الکتروژن با کلاس عایق‌بندی B و فوق‌العاده کم‌صدا می‌باشند. کویل‌های سه ردیفه مسی با فین‌های آلومینیومی هایدروفیلیک (ضد رسوب و خوردگی) راندمان انتقال حرارت را به بالاترین سطح ممکن می‌رسانند."
   },
   {
     id: "rag-05",
     title: "سیاست‌های سرویس و نگهداری واحد نظارت",
-    content: "طبق پروتکل‌های نگهداری به‌آفرین، چیلرهای صنعتی باید در شروع فصل بهار (قبل از استارت مجدد) اسیدشویی شوند و سلامت ترموستات ضد یخ‌زدگی (Anti-freeze) آن‌ها بررسی شود. همچنین تابلو برق کنترل باید ماهیانه بادگیری شده و اتصالات کنتاکتورها آچارکشی گردند. فشار گازهای مکش و دهش باید هر  روز یک‌بار توسط تکنسین کشیک ثبت و در سیستم هوش ناظر آپلود شود."
+    content: "طبق پروتکل‌های نگهداری به‌آفرین، چیلرهای صنعتی باید در شروع فصل بهار (قبل از استارت مجدد) اسیدشویی شوند و سلامت ترموستات ضد یخ‌زدگی (Anti-freeze) آن‌ها بررسی شود. همچنین تابلو برق کنترل باید ماهیانه بادگیری شده و اتصالات کنتاکتورها آچارکشی گردند. فشار گازهای مکش و دهش باید هر ۱۵ روز یک‌بار توسط تکنسین کشیک ثبت و در سیستم هوش ناظر آپلود شود."
   },
   {
     id: "rag-06",
-    title: "مشخصات فنی دستگاه زنت سرمایشی و گرمایشی آرون تهویه",
-    content: "دستگاه‌های زنت سرمایشی و گرمایشی آرون تهویه مجهز به الکتروموتور و فن کوپل مستقیم (بدون پولی و تسمه و یاتاقان) ضدآب با قابلیت تنظیم دور از طریق دیمر طرح فیش باخ، استراکچر آلومینیوم آندایز شده پروفیل ۳ سانتی با کرنرهای پلی‌آمید، بدنه گالوانیزه کوره ای ضدزنگ، عایق‌بندی کامل ۶ جداره دستگاه از داخل، تشت مجزا از بدنه و سیستم سرمایشی پد سلولزی با ضخامت ۱۰ یا ۱۵ سانتی‌متر هستند. همچنین مجهز به ترموستات لمسی دیجیتال با کنترل ۵ سرعت فن، وای‌فای و سیستم خودکار ضد رسوب و پمپ تخلیه می‌باشند."
+    title: "مشخصات فنی دستگاه زنت سرمایشی و گرمایشی شمرون تاسیسات",
+    content: "دستگاه‌های زنت سرمایشی و گرمایشی شمرون تاسیسات مجهز به الکتروموتور و فن کوپل مستقیم (بدون پولی و تسمه و یاتاقان) ضدآب با قابلیت تنظیم دور از طریق دیمر طرح فیش باخ، استراکچر آلومینیوم آندایز شده پروفیل ۳ سانتی با کرنرهای پلی‌آمید، بدنه گالوانیزه کوره ای ضدزنگ، عایق‌بندی کامل ۶ جداره دستگاه از داخل، تشت مجزا از بدنه و سیستم سرمایشی پد سلولزی با ضخامت ۱۰ یا ۱۵ سانتی‌متر هستند. همچنین مجهز به ترموستات لمسی دیجیتال با کنترل ۵ سرعت فن، وای‌فای و سیستم خودکار ضد رسوب و پمپ تخلیه می‌باشند."
   }
 ];
 
@@ -1004,13 +1004,13 @@ const serviceBookings: ServiceBooking[] = [
     city: "تهران",
     serviceType: "maintenance",
     serviceTypeLabel: "سرویس دوره‌ای چیلر",
-    preferredDate: "//",
-    preferredTime: "ساعت  الی ",
-    address: "تهران، خیابان ولیعصر، برج ونک، طبقه ",
+    preferredDate: "۱۴۵/۴/۱۵",
+    preferredTime: "ساعت ۱ الی ۱۴",
+    address: "تهران، خیابان ولیعصر، برج ونک، طبقه ۵",
     description: "نیاز به اسیدشویی و عیب‌یابی بورد کنترل چیلر تراکمی برند به‌آفرین",
     trackingCode: "BF-554422",
     status: "scheduled",
-    createdAt: "//"
+    createdAt: "۱۴۵/۴/۱"
   }
 ];
 
@@ -1020,13 +1020,13 @@ const orders: Order[] = [
     buyerName: "امیرحسین رضایی",
     nationalId: "0012233445",
     phone: "09121234567",
-    address: "تهران، سعادت آباد، بلوار پاکنژاد، پلاک ",
+    address: "تهران، سعادت آباد، بلوار پاکنژاد، پلاک ۱۲",
     items: [
       { productId: "p1", persianName: "چیلر تراکمی اسکرال هواخنک", capacity: "15 تن تبرید", quantity: 1, price: 680000000 }
     ],
     totalAmount: 680000000,
     status: "in_production",
-    createdAt: "//"
+    createdAt: "۱۴۵/۳/۲۵"
   }
 ];
 
@@ -1080,7 +1080,7 @@ app.post("/api/hvac-advisor", aiEngineLimiter, async (req, res) => {
     `;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.8-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -1272,7 +1272,7 @@ app.post("/api/service-booking", (req, res) => {
     serviceType,
     serviceTypeLabel: serviceTypeLabel || "خدمات فنی",
     preferredDate,
-    preferredTime: preferredTime || "ساعت 	 الی ",
+    preferredTime: preferredTime || "ساعت ۹ الی ۱۷",
     address: address.trim(),
     description: description ? description.trim() : "",
     trackingCode,
@@ -1342,7 +1342,7 @@ app.get("/api/track-all/:phone", (req, res) => {
 const adminUsers = [
   { uid: "usr-01", email: "admin@shemron-tasisat.ir", displayName: "مهندس شمرونی (مدیر ارشد)", role: "admin", phoneNumber: "02133003658" },
   { uid: "usr-02", email: "supervisor@shemron-tasisat.ir", displayName: "مهندس علوی (ناظر فنی)", role: "supervisor", phoneNumber: "09121112233" },
-  { uid: "usr-03", email: "tech1@shemron-tasisat.ir", displayName: "تکنسین کاظمی (گروه اعزام )", role: "engineer", phoneNumber: "09123334455" },
+  { uid: "usr-03", email: "tech1@shemron-tasisat.ir", displayName: "تکنسین کاظمی (گروه اعزام ۱)", role: "engineer", phoneNumber: "09123334455" },
   { uid: "usr-04", email: "client@gmail.com", displayName: "حمید کاویانی (مشتری حقوقی)", role: "client", phoneNumber: "09125556677" },
 ];
 
@@ -1350,19 +1350,19 @@ let serverProducts = [
   {
     id: "mini-chiller-inv-5",
     name: "Inverter Residential Mini Chiller - BEHAFARIN 5TR",
-    persianName: "مینی چیلر آپارتمانی و ویلایی  تن تبرید اینورتر",
+    persianName: "مینی چیلر آپارتمانی و ویلایی ۵ تن تبرید اینورتر",
     category: "cooling",
     categoryLabel: "سرمایش خانگی و آپارتمانی",
     description: "مینی چیلر تک‌فاز تمام اینورتر فوق‌العاده بی‌صدا و کم‌مصرف، ویژه نصب در بالکن، تراس یا پشت‌بام ویلاها و آپارتمان‌های لوکس.",
-    detailedDescription: "مینی چیلر اینورتر خانگی شمرون تاسیسات با کمپرسور اسکرال Panasonic/Mitsubishi، مصرف برق را تا ٪ کاهش می‌دهد.",
+    detailedDescription: "مینی چیلر اینورتر خانگی شمرون تاسیسات با کمپرسور اسکرال Panasonic/Mitsubishi، مصرف برق را تا ۴۵٪ کاهش می‌دهد.",
     price: 165000000,
-    priceFormatted: ",, تومان",
+    priceFormatted: "۱۶۵,, تومان",
     brand: "شمرون تاسیسات (SHEMRON)",
     rating: 4.9,
-    capacity: " تن تبرید (مناسب تا  متر مربع)",
+    capacity: "۵ تن تبرید (مناسب تا ۲۵ متر مربع)",
     specs: [
       { label: "نوع کمپرسور", value: "اسکرال تمام اینورتر (DC Inverter Scroll)" },
-      { label: "سطح صدا", value: "فوق‌العاده کم‌صدا ( دسی‌بل)" }
+      { label: "سطح صدا", value: "فوق‌العاده کم‌صدا (۳۸ دسی‌بل)" }
     ],
     features: ["عملکرد بی‌صدا", "ترموستات لمسی"],
     image: "mini-chiller",
@@ -1371,18 +1371,18 @@ let serverProducts = [
   {
     id: "condensing-boiler-32",
     name: "Smart Wall-Hung Condensing Package - 32kW",
-    persianName: "پکیج دیواری چگالشی هوشمند  هزار شمرون تاسیسات",
+    persianName: "پکیج دیواری چگالشی هوشمند ۳۲ هزار شمرون تاسیسات",
     category: "heating",
     categoryLabel: "گرمایش و آبگرم خانگی",
-    description: "پکیج دیواری کم‌مصرف دو مبدله با بازدهی ٪، تامین همزمان گرمایش رادیاتور/گرمایش از کف.",
-    detailedDescription: "پکیج چگالشی خانگی شمرون تاسیسات با بازیافت حرارت نهان بخار آب، تا ٪ مصرف گاز خانوار را کاهش می‌دهد.",
+    description: "پکیج دیواری کم‌مصرف دو مبدله با بازدهی ۱۸٪، تامین همزمان گرمایش رادیاتور/گرمایش از کف.",
+    detailedDescription: "پکیج چگالشی خانگی شمرون تاسیسات با بازیافت حرارت نهان بخار آب، تا ۳۵٪ مصرف گاز خانوار را کاهش می‌دهد.",
     price: 48000000,
-    priceFormatted: ",, تومان",
+    priceFormatted: "۴۸,, تومان",
     brand: "شمرون تاسیسات (Riello OEM)",
     rating: 4.9,
-    capacity: " کیلووات (مناسب واحدهای تا  متر)",
+    capacity: "۳۲ کیلووات (مناسب واحدهای تا ۲۴ متر)",
     specs: [
-      { label: "ظرفیت حرارتی", value: ", کیلوکالری بر ساعت" }
+      { label: "ظرفیت حرارتی", value: "۳۲, کیلوکالری بر ساعت" }
     ],
     features: ["پمپ سیرکولاتور هوشمند", "صفحه لمسی"],
     image: "package",
@@ -1391,18 +1391,18 @@ let serverProducts = [
   {
     id: "fancoil-concealed-600",
     name: "Ultra-Quiet Slim Fan Coil - 600 CFM",
-    persianName: "فن کویل سقفی توکار فوق باریک و کم‌صدا  CFM",
+    persianName: "فن کویل سقفی توکار فوق باریک و کم‌صدا ۶ CFM",
     category: "ventilation",
     categoryLabel: "تهویه و هوای مطبوع خانگی",
-    description: "فن‌کویل سقفی توکار با ارتفاع باریک  سانتی‌متر، کویل مسی سه‌ردیفه پربازده.",
+    description: "فن‌کویل سقفی توکار با ارتفاع باریک ۱۸ سانتی‌متر، کویل مسی سه‌ردیفه پربازده.",
     detailedDescription: "طراحی نازک و مهندسی این فن‌کویل امکان نصب در کوتاه‌ترین سقف‌های کاذب آپارتمانی را می‌دهد.",
     price: 18500000,
-    priceFormatted: ",, تومان",
+    priceFormatted: "۱۸,۵, تومان",
     brand: "شمرون تاسیسات (SHEMRON)",
     rating: 4.8,
-    capacity: " CFM (مناسب فضاهای تا  متر)",
+    capacity: "۶ CFM (مناسب فضاهای تا ۵۵ متر)",
     specs: [
-      { label: "ارتفاع بدنه", value: "تنها  سانتی‌متر" }
+      { label: "ارتفاع بدنه", value: "تنها ۱۸ سانتی‌متر" }
     ],
     features: ["بی‌صدا", "عایق بدنه"],
     image: "fancoil",
@@ -1411,14 +1411,14 @@ let serverProducts = [
   {
     id: "arun-zent-horizontal-direct",
     name: "Arun HVAC Horizontal Direct-Drive ZENT Unit",
-    persianName: "دستگاه زنت سرمایشی و گرمایشی افقی آرون تهویه (کوپل مستقیم)",
+    persianName: "دستگاه زنت سرمایشی و گرمایشی افقی شمرون تاسیسات (کوپل مستقیم)",
     category: "zent",
     categoryLabel: "دستگاه زنت و هوارسان",
     description: "دستگاه زنت سرمایشی و گرمایشی افقی با الکتروموتور و فن کوپل مستقیم ضدآب، استراکچر آلومینیوم آندایز شده ۳ سانتی و بدنه ۶ جداره عایق‌بندی شده.",
-    detailedDescription: "دستگاه زنت سرمایشی و گرمایشی آرون تهویه با الکتروموتور کوپل مستقیم بدون پولی و تسمه، استراکچر ۳ سانت آلومینیومی، پد سلولزی ۱۰ و ۱۵ سانتی‌متر و تشت مجزا.",
+    detailedDescription: "دستگاه زنت سرمایشی و گرمایشی شمرون تاسیسات با الکتروموتور کوپل مستقیم بدون پولی و تسمه، استراکچر ۳ سانت آلومینیومی، پد سلولزی ۱۰ و ۱۵ سانتی‌متر و تشت مجزا.",
     price: 78000000,
     priceFormatted: "۷۸,۰۰۰,۰۰۰ تومان",
-    brand: "آرون تهویه (ARUN HVAC)",
+    brand: "شمرون تاسیسات",
     rating: 5.0,
     capacity: "۴۰۰۰ تا ۱۲۰۰۰ CFM",
     specs: [
@@ -1432,14 +1432,14 @@ let serverProducts = [
   {
     id: "arun-zent-vertical-two-tier",
     name: "Arun HVAC Vertical Two-Tier ZENT Air Handling Unit",
-    persianName: "دستگاه زنت عمودی و ایستاده دو طبقه آرون تهویه",
+    persianName: "دستگاه زنت عمودی و ایستاده دو طبقه شمرون تاسیسات",
     category: "zent",
     categoryLabel: "دستگاه زنت و هوارسان",
     description: "دستگاه زنت ایستاده عمودی با حداقل سطح اشغال، فن کوپل مستقیم در طبقه بالا، پد سلولزی ۱۵ سانتی و بدنه تمام عایق ۶ جداره.",
-    detailedDescription: "دستگاه زنت عمودی و ایستاده دو طبقه آرون تهویه برای پروژه‌های با محدودیت فضا با الکتروموتور کوپل مستقیم ضدآب بدون پولی و تسمه.",
+    detailedDescription: "دستگاه زنت عمودی و ایستاده دو طبقه شمرون تاسیسات برای پروژه‌های با محدودیت فضا با الکتروموتور کوپل مستقیم ضدآب بدون پولی و تسمه.",
     price: 94000000,
     priceFormatted: "۹۴,۰۰۰,۰۰۰ تومان",
-    brand: "آرون تهویه (ARUN HVAC)",
+    brand: "شمرون تاسیسات",
     rating: 4.9,
     capacity: "۵۰۰۰ تا ۱۵۰۰۰ CFM",
     specs: [
@@ -1453,14 +1453,14 @@ let serverProducts = [
   {
     id: "arun-zent-touch-thermostat-wifi",
     name: "Arun HVAC Smart Touch ZENT Thermostat WiFi",
-    persianName: "ترموستات لمسی هوشمند دستگاه زنت آرون تهویه (وای‌فای)",
+    persianName: "ترموستات لمسی هوشمند دستگاه زنت شمرون تاسیسات (وای‌فای)",
     category: "automation",
     categoryLabel: "هوشمندسازی و ترموستات زنت",
     description: "ترموستات لمسی مدرن با کنترل دمای محیط، تنظیم فن در ۵ سرعت، نشانگر دیجیتال، اتصال وای‌فای و سیستم خودکار ضد رسوب و پمپ تخلیه.",
-    detailedDescription: "ترموستات لمسی هوشمند آرون تهویه جهت کنترل دقیق دمای محیط با ۵ دور سرعت فن، وای‌فای و فعال‌سازی اتوماتیک پمپ تخلیه ضد رسوب.",
+    detailedDescription: "ترموستات لمسی هوشمند شمرون تاسیسات جهت کنترل دقیق دمای محیط با ۵ دور سرعت فن، وای‌فای و فعال‌سازی اتوماتیک پمپ تخلیه ضد رسوب.",
     price: 5400000,
     priceFormatted: "۵,۴۰۰,۰۰۰ تومان",
-    brand: "آرون تهویه (ARUN HVAC)",
+    brand: "شمرون تاسیسات",
     rating: 5.0,
     capacity: "انواع زنت و ایرواشر",
     specs: [
@@ -1474,14 +1474,14 @@ let serverProducts = [
   {
     id: "arun-cellulose-pad-10-15",
     name: "Arun HVAC High-Efficiency Cellulose Cooling Pad 10-15cm",
-    persianName: "پد سلولزی زنت با حداکثر راندمان خنکی آرون تهویه (۱۰ و ۱۵ سانتی‌متر)",
+    persianName: "پد سلولزی زنت با حداکثر راندمان خنکی شمرون تاسیسات (۱۰ و ۱۵ سانتی‌متر)",
     category: "cooling",
     categoryLabel: "سیستم سرمایشی زنت",
     description: "پد سلولزی مخصوص دستگاه زنت با حداکثر راندمان خنکی در ضخامت‌های ۱۰ و ۱۵ سانتی‌متر، ضد رسوب و ضد شوره.",
-    detailedDescription: "پدهای سلولزی مرغوب آرون تهویه در ضخامت‌های ۱۰ و ۱۵ سانتی‌متر با بیشترین سطح تبخیر و راندمان خنک‌کنندگی بالا.",
+    detailedDescription: "پدهای سلولزی مرغوب شمرون تاسیسات در ضخامت‌های ۱۰ و ۱۵ سانتی‌متر با بیشترین سطح تبخیر و راندمان خنک‌کنندگی بالا.",
     price: 3200000,
     priceFormatted: "۳,۲۰۰,۰۰۰ تومان",
-    brand: "آرون تهویه (ARUN HVAC)",
+    brand: "شمرون تاسیسات",
     rating: 4.9,
     capacity: "ضخامت ۱۰ یا ۱۵ سانتی‌متر",
     specs: [
@@ -2020,11 +2020,11 @@ app.post("/api/admin/products", (req, res) => {
     persianName: String(persianName).trim(),
     category,
     categoryLabel: CATEGORY_LABELS_MAP[category] || "تجهیزات تاسیساتی",
-    description: description || "تجهیزات تخصصی شمرون تاسیسات و آرون تهویه با گارانتی معتبر.",
+    description: description || "تجهیزات تخصصی شمرون تاسیسات با گارانتی معتبر.",
     detailedDescription:
       detailedDescription ||
       description ||
-      "توضیحات فنی کامل محصول شمرون تاسیسات و آرون تهویه با ۲۴ ماه گارانتی طلایی.",
+      "توضیحات فنی کامل محصول شمرون تاسیسات با ۲۴ ماه گارانتی طلایی.",
     price: numPrice,
     priceFormatted: numPrice.toLocaleString("fa-IR-u-nu-latn") + " تومان",
     brand: brand || "شمرون تاسیسات (SHEMRON)",
@@ -2230,7 +2230,7 @@ let globalSiteSettings: GlobalSiteSettings = {
   announcementBanner: {
     enabled: true,
     badge: "اطلاعیه پشتیبانی",
-    text: "فروش مستقیم دستگاه‌های زنت کوپل مستقیم آرون تهویه و تصفیه آب ۶ مرحله‌ای تایوانی با ۲۴ ماه گارانتی طلایی و نصب رایگان",
+    text: "فروش مستقیم دستگاه‌های زنت کوپل مستقیم شمرون تاسیسات و تصفیه آب ۶ مرحله‌ای تایوانی با ۲۴ ماه گارانتی طلایی و نصب رایگان",
     type: "promo",
     actionLabel: "مشاهده کاتالوگ",
     targetTab: "store",
@@ -2279,7 +2279,7 @@ const supportTickets: SupportTicketItem[] = [
     category: "technical",
     priority: "urgent",
     status: "open",
-    message: "سلام، برای پنت‌هاوس ۳۲۰ متری در زعفرانیه قصد سفارش ۲ دستگاه زنت افقی کوپل مستقیم آرون تهویه را داریم. لطفاً ابعاد دقیق دهانه کانال و آمپراژ مصرفی را تایید فرمایید.",
+    message: "سلام، برای پنت‌هاوس ۳۲۰ متری در زعفرانیه قصد سفارش ۲ دستگاه زنت افقی کوپل مستقیم شمرون تاسیسات را داریم. لطفاً ابعاد دقیق دهانه کانال و آمپراژ مصرفی را تایید فرمایید.",
     createdAt: "۱۰ دقیقه پیش",
   },
   {
@@ -2495,7 +2495,7 @@ const supportChatConversations: SupportChatConversation[] = [
         id: "m-101-2",
         sender: "user",
         senderName: "مهندس آرش کامرانی",
-        text: "سلام وقت بخیر، ما ۲ دستگاه زنت کوپل مستقیم افقی آرون تهویه تحویل گرفتیم. برای نصب و راه‌اندازی و تایید برگ گارانتی چه زمانی تکنسین اعزام می‌شود؟",
+        text: "سلام وقت بخیر، ما ۲ دستگاه زنت کوپل مستقیم افقی شمرون تاسیسات تحویل گرفتیم. برای نصب و راه‌اندازی و تایید برگ گارانتی چه زمانی تکنسین اعزام می‌شود؟",
         time: "10:14",
       },
       {
@@ -2592,7 +2592,7 @@ const supportChatConversations: SupportChatConversation[] = [
         id: "m-104-1",
         sender: "user",
         senderName: "رضا محمدی",
-        text: "سلام، ترموستات لمسی وای‌فای زنت آرون تهویه چطور به گوشی متصل می‌شود و آیا گارانتی تعویض دارد؟",
+        text: "سلام، ترموستات لمسی وای‌فای زنت شمرون تاسیسات چطور به گوشی متصل می‌شود و آیا گارانتی تعویض دارد؟",
         time: "08:15",
       },
       {
@@ -3099,7 +3099,7 @@ export interface SupervisorReport {
 const supervisorReports: SupervisorReport[] = [
   {
     id: "REP-14050413",
-    date: "//",
+    date: "۱۴۵/۴/۱۳",
     timestamp: "2026-06-28T08:00:00.000Z",
     latencyMs: 18,
     cpuLoad: 11,
@@ -3108,7 +3108,7 @@ const supervisorReports: SupervisorReport[] = [
     redisStatus: "connected",
     geminiStatus: "connected",
     status: "perfect",
-    aiAnalysis: "سیستم ناظر و لایه تاب‌آوری هوش مصنوعی فعال است. زمان پاسخ‌دهی سرور  میلی‌ثانیه و پایگاه داده کاملاً پایدار می‌باشد."
+    aiAnalysis: "سیستم ناظر و لایه تاب‌آوری هوش مصنوعی فعال است. زمان پاسخ‌دهی سرور ۱۸ میلی‌ثانیه و پایگاه داده کاملاً پایدار می‌باشد."
   }
 ];
 
@@ -3146,7 +3146,7 @@ app.post("/api/supervisor/rag-query", async (req, res) => {
     `;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-3.8-flash",
       contents: prompt,
     });
 
@@ -3389,7 +3389,7 @@ app.get("/api/system/infrastructure-health", (req: Request, res: Response) => {
       protocolVersion: "Agentic-SEO-v2.4 & MCP-2024-11-05",
       latencyMs: agenticAiPingMs,
       circuitBreakerState: cbMetrics.state,
-      circuitBreakerFailures: cbMetrics.failures,
+      circuitBreakerFailures: cbMetrics.failureCount,
       geminiSdkReady: Boolean(ai),
       activeMcpToolsCount: mcpToolsCatalog.length,
       connectedProvidersCount: genAiProviders.filter((p) => p.status === "connected").length,
@@ -3450,7 +3450,7 @@ app.get("/api/system/infrastructure-health", (req: Request, res: Response) => {
 
 app.post("/api/system/infrastructure-health/ping", (req: Request, res: Response) => {
   const start = Date.now();
-  const vecResult = vectorStore.similaritySearch("دستگاه زنت کوپل مستقیم آرون تهویه", 1);
+  const vecResult = vectorStore.similaritySearch("دستگاه زنت کوپل مستقیم شمرون تاسیسات", 1);
   const totalRecords =
     serverProducts.length +
     orders.length +
@@ -3582,7 +3582,7 @@ app.post("/api/seo/generate-product-content", aiEngineLimiter, async (req: Reque
 
     const result = await generateProductSeoContent({
       productName: productName.trim(),
-      brand: brand?.trim() || "آرون تهویه (ARUN HVAC)",
+      brand: brand?.trim() || "شمرون تاسیسات",
       category: category?.trim() || "دستگاه زنت و هوارسان",
       technicalSpecs: technicalSpecs || {},
       targetKeywords: Array.isArray(targetKeywords) ? targetKeywords : undefined,
@@ -3618,7 +3618,7 @@ app.post("/api/seo/generate-blog-post", aiEngineLimiter, async (req: Request, re
     const result = await generateBlogPostDraft({
       topic: topic.trim(),
       targetKeywords: Array.isArray(targetKeywords) ? targetKeywords : undefined,
-      productContext: productContext?.trim() || "دستگاه‌های زنت سرمایشی گرمایشی آرون تهویه",
+      productContext: productContext?.trim() || "دستگاه‌های زنت سرمایشی گرمایشی شمرون تاسیسات",
       technicalSpecs: technicalSpecs || {},
       targetAudience: targetAudience || "homeowners",
       contentLength: contentLength || "deep_dive",
@@ -3643,8 +3643,8 @@ app.get("/api/seo/product-presets", (req: Request, res: Response) => {
   const presets = [
     {
       id: "arun-zent-horizontal-direct",
-      name: "دستگاه زنت افقی کوپل مستقیم آرون تهویه",
-      brand: "آرون تهویه (ARUN HVAC)",
+      name: "دستگاه زنت افقی کوپل مستقیم شمرون تاسیسات",
+      brand: "شمرون تاسیسات",
       category: "دستگاه زنت و هوارسان",
       technicalSpecs: {
         capacity: "۴۰۰۰ الی ۱۲۰۰۰ CFM (متناسب با متراژ ۱۰۰ تا ۳۵۰ متر)",
@@ -3656,14 +3656,14 @@ app.get("/api/seo/product-presets", (req: Request, res: Response) => {
         thermostat: "ترموستات هوشمند لمسی ۵ سرعته وای‌فای با پمپ تخلیه خودکار",
         waterBasin: "تشت مجزا و مستقل از بدنه با دو لایه عایق اپوکسی ضد زنگ",
         powerConsumption: "تک‌فاز ۲۲۰ ولت و ۳ فاز کم‌مصرف",
-        customNotes: "حذف ۱۰۰٪ لرزش، صدای بسیار پایین، ۲۴ ماه گارانتی طلایی آرون تهویه"
+        customNotes: "حذف ۱۰۰٪ لرزش، صدای بسیار پایین، ۲۴ ماه گارانتی طلایی شمرون تاسیسات"
       },
-      targetKeywords: ["خرید دستگاه زنت", "زنت کوپل مستقیم", "قیمت زنت آرون تهویه", "زنت افقی آپارتمانی", "تولید کننده زنت"]
+      targetKeywords: ["خرید دستگاه زنت", "زنت کوپل مستقیم", "قیمت زنت شمرون تاسیسات", "زنت افقی آپارتمانی", "تولید کننده زنت"]
     },
     {
       id: "arun-zent-vertical-two-tier",
-      name: "دستگاه زنت ایستاده دو طبقه آرون تهویه",
-      brand: "آرون تهویه (ARUN HVAC)",
+      name: "دستگاه زنت ایستاده دو طبقه شمرون تاسیسات",
+      brand: "شمرون تاسیسات",
       category: "دستگاه زنت ایستاده و بالکنی",
       technicalSpecs: {
         capacity: "۵۰۰۰ تا ۱۵۰۰۰ CFM ویژه بالکن و فضاهای باریک",
@@ -3677,12 +3677,12 @@ app.get("/api/seo/product-presets", (req: Request, res: Response) => {
         powerConsumption: "کم‌مصرف با گرید انرژی A",
         customNotes: "طراحی ویژه فضاهای محدود، پاسیو و بالکن با قابلیت اتصال مستقیم به کانال عمودی"
       },
-      targetKeywords: ["زنت ایستاده", "زنت دو طبقه", "زنت بالکنی", "زنت کم جا", "قیمت زنت ایستاده آرون تهویه"]
+      targetKeywords: ["زنت ایستاده", "زنت دو طبقه", "زنت بالکنی", "زنت کم جا", "قیمت زنت ایستاده شمرون تاسیسات"]
     },
     {
       id: "arun-zent-touch-thermostat-wifi",
-      name: "ترموستات لمسی دیجیتال هوشمند زنت آرون تهویه",
-      brand: "آرون تهویه (ARUN HVAC)",
+      name: "ترموستات لمسی دیجیتال هوشمند زنت شمرون تاسیسات",
+      brand: "شمرون تاسیسات",
       category: "اتوماسیون و کنترل هوشمند HVAC",
       technicalSpecs: {
         capacity: "سازگار با انواع الکتروموتورهای زنت تک‌فاز تا توان ۱.۵ اسب",
@@ -3696,12 +3696,12 @@ app.get("/api/seo/product-presets", (req: Request, res: Response) => {
         powerConsumption: "کمتر از ۲ وات در حالت استندبای",
         customNotes: "مجهز به ماژول WiFi جهت کنترل از راه دور با اپلیکیشن موبایل، سیستم آنتی‌فریز (ضد یخ‌زدگی کویل)"
       },
-      targetKeywords: ["ترموستات لمسی زنت", "ترموستات وای فای زنت", "ترموستات هوشمند آرون تهویه", "دیمر ۵ سرعته زنت"]
+      targetKeywords: ["ترموستات لمسی زنت", "ترموستات وای فای زنت", "ترموستات هوشمند شمرون تاسیسات", "دیمر ۵ سرعته زنت"]
     },
     {
       id: "arun-cellulose-pad-10-15",
-      name: "پد سلولزی متراکم زنت ۱۰ و ۱۵ سانتی‌متر آرون تهویه",
-      brand: "آرون تهویه (ARUN HVAC)",
+      name: "پد سلولزی متراکم زنت ۱۰ و ۱۵ سانتی‌متر شمرون تاسیسات",
+      brand: "شمرون تاسیسات",
       category: "قطعات و واسط‌های تبخیری",
       technicalSpecs: {
         capacity: "مناسب کلیه دستگاه‌های زنت ۴۰۰۰ تا ۲۰۰۰۰ CFM و ایرواشرها",
@@ -3715,7 +3715,7 @@ app.get("/api/seo/product-presets", (req: Request, res: Response) => {
         powerConsumption: "طول عمر مفید ۳ تا ۵ سال بدون افت راندمان",
         customNotes: "زوایای بهینه شیارهای ۴۵/۱۵ و ۴۵/۴۵ جهت ریزش قطره‌ای یکنواخت آب"
       },
-      targetKeywords: ["خرید پد سلولزی زنت", "قیمت پد سلولزی ۱۵ سانت", "پد سلولزی آرون تهویه", "پد ضد رسوب زنت"]
+      targetKeywords: ["خرید پد سلولزی زنت", "قیمت پد سلولزی ۱۵ سانت", "پد سلولزی شمرون تاسیسات", "پد ضد رسوب زنت"]
     },
     {
       id: "mini-chiller-inv-5",
@@ -3869,7 +3869,7 @@ const mcpToolsCatalog: McpToolDefinition[] = [
       properties: {
         productId: { type: "string", description: "Existing product ID to update (omit to create a new product)" },
         persianName: { type: "string", description: "Product title in Persian" },
-        brand: { type: "string", description: "Product brand (e.g., 'آرون تهویه (ARUN)')" },
+        brand: { type: "string", description: "Product brand (e.g., 'شمرون تاسیسات (ARUN)')" },
         category: { type: "string", description: "Product category" },
         price: { type: "number", description: "Price in Tomans" },
         capacity: { type: "string", description: "Technical capacity (e.g., '6500 CFM')" },
@@ -3881,7 +3881,7 @@ const mcpToolsCatalog: McpToolDefinition[] = [
     },
     sampleArgs: {
       productId: "arun-zent-1",
-      persianName: "دستگاه زنت افقی کوپل مستقیم آرون تهویه",
+      persianName: "دستگاه زنت افقی کوپل مستقیم شمرون تاسیسات",
       price: 69500000,
       inStock: true,
     },
@@ -3938,7 +3938,7 @@ const mcpToolsCatalog: McpToolDefinition[] = [
       },
       required: ["mode"],
     },
-    sampleArgs: { mode: "full_audit", targetKeyword: "خرید دستگاه زنت کوپل مستقیم آرون تهویه" },
+    sampleArgs: { mode: "full_audit", targetKeyword: "خرید دستگاه زنت کوپل مستقیم شمرون تاسیسات" },
   },
   {
     name: "site_generate_ai_content",
@@ -3956,8 +3956,8 @@ const mcpToolsCatalog: McpToolDefinition[] = [
     },
     sampleArgs: {
       contentType: "product_seo",
-      subject: "دستگاه زنت افقی کوپل مستقیم ۸۰۰۰ CFM آرون تهویه",
-      keywords: ["زنت کوپل مستقیم", "زنت کم صدا", "قیمت زنت آرون تهویه"],
+      subject: "دستگاه زنت افقی کوپل مستقیم ۸۰۰۰ CFM شمرون تاسیسات",
+      keywords: ["زنت کوپل مستقیم", "زنت کم صدا", "قیمت زنت شمرون تاسیسات"],
     },
   },
   {
@@ -3977,7 +3977,7 @@ const mcpToolsCatalog: McpToolDefinition[] = [
     sampleArgs: {
       bannerEnabled: true,
       bannerBadge: "جشنواره ویژه",
-      bannerText: "فروش ویژه دستگاه‌های زنت کوپل مستقیم آرون تهویه با ارسال رایگان و ۲۴ ماه گارانتی طلایی",
+      bannerText: "فروش ویژه دستگاه‌های زنت کوپل مستقیم شمرون تاسیسات با ارسال رایگان و ۲۴ ماه گارانتی طلایی",
       bannerType: "promo",
     },
   },
@@ -4017,7 +4017,7 @@ const mcpToolsCatalog: McpToolDefinition[] = [
     },
     sampleArgs: {
       operation: "search",
-      query: "استاندارد نصب و عایق‌بندی زنت کوپل مستقیم آرون تهویه",
+      query: "استاندارد نصب و عایق‌بندی زنت کوپل مستقیم شمرون تاسیسات",
     },
   },
 ];
@@ -4131,14 +4131,14 @@ async function executeMcpSiteTool(
           const newPrice = Number(args.price) || 58000000;
           const newProd = {
             id: "prod-mcp-" + Date.now().toString(36),
-            persianName: String(args.persianName || "دستگاه زنت هوشمند سفارشی آرون تهویه").trim(),
-            brand: String(args.brand || "آرون تهویه (ARUN)").trim(),
+            persianName: String(args.persianName || "دستگاه زنت هوشمند سفارشی شمرون تاسیسات").trim(),
+            brand: String(args.brand || "شمرون تاسیسات (ARUN)").trim(),
             category: String(args.category || "دستگاه زنت").trim(),
             price: newPrice,
             priceFormatted: newPrice.toLocaleString("fa-IR-u-nu-latn") + " تومان",
             image: String(args.image || "/src/assets/images/arun_zent_horizontal.svg").trim(),
             capacity: String(args.capacity || "8000 CFM").trim(),
-            warranty: "۲۴ ماه گارانتی طلایی آرون تهویه",
+            warranty: "۲۴ ماه گارانتی طلایی شمرون تاسیسات",
             inStock: args.inStock !== undefined ? Boolean(args.inStock) : true,
             features: ["موتور کوپل مستقیم بدون تسمه", "عایق ۶ جداره حرارتی و صوتی", "ترموستات لمسی وای‌فای"],
             description: String(
@@ -4226,7 +4226,7 @@ async function executeMcpSiteTool(
         const mode = args.mode || "full_audit";
         const audit = seoEngine.audit(serverProducts as any);
         if (mode === "apply_tier1_keywords") {
-          const focusKw = String(args.targetKeyword || "خرید مستقیم با گارانتی طلایی آرون تهویه").trim();
+          const focusKw = String(args.targetKeyword || "خرید مستقیم با گارانتی طلایی شمرون تاسیسات").trim();
           let optimizedProducts = 0;
           serverProducts.forEach((p) => {
             if (!p.description.includes(focusKw)) {
@@ -4246,11 +4246,11 @@ async function executeMcpSiteTool(
 
       case "site_generate_ai_content": {
         const contentType = args.contentType || "product_seo";
-        const subject = String(args.subject || "دستگاه زنت کوپل مستقیم آرون تهویه").trim();
+        const subject = String(args.subject || "دستگاه زنت کوپل مستقیم شمرون تاسیسات").trim();
         if (contentType === "blog_post") {
           const draft = await generateBlogPostDraft({
             topic: subject,
-            targetKeywords: Array.isArray(args.keywords) ? args.keywords : ["زنت آرون تهویه", "تهویه مطبوع"],
+            targetKeywords: Array.isArray(args.keywords) ? args.keywords : ["زنت شمرون تاسیسات", "تهویه مطبوع"],
             productContext: subject,
             technicalSpecs: {},
             targetAudience: "homeowners",
@@ -4261,7 +4261,7 @@ async function executeMcpSiteTool(
         } else {
           const seoCopy = await generateProductSeoContent({
             productName: subject,
-            brand: "آرون تهویه (ARUN HVAC)",
+            brand: "شمرون تاسیسات",
             category: "دستگاه زنت و هوارسان",
             technicalSpecs: {},
             targetKeywords: Array.isArray(args.keywords) ? args.keywords : ["خرید زنت", "زنت کوپل مستقیم"],
@@ -4346,11 +4346,11 @@ async function executeMcpSiteTool(
             updatedAt: new Date().toLocaleDateString("fa-IR-u-nu-latn"),
           };
           ragKnowledgeBase.unshift(newDoc);
-          vectorStore.addDocument(newDoc);
+          vectorStore.addDocument(newDoc.id, newDoc.title, newDoc.content);
           summary = `سند فنی جدید «${newDoc.title}» در پایگاه دانش وکتور RAG ایندکس شد.`;
           resultData = { document: newDoc, totalDocs: ragKnowledgeBase.length };
         } else {
-          const q = String(args.query || "زنت کوپل مستقیم آرون تهویه").trim();
+          const q = String(args.query || "زنت کوپل مستقیم شمرون تاسیسات").trim();
           const matches = vectorStore.similaritySearch(q, 3);
           summary = `جستجوی معنایی وکتور RAG برای «${q}» انجام شد (${matches.length} سند منطبق یافت شد).`;
           resultData = {
@@ -4426,7 +4426,7 @@ const handleMcpManifest = (req: Request, res: Response) => {
     protocol: "Model Context Protocol (MCP)",
     serverInfo: {
       name: "shemron-arun-hvac-mcp-server",
-      title: "سرور ابزارهای هوشمند شمرون تاسیسات و آرون تهویه (MCP Tool Server)",
+      title: "سرور ابزارهای هوشمند شمرون تاسیسات (MCP Tool Server)",
       version: "2.5.0",
       vendor: "Shemron Tasisat & Arun HVAC Engineering",
       baseUrl,
@@ -4753,13 +4753,13 @@ app.post("/api/ai-hub/execute-command", async (req: Request, res: Response) => {
     lowerCmd.includes("زنت استخری")
   ) {
     const newName = cleanCommand.includes("زنت استخری")
-      ? "دستگاه زنت استخری ضد رطوبت ۹۰۰۰ CFM آرون تهویه"
-      : "دستگاه هوارسان هوشمند کوپل مستقیم آرون تهویه (تولید AI)";
+      ? "دستگاه زنت استخری ضد رطوبت ۹۰۰۰ CFM شمرون تاسیسات"
+      : "دستگاه هوارسان هوشمند کوپل مستقیم شمرون تاسیسات (تولید AI)";
     const resTool = await executeMcpSiteTool(
       "site_upsert_product",
       {
         persianName: newName,
-        brand: "آرون تهویه (ARUN)",
+        brand: "شمرون تاسیسات (ARUN)",
         category: "دستگاه زنت",
         price: 84500000,
         capacity: "9000 CFM",
@@ -4802,7 +4802,7 @@ app.post("/api/ai-hub/execute-command", async (req: Request, res: Response) => {
     lowerCmd.includes("پاسخ")
   ) {
     const replyMsg =
-      "سلام و عرض ادب؛ پیام شما توسط سیستم هوش مصنوعی پشتیبان شمرون تاسیسات و آرون تهویه بررسی گردید. کلیه تجهیزات دارای ۲۴ ماه گارانتی طلایی تعویض قطعات و ده سال خدمات پس از فروش هستند. هماهنگی اعزام تکنسین مجاز برای شما ثبت شد.";
+      "سلام و عرض ادب؛ پیام شما توسط سیستم هوش مصنوعی پشتیبان شمرون تاسیسات بررسی گردید. کلیه تجهیزات دارای ۲۴ ماه گارانتی طلایی تعویض قطعات و ده سال خدمات پس از فروش هستند. هماهنگی اعزام تکنسین مجاز برای شما ثبت شد.";
     const tags = lowerCmd.includes("نصب")
       ? ["Installation", "Warranty"]
       : ["Warranty", "Technical"];
@@ -4830,7 +4830,7 @@ app.post("/api/ai-hub/execute-command", async (req: Request, res: Response) => {
   if (lowerCmd.includes("بنر") || lowerCmd.includes("جشنواره") || lowerCmd.includes("اطلاعیه")) {
     const bannerText = cleanCommand.includes("«")
       ? cleanCommand.split("«")[1]?.split("»")[0] || cleanCommand
-      : "جشنواره فروش مستقیم دستگاه‌های زنت کوپل مستقیم آرون تهویه و چیلرهای شمرون تاسیسات با ارسال رایگان و نصب فوری!";
+      : "جشنواره فروش مستقیم دستگاه‌های زنت کوپل مستقیم شمرون تاسیسات و چیلرهای شمرون تاسیسات با ارسال رایگان و نصب فوری!";
     const resTool = await executeMcpSiteTool(
       "site_control_banner_and_modules",
       {
@@ -4865,7 +4865,7 @@ app.post("/api/ai-hub/execute-command", async (req: Request, res: Response) => {
         : "full_audit";
     const resTool = await executeMcpSiteTool(
       "site_seo_audit_and_optimize",
-      { mode, targetKeyword: "خرید مستقیم زنت کوپل مستقیم آرون تهویه با ۲۴ ماه گارانتی طلایی" },
+      { mode, targetKeyword: "خرید مستقیم زنت کوپل مستقیم شمرون تاسیسات با ۲۴ ماه گارانتی طلایی" },
       `${activeProvider.name}`,
       "GEN_AI_AGENT"
     );
@@ -4925,8 +4925,8 @@ app.post("/api/ai-hub/execute-command", async (req: Request, res: Response) => {
   const generateAiNarrative = async () => {
     if (!ai) throw new Error("Gemini instance not configured");
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: `شما ایجنت هوشمند مدیریت سایت و سئو «شمرون تاسیسات و آرون تهویه» هستید که به ابزارهای MCP سایت متصل است.
+      model: "gemini-3.8-flash",
+      contents: `شما ایجنت هوشمند مدیریت سایت و سئو «شمرون تاسیسات» هستید که به ابزارهای MCP سایت متصل است.
 کاربر ادمین این دستور را صادر کرده است: «${cleanCommand}»
 ابزارهای زیر به صورت واقعی روی سایت اجرا شدند:
 ${toolSummariesText}
@@ -5018,7 +5018,7 @@ const PUBLIC_SITE_PAGES = [
   {
     id: "store",
     title: "فروشگاه آنلاین تجهیزات و استعلام موجودی",
-    description: "مشاهده لیست قیمت و موجودی دستگاه‌های زنت آرون تهویه، مینی‌چیلر، فن‌کویل و تصفیه آب تایوانی",
+    description: "مشاهده لیست قیمت و موجودی دستگاه‌های زنت شمرون تاسیسات، مینی‌چیلر، فن‌کویل و تصفیه آب تایوانی",
     keywords: ["فروشگاه", "خرید", "قیمت", "موجودی", "کاتالوگ", "محصولات", "زنت", "چیلر", "تصفیه آب", "دالتون", "فیلمتک"],
   },
   {
@@ -5183,11 +5183,11 @@ const PRODUCT_SEMANTIC_KEYWORDS: Record<string, { primary: string[]; secondary: 
   },
   "arun-zent-horizontal-direct": {
     primary: ["زنت افقی", "هوارسان افقی", "زنت کوپل مستقیم افقی"],
-    secondary: ["زنت", "آرون تهویه", "کوپل مستقیم", "هوارسان", "ایرواشر", "zent", "بدون تسمه"],
+    secondary: ["زنت", "شمرون تاسیسات", "کوپل مستقیم", "هوارسان", "ایرواشر", "zent", "بدون تسمه"],
   },
   "arun-zent-vertical-two-tier": {
     primary: ["زنت عمودی", "زنت ایستاده", "زنت دو طبقه", "زنت دوطبقه", "زنت ۲ طبقه", "هوارسان عمودی"],
-    secondary: ["زنت", "آرون تهویه", "کوپل مستقیم", "هوارسان", "ایرواشر", "zent", "ایستاده"],
+    secondary: ["زنت", "شمرون تاسیسات", "کوپل مستقیم", "هوارسان", "ایرواشر", "zent", "ایستاده"],
   },
   "arun-zent-touch-thermostat-wifi": {
     primary: ["ترموستات", "پنل لمسی", "ترموستات زنت", "ترموستات لمسی", "ترموستات هوشمند", "وای فای", "wifi"],
@@ -5275,10 +5275,10 @@ function getActivePublicPromotions(): ActiveSitePromotion[] {
     {
       id: "promo-zent-install",
       code: "ARUN-VIP24",
-      title: "جشنواره فروش مستقیم زنت‌های کوپل مستقیم آرون تهویه",
+      title: "جشنواره فروش مستقیم زنت‌های کوپل مستقیم شمرون تاسیسات",
       discountBadge: "نصب رایگان + ۵٪ تخفیف نقدی",
       description:
-        "خرید مستقیم انواع زنت افقی و عمودی دوطبقه آرون تهویه از کارخانه با نصب و راه‌اندازی رایگان، ۲۴ ماه گارانتی طلایی و ۵٪ تخفیف تسویه نقدی.",
+        "خرید مستقیم انواع زنت افقی و عمودی دوطبقه شمرون تاسیسات از کارخانه با نصب و راه‌اندازی رایگان، ۲۴ ماه گارانتی طلایی و ۵٪ تخفیف تسویه نقدی.",
       eligibleCategories: ["zent", "automation"],
       validUntil: "پایان فصل جاری",
       isActive: true,
@@ -5352,7 +5352,7 @@ function buildServerRagSystemMessage(params: {
   const docLines = retrievedDocs.map((d) => `- ${d.title}: ${d.content}`).join("\n");
 
   return `[SYSTEM MESSAGE — RETRIEVAL AUGMENTED GENERATION (RAG) CONTEXT]
-شما «دستیار هوش مصنوعی مهندسی و مشاور فروش سایت شمرون تاسیسات و آرون تهویه» هستید.
+شما «دستیار هوش مصنوعی مهندسی و مشاور فروش سایت شمرون تاسیسات» هستید.
 قبل از پردازش سوال کاربر، اطلاعات زنده زیر از پایگاه داده و تنظیمات لحظه‌ای سایت استخراج (Retrieve) و به عنوان پیام سیستم (System Message) تزریق شده است. پاسخ شما باید دقیقاً منطبق بر این داده‌های زنده باشد:
 
 1. تنظیمات فعلی سایت (Current siteSettings):
@@ -5467,7 +5467,7 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
       privacyGuardTriggered: true,
       query: cleanQuery,
       answer:
-        "🔒 **حریم خصوصی و امنیت داده‌ها:** من «دستیار هوش مصنوعی عمومی سایت» هستم و طبق پروتکل امنیتی **صرفاً به اطلاعات عمومی سایت دسترسی دارم** و به هیچ‌وجه به اطلاعات محرمانه، پنل مدیریت، اطلاعات شخصی مشتریان یا تنظیمات داخلی سرور دسترسی ندارم.\n\nاما در موارد زیر می‌توانم دقیق‌ترین راهنمایی را به شما ارائه دهم:\n- **استعلام قیمت روز و موجودی تک‌تک محصولات (زنت آرون تهویه، مینی‌چیلر، پکیج، فن‌کویل و تصفیه آب)**\n- **جشنواره‌های فروش ویژه، کدهای تخفیف و شرایط نصب رایگان**\n- **مقایسه فنی بین دستگاه‌ها و محاسبه ظرفیت مناسب بر اساس متراژ شما**\n- **عیب‌یابی فنی، شرایط ۲۴ ماه گارانتی طلایی و ثبت درخواست اعزام تکنسین**",
+        "🔒 **حریم خصوصی و امنیت داده‌ها:** من «دستیار هوش مصنوعی عمومی سایت» هستم و طبق پروتکل امنیتی **صرفاً به اطلاعات عمومی سایت دسترسی دارم** و به هیچ‌وجه به اطلاعات محرمانه، پنل مدیریت، اطلاعات شخصی مشتریان یا تنظیمات داخلی سرور دسترسی ندارم.\n\nاما در موارد زیر می‌توانم دقیق‌ترین راهنمایی را به شما ارائه دهم:\n- **استعلام قیمت روز و موجودی تک‌تک محصولات (زنت شمرون تاسیسات، مینی‌چیلر، پکیج، فن‌کویل و تصفیه آب)**\n- **جشنواره‌های فروش ویژه، کدهای تخفیف و شرایط نصب رایگان**\n- **مقایسه فنی بین دستگاه‌ها و محاسبه ظرفیت مناسب بر اساس متراژ شما**\n- **عیب‌یابی فنی، شرایط ۲۴ ماه گارانتی طلایی و ثبت درخواست اعزام تکنسین**",
       matchedProducts: inStockProducts.slice(0, 4),
       matchedPages: PUBLIC_SITE_PAGES.slice(0, 3),
       inventorySummary,
@@ -5545,7 +5545,7 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
         )
         .join("\n\n");
 
-      return `🎉 **جشنواره‌ها، تخفیف‌های فعال و پیشنهادهای ویژه سایت (استخراج‌شده از موتور RAG):**\n\n${promoText}\n\n📌 **اطلاعیه فعال سایت:** ${globalSiteSettings.announcementBanner.text}\n📞 برای اعمال کد تخفیف روی پیش‌فاکتور یا هماهنگی نصب رایگان می‌توانید با شماره **${globalSiteSettings.supportContact.primaryPhone}** تماس بگیرید یا سفارش خود را آنلاین ثبت کنید.`;
+      return `🎉 **جشنواره‌ها، تخفیف‌های فعال و پیشنهادهای ویژه سایت:**\n\n${promoText}\n\n📌 **اطلاعیه فعال سایت:** ${globalSiteSettings.announcementBanner.text}\n📞 برای اعمال کد تخفیف روی پیش‌فاکتور یا هماهنگی نصب رایگان می‌توانید با شماره **${globalSiteSettings.supportContact.primaryPhone}** تماس بگیرید یا سفارش خود را آنلاین ثبت کنید.`;
     }
 
     // A1. Site Settings, Active Modules & System Status Queries
@@ -5610,10 +5610,10 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
       if (areaNum <= 65) {
         recommendations = `- **فن کویل سقفی توکار ۶۰۰ CFM شمرون تاسیسات** (قیمت: **۱۸,۵۰۰,۰۰۰ تومان** | موجود در انبار)\n- **پکیج دیواری چگالشی ۳۲ هزار شمرون تاسیسات** برای گرمایش و آبگرم (قیمت: **۴۸,۰۰۰,۰۰۰ تومان** | موجود در انبار)`;
       } else if (areaNum <= 200) {
-        recommendations = `- **گزینه اول (اقتصادی و دوگانه سرمایش/گرمایش):** **دستگاه زنت کوپل مستقیم افقی آرون تهویه** با ظرفیت ۴۰۰۰ تا ۱۲۰۰۰ CFM، بدون تسمه و پولی با عایق ۶ جداره (قیمت: **۷۸,۰۰۰,۰۰۰ تومان** | موجود در انبار | 🎁 جشنواره نصب رایگان + ۵٪ تخفیف نقدی)\n- **گزینه دوم (سیکل تبرید تراکمی لوکس):** **مینی چیلر ۵ تن تبرید تمام اینورتر شمرون تاسیسات** (قیمت: **۱۶۵,۰۰۰,۰۰۰ تومان**) به همراه **${Math.max(2, Math.ceil(areaNum / 45))} دستگاه فن‌کویل سقفی توکار ۶۰۰ CFM** (هر عدد **۱۸,۵۰۰,۰۰۰ تومان** | 🎁 ۱۰٪ تخفیف پکیج کامل با کد \`SHEMRON-PACK\`)\n- **گرمایش مرکزی:** **پکیج دیواری چگالشی هوشمند ۳۲ هزار** با راندمان ۱۰۹٪ (قیمت: **۴۸,۰۰۰,۰۰۰ تومان**)`;
+        recommendations = `- **گزینه اول (اقتصادی و دوگانه سرمایش/گرمایش):** **دستگاه زنت کوپل مستقیم افقی شمرون تاسیسات** با ظرفیت ۴۰۰۰ تا ۱۲۰۰۰ CFM، بدون تسمه و پولی با عایق ۶ جداره (قیمت: **۷۸,۰۰۰,۰۰۰ تومان** | موجود در انبار | 🎁 جشنواره نصب رایگان + ۵٪ تخفیف نقدی)\n- **گزینه دوم (سیکل تبرید تراکمی لوکس):** **مینی چیلر ۵ تن تبرید تمام اینورتر شمرون تاسیسات** (قیمت: **۱۶۵,۰۰۰,۰۰۰ تومان**) به همراه **${Math.max(2, Math.ceil(areaNum / 45))} دستگاه فن‌کویل سقفی توکار ۶۰۰ CFM** (هر عدد **۱۸,۵۰۰,۰۰۰ تومان** | 🎁 ۱۰٪ تخفیف پکیج کامل با کد \`SHEMRON-PACK\`)\n- **گرمایش مرکزی:** **پکیج دیواری چگالشی هوشمند ۳۲ هزار** با راندمان ۱۰۹٪ (قیمت: **۴۸,۰۰۰,۰۰۰ تومان**)`;
       } else {
         const zentCount = Math.max(1, Math.ceil(cfm / 9000));
-        recommendations = `- **پیشنهاد اول (ویژه متراژهای بزرگ، ویلا، تالار و سوله):** **${zentCount} دستگاه زنت عمودی دو طبقه آرون تهویه** با ظرفیت ۵۰۰۰ تا ۱۵۰۰۰ CFM و حداقل اشغال فضا (قیمت هر دستگاه: **۹۴,۰۰۰,۰۰۰ تومان** | موجود در انبار | 🎁 شامل نصب رایگان)\n- **پیشنهاد دوم:** **دستگاه زنت افقی کوپل مستقیم آرون تهویه** (قیمت: **۷۸,۰۰۰,۰۰۰ تومان**)\n- **تجهیزات کنترلی:** **ترموستات لمسی هوشمند وای‌فای آرون تهویه** با ۵ دور فن و پمپ تخلیه ضد رسوب خودکار (قیمت: **۵,۴۰۰,۰۰۰ تومان**)`;
+        recommendations = `- **پیشنهاد اول (ویژه متراژهای بزرگ، ویلا، تالار و سوله):** **${zentCount} دستگاه زنت عمودی دو طبقه شمرون تاسیسات** با ظرفیت ۵۰۰۰ تا ۱۵۰۰۰ CFM و حداقل اشغال فضا (قیمت هر دستگاه: **۹۴,۰۰۰,۰۰۰ تومان** | موجود در انبار | 🎁 شامل نصب رایگان)\n- **پیشنهاد دوم:** **دستگاه زنت افقی کوپل مستقیم شمرون تاسیسات** (قیمت: **۷۸,۰۰۰,۰۰۰ تومان**)\n- **تجهیزات کنترلی:** **ترموستات لمسی هوشمند وای‌فای شمرون تاسیسات** با ۵ دور فن و پمپ تخلیه ضد رسوب خودکار (قیمت: **۵,۴۰۰,۰۰۰ تومان**)`;
       }
 
       return `📐 **محاسبه مهندسی ظرفیت تهویه مطبوع برای متراژ ${areaNum.toLocaleString("fa-IR")} متر مربع:**\n\n- **بار برودتی مورد نیاز:** حدود **${btu.toLocaleString("fa-IR")} BTU/hr** (معادل **${tons} تن تبرید**)\n- **حجم هوادهی استاندارد:** حدود **${cfm.toLocaleString("fa-IR")} CFM**\n- **بار حرارتی گرمایش:** حدود **${kcal.toLocaleString("fa-IR")} کیلوکالری بر ساعت**\n\n🏆 **دستگاه‌های پیشنهادی موجود در انبار (${inventorySummary.inStockCount} محصول آماده تحویل) برای متراژ شما:**\n${recommendations}\n\n💡 همچنین می‌توانید در بخش **«محاسبه‌گر هوشمند ظرفیت»** سایت، نوع کاربری و شهر پروژه را برای دریافت پیش‌فاکتور دقیق وارد نمایید.`;
@@ -5630,11 +5630,11 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
       normQuery.includes("کدوم بهتر")
     ) {
       if (normQuery.includes("زنت") && (normQuery.includes("چیلر") || normQuery.includes("مینی چیلر"))) {
-        return `⚖️ **مقایسه تخصصی «دستگاه زنت آرون تهویه» و «مینی چیلر اینورتر شمرون تاسیسات»:**\n\n۱. **دستگاه زنت کوپل مستقیم آرون تهویه (۷۸ تا ۹۴ میلیون تومان):**\n- **مکانیزم:** سرمایش تبخیری با پد سلولزی ۱۰ و ۱۵ سانتی + گرمایش با کویل آبگرم (چهارفصل).\n- **مزایا:** مصرف برق بسیار پایین (تا ۷۰٪ کمتر از چیلر)، تامین هوای تازه و اکسیژن، بدون تسمه و پولی (کوپل مستقیم ضدآب)، قیمت خرید اقتصادی‌تر + **نصب رایگان و ۵٪ تخفیف نقدی (کد ARUN-VIP24)**.\n- **مناسب برای:** شهرهای با اقلیم خشک و نیمه‌خشک (تهران، کرج، اصفهان، مشهد، شیراز، تبریز و...).\n\n۲. **مینی چیلر ۵ تن اینورتر شمرون تاسیسات (۱۶۵ میلیون تومان):**\n- **مکانیزم:** سیکل تبرید تراکمی با کمپرسور اسکرال اینورتر و توزیع سرمایش با فن‌کویل سقفی.\n- **مزایا:** کنترل دمای مستقل هر اتاق با فن‌کویل مجزا، راندمان عالی حتی در روزهای شرجی و مرطوب + **۱۰٪ تخفیف در خرید پکیج با فن‌کویل (کد SHEMRON-PACK)**.\n- **مناسب برای:** آپارتمان‌های لوکس و ویلاهایی که لوله‌کشی فن‌کویل دارند.`;
+        return `⚖️ **مقایسه تخصصی «دستگاه زنت شمرون تاسیسات» و «مینی چیلر اینورتر شمرون تاسیسات»:**\n\n۱. **دستگاه زنت کوپل مستقیم شمرون تاسیسات (۷۸ تا ۹۴ میلیون تومان):**\n- **مکانیزم:** سرمایش تبخیری با پد سلولزی ۱۰ و ۱۵ سانتی + گرمایش با کویل آبگرم (چهارفصل).\n- **مزایا:** مصرف برق بسیار پایین (تا ۷۰٪ کمتر از چیلر)، تامین هوای تازه و اکسیژن، بدون تسمه و پولی (کوپل مستقیم ضدآب)، قیمت خرید اقتصادی‌تر + **نصب رایگان و ۵٪ تخفیف نقدی (کد ARUN-VIP24)**.\n- **مناسب برای:** شهرهای با اقلیم خشک و نیمه‌خشک (تهران، کرج، اصفهان، مشهد، شیراز، تبریز و...).\n\n۲. **مینی چیلر ۵ تن اینورتر شمرون تاسیسات (۱۶۵ میلیون تومان):**\n- **مکانیزم:** سیکل تبرید تراکمی با کمپرسور اسکرال اینورتر و توزیع سرمایش با فن‌کویل سقفی.\n- **مزایا:** کنترل دمای مستقل هر اتاق با فن‌کویل مجزا، راندمان عالی حتی در روزهای شرجی و مرطوب + **۱۰٪ تخفیف در خرید پکیج با فن‌کویل (کد SHEMRON-PACK)**.\n- **مناسب برای:** آپارتمان‌های لوکس و ویلاهایی که لوله‌کشی فن‌کویل دارند.`;
       }
 
       if (normQuery.includes("زنت") || normQuery.includes("افقی") || normQuery.includes("عمودی") || normQuery.includes("ایستاده")) {
-        return `⚖️ **تفاوت «زنت افقی کوپل مستقیم» و «زنت عمودی دو طبقه» آرون تهویه:**\n\n۱. **زنت افقی کوپل مستقیم (قیمت: ۷۸,۰۰۰,۰۰۰ تومان — موجود در انبار):**\n- **ظرفیت هوادهی:** ۴,۰۰۰ تا ۱۲,۰۰۰ CFM\n- **محل نصب:** مناسب پشت‌بام، خرپشته یا فضاهایی که محدودیت طول ندارند.\n- **مشخصات مشترک:** الکتروموتور و فن کوپل مستقیم ضدآب (بدون تسمه و پولی)، استراکچر آلومینیوم ۳ سانتی، عایق ۶ جداره و تشت مجزا.\n\n۲. **زنت عمودی ایستاده دو طبقه (قیمت: ۹۴,۰۰۰,۰۰۰ تومان — موجود در انبار):**\n- **ظرفیت هوادهی:** ۵,۰۰۰ تا ۱۵,۰۰۰ CFM\n- **محل نصب:** طراحی دوطبقه کامپکت با **حداقل سطح اشغال کف**؛ ایده‌آل برای تراس‌ها، بالکن‌ها و پشت‌بام‌هایی که محدودیت جا دارند.\n\n🎁 **طرح جشنواره فعال:** هر دو مدل دارای **نصب رایگان و ۵٪ تخفیف تسویه نقدی** با کد \`ARUN-VIP24\` هستند.`;
+        return `⚖️ **تفاوت «زنت افقی کوپل مستقیم» و «زنت عمودی دو طبقه» شمرون تاسیسات:**\n\n۱. **زنت افقی کوپل مستقیم (قیمت: ۷۸,۰۰۰,۰۰۰ تومان — موجود در انبار):**\n- **ظرفیت هوادهی:** ۴,۰۰۰ تا ۱۲,۰۰۰ CFM\n- **محل نصب:** مناسب پشت‌بام، خرپشته یا فضاهایی که محدودیت طول ندارند.\n- **مشخصات مشترک:** الکتروموتور و فن کوپل مستقیم ضدآب (بدون تسمه و پولی)، استراکچر آلومینیوم ۳ سانتی، عایق ۶ جداره و تشت مجزا.\n\n۲. **زنت عمودی ایستاده دو طبقه (قیمت: ۹۴,۰۰۰,۰۰۰ تومان — موجود در انبار):**\n- **ظرفیت هوادهی:** ۵,۰۰۰ تا ۱۵,۰۰۰ CFM\n- **محل نصب:** طراحی دوطبقه کامپکت با **حداقل سطح اشغال کف**؛ ایده‌آل برای تراس‌ها، بالکن‌ها و پشت‌بام‌هایی که محدودیت جا دارند.\n\n🎁 **طرح جشنواره فعال:** هر دو مدل دارای **نصب رایگان و ۵٪ تخفیف تسویه نقدی** با کد \`ARUN-VIP24\` هستند.`;
       }
 
       if (
@@ -5686,7 +5686,7 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
       normQuery.includes("اسیدشویی") ||
       normQuery.includes("رسوب")
     ) {
-      return `🛠️ **راهنمای عیب‌یابی مهندسی و رفع خطای تجهیزات (بازیابی‌شده از دانشنامه فنی RAG):**\n\n- **خطای E1 در چیلر (High Pressure / فشار دیسشارژ بالا):** ناشی از رسوب‌گرفتگی کندانسور، قطع شدن پمپ یا فن برج خنک‌کننده است و با اسیدشویی مدار و بررسی فن برطرف می‌شود.\n- **خطای E2 در چیلر (Low Pressure / افت فشار مکش):** ناشی از کمبود گاز مبرد، نشتی مدار یا گرفتگی فیلتر درایر و شیر انبساط (TXV) است.\n- **کاهش خنک‌کنندگی دستگاه زنت:** در ابتدای فصل تابستان، سلامت پمپ آب، تمیزی نازل‌های آب‌پاش و سلامت **پد سلولزی ۱۰ یا ۱۵ سانتی** را بررسی کنید. ترموستات هوشمند آرون تهویه به صورت خودکار پمپ تخلیه ضد رسوب را فعال می‌کند.\n\n👨‍🔧 **نیاز به اعزام تکنسین دارید؟** از تب **«خدمات و اعزام تکنسین»** در بالای سایت می‌توانید درخواست خود را در جدول \`maintenance_bookings\` ثبت کنید (خط اضطراری: \`${globalSiteSettings.supportContact.emergencyPhone}\`).`;
+      return `🛠️ **راهنمای عیب‌یابی مهندسی و رفع خطای تجهیزات:**\n\n- **خطای E1 در چیلر (High Pressure / فشار دیسشارژ بالا):** ناشی از رسوب‌گرفتگی کندانسور، قطع شدن پمپ یا فن برج خنک‌کننده است و با اسیدشویی مدار و بررسی فن برطرف می‌شود.\n- **خطای E2 در چیلر (Low Pressure / افت فشار مکش):** ناشی از کمبود گاز مبرد، نشتی مدار یا گرفتگی فیلتر درایر و شیر انبساط (TXV) است.\n- **کاهش خنک‌کنندگی دستگاه زنت:** در ابتدای فصل تابستان، سلامت پمپ آب، تمیزی نازل‌های آب‌پاش و سلامت **پد سلولزی ۱۰ یا ۱۵ سانتی** را بررسی کنید. ترموستات هوشمند شمرون تاسیسات به صورت خودکار پمپ تخلیه ضد رسوب را فعال می‌کند.\n\n👨‍🔧 **نیاز به اعزام تکنسین دارید؟** از تب **«خدمات و اعزام تکنسین»** در بالای سایت می‌توانید درخواست خود را ثبت کنید (خط اضطراری: \`${globalSiteSettings.supportContact.emergencyPhone}\`).`;
     }
 
     // F. Service / Technician Dispatch / Installation Inquiry
@@ -5699,7 +5699,7 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
       normQuery.includes("بازدید فنی") ||
       (normQuery.includes("نصب") && highConfidenceMatches.length === 0)
     ) {
-      return `🔧 **نحوه ثبت درخواست اعزام تکنسین، نصب و سرویس دوره‌ای:**\n\nواحد مهندسی شمرون تاسیسات و آرون تهویه خدمات زیر را با اعزام تکنسین مجرب ارائه می‌دهد:\n۱. **نصب و راه‌اندازی دستگاه جدید** (تایید برگ گارانتی ۲۴ ماهه طلایی — **نصب رایگان برای خریداران زنت و تصفیه آب**)\n۲. **سرویس دوره‌ای فصلی زنت، چیلر، پکیج و تعویض فیلتر تصفیه آب**\n۳. **تعمیرات تخصصی، شارژ گاز، اسیدشویی کویل و مبدل**\n\n⏱️ **زمان اعزام:** عادی (۲۴ ساعته)، فوری (۴ ساعته) و اضطراری VIP (حداکثر ۲ ساعته در تهران و البرز — تلفن کشیک: \`${globalSiteSettings.supportContact.emergencyPhone}\`).\n📌 برای ثبت آنلاین و دریافت آنی **کد رهگیری**، کافیست وارد بخش **«خدمات و اعزام تکنسین»** در منوی بالای سایت شوید.`;
+      return `🔧 **نحوه ثبت درخواست اعزام تکنسین، نصب و سرویس دوره‌ای:**\n\nواحد مهندسی شمرون تاسیسات خدمات زیر را با اعزام تکنسین مجرب ارائه می‌دهد:\n۱. **نصب و راه‌اندازی دستگاه جدید** (تایید برگ گارانتی ۲۴ ماهه طلایی — **نصب رایگان برای خریداران زنت و تصفیه آب**)\n۲. **سرویس دوره‌ای فصلی زنت، چیلر، پکیج و تعویض فیلتر تصفیه آب**\n۳. **تعمیرات تخصصی، شارژ گاز، اسیدشویی کویل و مبدل**\n\n⏱️ **زمان اعزام:** عادی (۲۴ ساعته)، فوری (۴ ساعته) و اضطراری VIP (حداکثر ۲ ساعته در تهران و البرز — تلفن کشیک: \`${globalSiteSettings.supportContact.emergencyPhone}\`).\n📌 برای ثبت آنلاین و دریافت آنی **کد رهگیری**، کافیست وارد بخش **«خدمات و اعزام تکنسین»** در منوی بالای سایت شوید.`;
     }
 
     // G. Warranty, Shipping, Address, Phone & Contact Info
@@ -5751,7 +5751,7 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
         )
         .join("\n\n");
 
-      return `🔍 **نتایج دقیق بازیابی‌شده (RAG) مرتبط با پرسش شما (${highConfidenceMatches.length} محصول تخصصی در انبار):**\n\n${itemsText}\n\n🎁 **پیشنهاد ویژه فعال سایت:** ${globalSiteSettings.announcementBanner.text}\n💡 اگر می‌خواهید بین این مدل‌ها مقایسه انجام دهم یا بر اساس متراژ شما بهترین گزینه را انتخاب کنم، کافیست متراژ یا سوال خود را بفرمایید.`;
+      return `🔍 **نتایج دقیق مرتبط با پرسش شما (${highConfidenceMatches.length} محصول تخصصی در انبار):**\n\n${itemsText}\n\n🎁 **پیشنهاد ویژه فعال سایت:** ${globalSiteSettings.announcementBanner.text}\n💡 اگر می‌خواهید بین این مدل‌ها مقایسه انجام دهم یا بر اساس متراژ شما بهترین گزینه را انتخاب کنم، کافیست متراژ یا سوال خود را بفرمایید.`;
     }
 
     // I. General Inventory / Price List Request (when no single product was specified)
@@ -5775,7 +5775,7 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
         .map((p) => `• **${p.persianName}** — **${p.priceFormatted}** (${p.inStock ? "موجود ✅" : "ناموجود"})`)
         .join("\n");
 
-      return `📦 **لیست کامل موجودی زنده انبار و قیمت روز محصولات (${inventorySummary.inStockCount} محصول آماده ارسال از ${inventorySummary.totalProducts} محصول):**\n\n**۱. تجهیزات تهویه مطبوع، زنت آرون تهویه و چیلر شمرون تاسیسات:**\n${hvacList}\n\n**۲. سیستم‌های تصفیه آب و فیلتراسیون اورجینال (تایوان، انگلستان و آمریکا):**\n${waterList}\n\n🎁 **جشنواره فعال:** ${globalSiteSettings.announcementBanner.text}\n👇 درباره هر کدام از دستگاه‌های بالا که سوال دارید، نام آن را بنویسید تا مشخصات فنی کامل و مشاوره خرید آن را برایتان نمایش دهم.`;
+      return `📦 **لیست کامل موجودی زنده انبار و قیمت روز محصولات (${inventorySummary.inStockCount} محصول آماده ارسال از ${inventorySummary.totalProducts} محصول):**\n\n**۱. تجهیزات تهویه مطبوع، زنت شمرون تاسیسات و چیلر شمرون تاسیسات:**\n${hvacList}\n\n**۲. سیستم‌های تصفیه آب و فیلتراسیون اورجینال (تایوان، انگلستان و آمریکا):**\n${waterList}\n\n🎁 **جشنواره فعال:** ${globalSiteSettings.announcementBanner.text}\n👇 درباره هر کدام از دستگاه‌های بالا که سوال دارید، نام آن را بنویسید تا مشخصات فنی کامل و مشاوره خرید آن را برایتان نمایش دهم.`;
     }
 
     // J. Greetings & Conversational Queries
@@ -5791,11 +5791,11 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
       normQuery.includes("راهنمایی") ||
       normQuery.includes("کمک")
     ) {
-      return `سلام و درود بر شما! 🌹 من **دستیار هوشمند مجهز به معماری بازیابی دانش (RAG) سایت شمرون تاسیسات و آرون تهویه** هستم.\n\nمن به صورت لحظه‌ای به **تنظیمات سایت (\`siteSettings\`)**، **موجودی زنده انبار (${inventorySummary.inStockCount} محصول آماده ارسال)**، **جشنواره‌های تخفیف فعال** و **دانشنامه فنی** متصل هستم و می‌توانم به سوالات زیر با دقت کامل پاسخ دهم:\n- **استعلام قیمت و مشخصات تک‌تک محصولات:** (مثلاً بپرسید: *«قیمت زنت افقی چنده؟»* یا *«مینی چیلر ۵ تن موجوده؟»*)\n- **جشنواره‌ها و کدهای تخفیف فعال:** (مثلاً: *«چه تخفیف‌ها و جشنواره‌هایی فعال است؟»*)\n- **مقایسه تخصصی دستگاه‌ها:** (مثلاً: *«فرق زنت افقی و عمودی چیه؟»* یا *«تصفیه آب آنماکس بهتره یا آکوا؟»*)\n- **محاسبه ظرفیت بر اساس متراژ:** (مثلاً: *«برای آپارتمان ۱۴۰ متری چه دستگاهی مناسبه؟»*)\n\nهر سوالی دارید همین‌جا به زبان ساده از من بپرسید!`;
+      return `سلام و درود بر شما! 🌹 من **دستیار هوشمند سایت شمرون تاسیسات** هستم.\n\nمن به صورت لحظه‌ای به **تنظیمات سایت**، **موجودی زنده انبار (${inventorySummary.inStockCount} محصول آماده ارسال)**، **جشنواره‌های تخفیف فعال** و **دانشنامه فنی** متصل هستم و می‌توانم به سوالات زیر با دقت کامل پاسخ دهم:\n- **استعلام قیمت و مشخصات تک‌تک محصولات:** (مثلاً بپرسید: *«قیمت زنت افقی چنده؟»* یا *«مینی چیلر ۵ تن موجوده؟»*)\n- **جشنواره‌ها و کدهای تخفیف فعال:** (مثلاً: *«چه تخفیف‌ها و جشنواره‌هایی فعال است؟»*)\n- **مقایسه تخصصی دستگاه‌ها:** (مثلاً: *«فرق زنت افقی و عمودی چیه؟»* یا *«تصفیه آب آنماکس بهتره یا آکوا؟»*)\n- **محاسبه ظرفیت بر اساس متراژ:** (مثلاً: *«برای آپارتمان ۱۴۰ متری چه دستگاهی مناسبه؟»*)\n\nهر سوالی دارید همین‌جا به زبان ساده از من بپرسید!`;
     }
 
     // K. General About Site / Company
-    return `🏢 **راهنمای هوشمند سامانه مهندسی شمرون تاسیسات و آرون تهویه (مبتنی بر موتور RAG):**\nدر حال حاضر **${inventorySummary.inStockCount} محصول تخصصی از ${inventorySummary.totalProducts} محصول کاتالوگ** در انبار سایت موجود و آماده ارسال فوری است:\n- **زنت‌های کوپل مستقیم آرون تهویه:** مدل افقی (**۷۸,۰۰۰,۰۰۰ تومان**) و مدل عمودی دوطبقه (**۹۴,۰۰۰,۰۰۰ تومان**) + ترموستات لمسی وای‌فای (**۵,۴۰۰,۰۰۰ تومان**) و پد سلولزی (**۳,۲۰۰,۰۰۰ تومان**)\n- **سرمایش و گرمایش شمرون تاسیسات:** مینی‌چیلر ۵ تن اینورتر (**۱۶۵,۰۰۰,۰۰۰ تومان**)، پکیج دیواری چگالشی ۳۲ هزار (**۴۸,۰۰۰,۰۰۰ تومان**) و فن‌کویل سقفی ۶۰۰ CFM (**۱۸,۵۰۰,۰۰۰ تومان**)\n- **تصفیه آب اورجینال:** آنماکس تایوان (**۱۱,۸۰۰,۰۰۰ تومان**)، آکوا-ای نانوسیلور تایوان (**۱۳,۹۰۰,۰۰۰ تومان**)، ممبران فیلمتک آمریکا (**۱۴,۵۰۰,۰۰۰ تومان**) و فیلتر شمعی دالتون انگلستان (**۲,۸۵۰,۰۰۰ تومان**)\n\n🎁 **اطلاعیه و پروموشن فعال:** ${globalSiteSettings.announcementBanner.text}`;
+    return `🏢 **راهنمای هوشمند سامانه مهندسی شمرون تاسیسات:**\nدر حال حاضر **${inventorySummary.inStockCount} محصول تخصصی از ${inventorySummary.totalProducts} محصول کاتالوگ** در انبار سایت موجود و آماده ارسال فوری است:\n- **زنت‌های کوپل مستقیم شمرون تاسیسات:** مدل افقی (**۷۸,۰۰۰,۰۰۰ تومان**) و مدل عمودی دوطبقه (**۹۴,۰۰۰,۰۰۰ تومان**) + ترموستات لمسی وای‌فای (**۵,۴۰۰,۰۰۰ تومان**) و پد سلولزی (**۳,۲۰۰,۰۰۰ تومان**)\n- **سرمایش و گرمایش شمرون تاسیسات:** مینی‌چیلر ۵ تن اینورتر (**۱۶۵,۰۰۰,۰۰۰ تومان**)، پکیج دیواری چگالشی ۳۲ هزار (**۴۸,۰۰۰,۰۰۰ تومان**) و فن‌کویل سقفی ۶۰۰ CFM (**۱۸,۵۰۰,۰۰۰ تومان**)\n- **تصفیه آب اورجینال:** آنماکس تایوان (**۱۱,۸۰۰,۰۰۰ تومان**)، آکوا-ای نانوسیلور تایوان (**۱۳,۹۰۰,۰۰۰ تومان**)، ممبران فیلمتک آمریکا (**۱۴,۵۰۰,۰۰۰ تومان**) و فیلتر شمعی دالتون انگلستان (**۲,۸۵۰,۰۰۰ تومان**)\n\n🎁 **اطلاعیه و پروموشن فعال:** ${globalSiteSettings.announcementBanner.text}`;
   };
 
   // 6. Execute Gemini 3 Flash with injected RAG System Message (siteSettings, inventoryCount, activePromotions & retrieved vector docs)
@@ -5813,7 +5813,7 @@ app.post("/api/public-ai/assistant", async (req: Request, res: Response) => {
       .join("\n");
 
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-3.8-flash",
       contents: `گفتگوهای قبلی این نشست:
 ${historyTranscript || "بدون پیشینه قبلی"}
 

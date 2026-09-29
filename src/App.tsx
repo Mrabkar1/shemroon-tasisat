@@ -283,16 +283,13 @@ export default function App() {
         {currentTab === "calculator" && <CalculatorView />}
         {currentTab === "track" && <TrackView />}
         {currentTab === "faq" && <FAQView setCurrentTab={handleSetCurrentTab} />}
-        {currentTab === "supervisor" && (
-          <ProtectedRoute user={user} onOpenAuth={() => setIsAuthModalOpen(true)}>
-            <SupervisorView />
-          </ProtectedRoute>
-        )}
+        {currentTab === "supervisor" && <SupervisorView />}
         {currentTab === "customer" && (
           <CustomerDashboard
             user={user}
             setCurrentTab={handleSetCurrentTab}
             onLogout={handleLogout}
+            addToCart={addToCart}
           />
         )}
         {(currentTab === "admin" || currentTab === "seo_panel") && (

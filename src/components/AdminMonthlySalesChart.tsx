@@ -332,7 +332,7 @@ export default function AdminMonthlySalesChart({ orders, products }: AdminMonthl
                   fontSize: "12px",
                 }}
               />
-              <Bar dataKey="zentUnits" name="دستگاه زنت (آرون تهویه)" stackId="a" fill="#E0680E" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="zentUnits" name="دستگاه زنت (شمرون تاسیسات)" stackId="a" fill="#E0680E" radius={[0, 0, 0, 0]} />
               <Bar dataKey="coolingUnits" name="چیلر و سرمایش" stackId="a" fill="#0ea5e9" />
               <Bar dataKey="heatingUnits" name="پکیج و گرمایش" stackId="a" fill="#F4B044" />
               <Bar dataKey="waterUnits" name="تصفیه آب و ممبران (RO)" stackId="a" fill="#10b981" radius={[6, 6, 0, 0]} />
