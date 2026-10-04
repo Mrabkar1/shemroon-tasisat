@@ -330,27 +330,30 @@ export default function SupervisorView() {
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.bookings) && data.bookings.length > 0) {
-        const mappedFromDb: PartnerWorkOrder[] = data.bookings.slice(0, 4).map((b: MaintenanceBooking, idx: number) => ({
-          id: b.id || `JOB-DB-${idx + 100}`,
-          title: `${b.planTitle} (${b.equipmentModel})`,
-          category: b.planTitle.includes("نصب")
-            ? "نصب و راه‌اندازی"
-            : b.planTitle.includes("موتورخانه")
-            ? "سرویس دوره‌ای موتورخانه"
-            : "تعمیر و عیب‌یابی",
-          district: b.city ? `استان تهران - ${b.city}` : "تهران - منطقه ۱",
-          address: b.address || "تهران، خیابان شریعتی",
-          customerName: b.customerName || "کارفرمای محترم",
-          customerPhone: b.customerPhone || "09120000000",
-          equipmentModel: b.equipmentModel || "سیستم تهویه مطبوع مرکزی",
-          preferredDate: b.preferredDate || "۱۴۰۵/۰۷/۱۰",
-          preferredTime: b.preferredTimeSlot || "۰۹:۰۰ تا ۱۲:۰۰",
-          estimatedFee: b.totalPrice || 3500000,
-          commissionBonus: Math.round((b.totalPrice || 3500000) * 0.15),
-          urgency: b.status === "in_progress" ? "فوری (اعزام امروز)" : "عادی (طبق نوبت)",
-          status: b.status === "completed" ? "completed" : b.status === "in_progress" ? "accepted" : "available",
-          notes: b.notes || "هماهنگی تلفنی با کارفرما پیش از مراجعه به محل پروژه در تهران انجام شود."
-        }));
+        const mappedFromDb: PartnerWorkOrder[] = data.bookings.slice(0, 4).map((b: MaintenanceBooking, idx: number) => {
+          const serviceLabel = b.serviceTypeLabel || b.serviceType || "سرویس و تعمیرات تخصصی";
+          return {
+            id: b.id || `JOB-DB-${idx + 100}`,
+            title: `${serviceLabel} (${b.equipmentModel || b.equipmentType || "تهویه مطبوع"})`,
+            category: serviceLabel.includes("نصب")
+              ? "نصب و راه‌اندازی"
+              : serviceLabel.includes("موتورخانه")
+              ? "سرویس دوره‌ای موتورخانه"
+              : "تعمیر و عیب‌یابی",
+            district: b.city ? `استان تهران - ${b.city}` : "تهران - منطقه ۱",
+            address: b.address || "تهران، خیابان شریعتی",
+            customerName: b.fullName || "کارفرمای محترم",
+            customerPhone: b.phoneNumber || "09120000000",
+            equipmentModel: b.equipmentModel || b.equipmentType || "سیستم تهویه مطبوع مرکزی",
+            preferredDate: b.preferredDate || "۱۴۰۵/۰۷/۱۰",
+            preferredTime: b.preferredTime || "۰۹:۰۰ تا ۱۲:۰۰",
+            estimatedFee: 3500000,
+            commissionBonus: Math.round(3500000 * 0.15),
+            urgency: b.status === "in_progress" ? "فوری (اعزام امروز)" : "عادی (طبق نوبت)",
+            status: b.status === "completed" ? "completed" : b.status === "in_progress" ? "accepted" : "available",
+            notes: b.notes || b.description || "هماهنگی تلفنی با کارفرما پیش از مراجعه به محل پروژه در تهران انجام شود."
+          };
+        });
 
         setWorkOrders((prev) => {
           const existingIds = new Set(prev.map((item) => item.id));
@@ -484,10 +487,15 @@ export default function SupervisorView() {
   }, [workOrders, districtFilter, categoryFilter]);
 
   const filteredProducts = useMemo(() => {
+    const q = priceSearch.trim().toLowerCase();
+    if (!q) return HVAC_PRODUCTS;
     return HVAC_PRODUCTS.filter(
       (p) =>
-        p.name.toLowerCase().includes(priceSearch.toLowerCase()) ||
-        p.category.toLowerCase().includes(priceSearch.toLowerCase())
+        p.persianName.toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q) ||
+        p.categoryLabel.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
     );
   }, [priceSearch]);
 

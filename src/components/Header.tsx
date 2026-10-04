@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ShoppingCart, Phone, Cpu, ShieldCheck, HelpCircle, Briefcase, Menu, X, Hammer, Sun, Moon, User as UserIcon, LogOut, LogIn } from "lucide-react";
-import { User } from "../types";
+import { Product, User } from "../types";
+import TopSmartSearch from "./TopSmartSearch";
 
 interface HeaderProps {
   currentTab: string;
@@ -11,6 +12,7 @@ interface HeaderProps {
   user: User | null;
   onOpenAuth: () => void;
   onLogout: () => void;
+  addToCart?: (product: Product) => void;
 }
 
 export default function Header({
@@ -22,6 +24,7 @@ export default function Header({
   user,
   onOpenAuth,
   onLogout,
+  addToCart,
 }: HeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -70,10 +73,10 @@ export default function Header({
   return (
     <header className="sticky top-0 z-50 bg-[#112532]/95 backdrop-blur-md border-b border-[#88A5B7]/20 text-white shadow-lg">
       <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between py-3 gap-x-4 gap-y-2.5">
+        <div className="flex flex-wrap items-center justify-between py-2.5 gap-x-3 gap-y-2.5">
           
           {/* Logo Section */}
-          <div className="order-1 flex items-center gap-3 sm:gap-3.5 cursor-pointer shrink-0" onClick={() => setCurrentTab("home")}>
+          <div className="order-1 flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setCurrentTab("home")}>
             <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-2xl overflow-hidden shadow-md shadow-[#E0680E]/25 border border-[#F4B044]/30 bg-[#112532] shrink-0">
               <img 
                 src="/src/assets/images/behafarin_hvac_logo_1786451713445.jpg" 
@@ -83,19 +86,24 @@ export default function Header({
               />
             </div>
             <div className="space-y-0.5">
-              <span className="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white block whitespace-nowrap">
-                مجموعه <span className="text-[#F4B044] font-extrabold">شمرون تاسیسات</span>
+              <span className="text-base sm:text-lg lg:text-xl font-extrabold tracking-tight text-white block whitespace-nowrap">
+                مجموعه <span className="text-[#F4B044] font-black">شمرون تاسیسات</span>
               </span>
-              <span className="hidden sm:block text-[10px] text-[#88A5B7] font-light tracking-wide">
+              <span className="hidden xl:block text-[11px] text-[#88A5B7] font-medium">
                 ارائه‌دهنده تجهیزات و خدمات مهندسی تهویه مطبوع، سرمایش و گرمایش
               </span>
             </div>
           </div>
 
+          {/* Smart Search Bar in Top Header */}
+          <div className="order-3 md:order-2 w-full md:w-60 lg:w-72 shrink-0">
+            <TopSmartSearch setCurrentTab={setCurrentTab} addToCart={addToCart} />
+          </div>
+
           {/* Main Navigation Headers - Dedicated Clean Full-Width Row */}
           <nav
             aria-label="منوی اصلی"
-            className="order-3 w-full flex items-center justify-start lg:justify-center gap-1.5 lg:gap-2 overflow-x-auto pt-2.5 pb-1 border-t border-[#88A5B7]/15 scrollbar-none"
+            className="order-4 w-full flex flex-wrap items-center justify-center gap-1.5 lg:gap-2 pt-2.5 pb-0.5 border-t border-[#88A5B7]/15"
           >
             {navItems.map((item) =>
               item.id === "admin" ? (
@@ -103,7 +111,7 @@ export default function Header({
                   key={item.id}
                   type="button"
                   onClick={() => setCurrentTab("admin")}
-                  className={`p-1 rounded-xl text-xs lg:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border ${
+                  className={`p-1 rounded-xl text-xs lg:text-[13px] font-bold transition-all duration-200 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border ${
                     currentTab === "admin" || currentTab === "seo_panel"
                       ? "bg-[#183142] border-[#E0680E]/60 shadow-md"
                       : "bg-[#183142]/70 border-[#88A5B7]/25 hover:border-[#88A5B7]/45"
@@ -147,14 +155,14 @@ export default function Header({
                 <button
                   key={item.id}
                   onClick={() => setCurrentTab(item.id)}
-                  className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs lg:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs lg:text-[13px] font-bold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border ${
                     currentTab === item.id
-                      ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/25"
-                      : "text-slate-200 hover:text-white bg-[#183142]/60 hover:bg-[#88A5B7]/15"
+                      ? "bg-[#E0680E] text-white border-[#E0680E] shadow-md shadow-[#E0680E]/25"
+                      : "text-slate-200 hover:text-white bg-[#183142]/70 hover:bg-[#234358] border-[#88A5B7]/20 hover:border-[#88A5B7]/40"
                   }`}
                 >
                   {item.id === "calculator" && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4B044] text-[#112532] animate-pulse">
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[#F4B044] text-[#112532]">
                       هوشمند
                     </span>
                   )}
@@ -165,7 +173,7 @@ export default function Header({
           </nav>
 
           {/* Left side contact, cart, theme & auth */}
-          <div className="order-2 hidden md:flex items-center justify-end gap-2 lg:gap-2.5 shrink-0 ms-auto">
+          <div className="order-2 md:order-3 hidden md:flex items-center justify-end gap-2 shrink-0">
             {/* Quick Consultation Call */}
             <a
               href="tel:02133003658"

@@ -34,6 +34,16 @@
   background: #E0680E;
 }
 
+html {
+  font-size: 17px;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 17.5px;
+  }
+}
+
 html,
 body,
 #root {
@@ -41,16 +51,20 @@ body,
   text-align: right;
   font-family: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", sans-serif !important;
   font-weight: 500;
-  background-color: #faf9f6;
-  color: #1e293b;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   font-feature-settings: "ss01", "tnum";
   font-variant-numeric: tabular-nums;
-  line-height: 1.75;
+  line-height: 1.8;
   letter-spacing: 0 !important;
   position: relative;
+}
+
+body {
+  background-color: #faf9f6;
+  color: #1e293b;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /* Force every element, pseudo-element, form control, SVG chart text, and utility class to use the exact same Persian font */
@@ -106,6 +120,35 @@ textarea::placeholder {
 
 .font-normal {
   font-weight: 500 !important;
+}
+
+/* Boost small text utilities across the site for comfortable Persian legibility */
+.text-\[8px\],
+.text-\[9px\] {
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+}
+
+.text-\[10px\] {
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+}
+
+.text-\[11px\] {
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+}
+
+.text-\[12px\],
+.text-xs {
+  font-size: 0.84rem !important;
+  line-height: 1.65 !important;
+}
+
+.text-\[13px\],
+.text-sm {
+  font-size: 0.95rem !important;
+  line-height: 1.7 !important;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -183,7 +226,9 @@ body::after {
    Dark Mode Override Styles (Dark Blue Canvas #112532)
    ========================================================================== */
 
-.dark body {
+html.dark,
+.dark body,
+.dark #root {
   background-color: #0f172a;
   color: #f8fafc;
 }
@@ -241,9 +286,9 @@ body::after {
 }
 
 /* Form Fields & Controls */
-.dark input, 
-.dark select, 
-.dark textarea {
+.dark input:not(.bg-transparent), 
+.dark select:not(.bg-transparent), 
+.dark textarea:not(.bg-transparent) {
   background-color: #183142 !important;
   color: #f8fafc !important;
   border-color: rgba(136, 165, 183, 0.3) !important;
@@ -336,7 +381,7 @@ body::after {
 }
 
 .dark .shadow-sm {
-  shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
 }
 
 /* ==========================================================================

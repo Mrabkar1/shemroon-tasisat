@@ -985,8 +985,12 @@ export interface Order {
   address: string;
   items: OrderItem[];
   totalAmount: number;
-  status: "pending_review" | "in_production" | "shipped" | "delivered";
+  status: "pending_review" | "in_production" | "processing" | "shipped" | "delivered";
   createdAt: string;
+  shippingTrackingCode?: string;
+  shippingMethod?: string;
+  estimatedDelivery?: string;
+  deliveredAt?: string;
 }
 
 function toEnglishDigits(str: string): string {
@@ -1020,13 +1024,69 @@ const orders: Order[] = [
     buyerName: "امیرحسین رضایی",
     nationalId: "0012233445",
     phone: "09121234567",
-    address: "تهران، سعادت آباد، بلوار پاکنژاد، پلاک ۱۲",
+    address: "تهران، سعادت‌آباد، بلوار پاکنژاد، پلاک ۱۲، واحد ۴",
     items: [
-      { productId: "p1", persianName: "چیلر تراکمی اسکرال هواخنک", capacity: "15 تن تبرید", quantity: 1, price: 680000000 }
+      { productId: "zent-6000-dc", persianName: "دستگاه زنت ۶۰۰۰ کوپل مستقیم شمرون تاسیسات", capacity: "6000 CFM", quantity: 1, price: 64500000 },
+      { productId: "thermostat-wifi", persianName: "ترموستات دیجیتال لمسی هوشمند وای‌فای", capacity: "۵ دور فن هوشمند", quantity: 1, price: 4200000 }
     ],
-    totalAmount: 680000000,
+    totalAmount: 68700000,
     status: "in_production",
-    createdAt: "۱۴۵/۳/۲۵"
+    createdAt: "1405/07/06",
+    shippingTrackingCode: "SHM-TRK-88412",
+    shippingMethod: "واحد لجستیک و حمل تخصصی کارخانه شمرون تاسیسات",
+    estimatedDelivery: "1405/07/10"
+  },
+  {
+    id: "BF-ORD-43980",
+    buyerName: "مهدی ابکار",
+    nationalId: "0069811223",
+    phone: "09121234567",
+    address: "تهران، نیاوران، خیابان باهنر، مجتمع مسکونی پارسیان، طبقه ۳",
+    items: [
+      { productId: "zent-8000-dc", persianName: "دستگاه زنت ۸۰۰۰ کوپل مستقیم دوطرفه شمرون تاسیسات", capacity: "8000 CFM", quantity: 1, price: 78500000 },
+      { productId: "cellulose-pad-10", persianName: "پکیج پد سلولزی فنلاندی ۱۰ سانتی‌متری ضد جلبک", capacity: "ست کامل زنت ۸۰۰۰", quantity: 1, price: 6800000 }
+    ],
+    totalAmount: 85300000,
+    status: "shipped",
+    createdAt: "1405/07/02",
+    shippingTrackingCode: "SHM-TRK-77209",
+    shippingMethod: "باربری ویژه شمرون (کامیونت مسقف ضربه‌گیر)",
+    estimatedDelivery: "1405/07/08"
+  },
+  {
+    id: "BF-ORD-42105",
+    buyerName: "مهدی ابکار",
+    nationalId: "0069811223",
+    phone: "09121234567",
+    address: "تهران، شهرک غرب، بلوار فرحزادی، خیابان سپهر، پلاک ۴۸",
+    items: [
+      { productId: "water-purifier-6stage", persianName: "دستگاه تصفیه آب ۶ مرحله‌ای تایوانی ANMAX", capacity: "200 GPD", quantity: 2, price: 11800000 },
+      { productId: "filter-pack-annual", persianName: "پک کامل فیلتر سرامیکی دالتون و ممبران فیلمتک", capacity: "پک ۶ عددی اورجینال", quantity: 2, price: 2450000 }
+    ],
+    totalAmount: 28500000,
+    status: "delivered",
+    createdAt: "1405/06/18",
+    shippingTrackingCode: "SHM-TRK-65104",
+    shippingMethod: "پیک موتوری و سرویسکار اعزامی شمرون تاسیسات",
+    estimatedDelivery: "1405/06/20",
+    deliveredAt: "1405/06/20 — ساعت ۱۴:۳۰"
+  },
+  {
+    id: "BF-ORD-41092",
+    buyerName: "مهندس کسری تهرانی",
+    nationalId: "0071122889",
+    phone: "09121234567",
+    address: "تهران، زعفرانیه، خیابان مقدس اردبیلی، برج الماس، طبقه ۷",
+    items: [
+      { productId: "mini-chiller-5ton", persianName: "مینی چیلر هواخنک اسکرال دانفوس ۵ تن تبرید", capacity: "5 Ton", quantity: 1, price: 245000000 }
+    ],
+    totalAmount: 245000000,
+    status: "delivered",
+    createdAt: "1405/05/28",
+    shippingTrackingCode: "SHM-TRK-51902",
+    shippingMethod: "تریلی کفی جرثقیل‌دار کارخانه شمرون تاسیسات",
+    estimatedDelivery: "1405/06/05",
+    deliveredAt: "1405/06/04 — ساعت ۱۱:۱۵"
   }
 ];
 
@@ -1318,6 +1378,7 @@ app.post("/api/orders", (req, res) => {
   };
 
   orders.unshift(newOrder);
+  invalidateApiCache();
   return res.json({ success: true, order: newOrder });
 });
 
@@ -1912,7 +1973,13 @@ app.put("/api/admin/orders/:id/status", (req, res) => {
   const { status } = req.body;
   const order = orders.find(o => o.id === id);
   if (!order) return res.status(404).json({ success: false, error: "سفارش پیدا نشد." });
-  if (status) order.status = status;
+  if (status) {
+    order.status = status;
+    if (status === "delivered" && !order.deliveredAt) {
+      order.deliveredAt = `${new Date().toLocaleDateString("fa-IR-u-nu-latn")} — تحویل نهایی`;
+    }
+  }
+  invalidateApiCache();
   return res.json({ success: true, order });
 });
 
@@ -4132,11 +4199,11 @@ async function executeMcpSiteTool(
           const newProd = {
             id: "prod-mcp-" + Date.now().toString(36),
             persianName: String(args.persianName || "دستگاه زنت هوشمند سفارشی شمرون تاسیسات").trim(),
-            brand: String(args.brand || "شمرون تاسیسات (ARUN)").trim(),
+            brand: String(args.brand || "شمرون تاسیسات").trim(),
             category: String(args.category || "دستگاه زنت").trim(),
             price: newPrice,
             priceFormatted: newPrice.toLocaleString("fa-IR-u-nu-latn") + " تومان",
-            image: String(args.image || "/src/assets/images/arun_zent_horizontal.svg").trim(),
+            image: String(args.image || "/src/assets/images/arun_zent_horizontal_1789981155787.jpg").trim(),
             capacity: String(args.capacity || "8000 CFM").trim(),
             warranty: "۲۴ ماه گارانتی طلایی شمرون تاسیسات",
             inStock: args.inStock !== undefined ? Boolean(args.inStock) : true,
@@ -4759,12 +4826,12 @@ app.post("/api/ai-hub/execute-command", async (req: Request, res: Response) => {
       "site_upsert_product",
       {
         persianName: newName,
-        brand: "شمرون تاسیسات (ARUN)",
+        brand: "شمرون تاسیسات",
         category: "دستگاه زنت",
         price: 84500000,
         capacity: "9000 CFM",
         inStock: true,
-        image: "/src/assets/images/arun_zent_horizontal.svg",
+        image: "/src/assets/images/arun_zent_horizontal_1789981155787.jpg",
       },
       `${activeProvider.name}`,
       "GEN_AI_AGENT"

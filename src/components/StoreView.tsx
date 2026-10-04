@@ -68,6 +68,33 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
     return () => window.removeEventListener("behafarin_timed_discounts_updated", loadDiscounts);
   }, []);
 
+  // Sync with Top Smart Search selections
+  useEffect(() => {
+    const handleSmartSearchSelect = (e: Event) => {
+      const customEvent = e as CustomEvent<{
+        query?: string;
+        productId?: string;
+        openModal?: boolean;
+      }>;
+      const detail = customEvent.detail;
+      if (!detail) return;
+
+      setSelectedCategory("all");
+      if (typeof detail.query === "string") {
+        setSearchQuery(detail.query);
+      }
+      if (detail.productId && detail.openModal) {
+        const found = catalogProducts.find((p) => p.id === detail.productId);
+        if (found) {
+          setSelectedProduct(found);
+        }
+      }
+    };
+
+    window.addEventListener("behafarin-smart-search-select", handleSmartSearchSelect);
+    return () => window.removeEventListener("behafarin-smart-search-select", handleSmartSearchSelect);
+  }, [catalogProducts]);
+
   // Categories list
   const categories = [
     { id: "all", label: "همه تجهیزات" },

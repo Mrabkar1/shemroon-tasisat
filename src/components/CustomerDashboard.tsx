@@ -507,13 +507,13 @@ export default function CustomerDashboard({
   addToCart,
 }: CustomerDashboardProps) {
   const [activeTab, setActiveTab] = useState<
+    | "orders"
     | "maintenance_calendar"
     | "purchase_history"
     | "track_order"
     | "service_history"
-    | "orders"
     | "new_request"
-  >("maintenance_calendar");
+  >("orders");
   const [orders, setOrders] = useState<any[]>([]);
   const [bookings, setBookings] = useState<MaintenanceBooking[]>([]);
   const [tableMeta, setTableMeta] = useState<{
@@ -526,6 +526,14 @@ export default function CustomerDashboard({
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [selectedBookingDetail, setSelectedBookingDetail] = useState<MaintenanceBooking | null>(null);
   const [selectedTimelineBookingId, setSelectedTimelineBookingId] = useState<string | null>(null);
+
+  // Previous Orders & Shipping Status Filters
+  const [orderStatusFilter, setOrderStatusFilter] = useState<
+    "all" | "processing" | "shipped" | "delivered"
+  >("all");
+  const [orderSearchQuery, setOrderSearchQuery] = useState("");
+  const [expandedTimelineOrderId, setExpandedTimelineOrderId] = useState<string | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   // Purchase History Filter & Action Feedback State
   const [purchaseHistoryTypeFilter, setPurchaseHistoryTypeFilter] = useState<
@@ -749,6 +757,111 @@ export default function CustomerDashboard({
     await handleUpdateBookingStatus(id, "cancelled");
   };
 
+  // Normalize order status into the 3 user-facing shipping stages:
+  // 'processing' (در حال پردازش) | 'shipped' (ارسال شده) | 'delivered' (تحویل داده شده)
+  const getOrderShippingStage = (status?: string): "processing" | "shipped" | "delivered" => {
+    if (status === "delivered") return "delivered";
+    if (status === "shipped") return "shipped";
+    return "processing";
+  };
+
+  const getOrderShippingBadge = (status?: string) => {
+    const stage = getOrderShippingStage(status);
+    if (stage === "delivered") {
+      return {
+        stage,
+        stepIndex: 2,
+        label: "تحویل داده شده",
+        enLabel: "Delivered",
+        description: "مرسوله تحویل خریدار گردیده و برگ تحویل ثبت شده است.",
+        cls: "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30",
+        dotCls: "bg-emerald-500",
+      };
+    }
+    if (stage === "shipped") {
+      return {
+        stage,
+        stepIndex: 1,
+        label: "ارسال شده",
+        enLabel: "Shipped",
+        description: "مرسوله بسته‌بندی و تحویل واحد باربری/پیک شده و در مسیر مقصد است.",
+        cls: "bg-cyan-500/15 text-cyan-500 dark:text-cyan-400 border border-cyan-500/30",
+        dotCls: "bg-cyan-500",
+      };
+    }
+    return {
+      stage,
+      stepIndex: 0,
+      label: "در حال پردازش",
+      enLabel: "Processing",
+      description: "سفارش در حال آماده‌سازی، کنترل کیفی و بسته‌بندی در کارخانه شمرون تاسیسات است.",
+      cls: "bg-amber-500/15 text-amber-500 dark:text-[#F4B044] border border-amber-500/30",
+      dotCls: "bg-amber-500",
+    };
+  };
+
+  const handleUpdateOrderShippingStatus = async (
+    orderId: string,
+    targetStage: "processing" | "shipped" | "delivered"
+  ) => {
+    const backendStatus =
+      targetStage === "processing"
+        ? "in_production"
+        : targetStage === "shipped"
+        ? "shipped"
+        : "delivered";
+    setUpdatingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: backendStatus }),
+      });
+      if (res.ok) {
+        await fetchCustomerData();
+        if (selectedOrder?.id === orderId) {
+          setSelectedOrder((prev: any) => (prev ? { ...prev, status: backendStatus } : null));
+        }
+      }
+    } catch (err) {
+      console.error("Failed to update order shipping status:", err);
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  const orderShippingCounts = useMemo(() => {
+    let processing = 0;
+    let shipped = 0;
+    let delivered = 0;
+    for (const o of orders) {
+      const st = getOrderShippingStage(o.status);
+      if (st === "delivered") delivered++;
+      else if (st === "shipped") shipped++;
+      else processing++;
+    }
+    return {
+      all: orders.length,
+      processing,
+      shipped,
+      delivered,
+    };
+  }, [orders]);
+
+  const filteredCustomerOrders = useMemo(() => {
+    return orders.filter((o) => {
+      const stage = getOrderShippingStage(o.status);
+      if (orderStatusFilter !== "all" && stage !== orderStatusFilter) return false;
+      if (orderSearchQuery.trim()) {
+        const q = orderSearchQuery.toLowerCase();
+        const itemsText = (o.items || []).map((i: any) => `${i.persianName} ${i.capacity || ""}`).join(" ");
+        const hay = `${o.id} ${o.buyerName || ""} ${o.address || ""} ${o.shippingTrackingCode || ""} ${o.shippingMethod || ""} ${itemsText}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [orders, orderStatusFilter, orderSearchQuery]);
+
   // Reorder Past Product Order: Adds items back to cart & optionally creates a new repeat order
   const handleReorderProductOrder = async (order: any, goToCartAfter = false) => {
     if (!order || !Array.isArray(order.items)) return;
@@ -784,7 +897,7 @@ export default function CustomerDashboard({
             detailedDescription: `سفارش مجدد از پیش‌فاکتور ${order.id}`,
             price: Number(item.price) || 0,
             priceFormatted: `${Number(item.price || 0).toLocaleString("en-US")} تومان`,
-            brand: "شمرون تاسیسات و آرون تهویه",
+            brand: "شمرون تاسیسات",
             rating: 5.0,
             specs: [],
             features: [],
@@ -838,7 +951,7 @@ export default function CustomerDashboard({
     setServiceFullName(booking.fullName || user?.displayName || "");
     setServicePhone(booking.phoneNumber || user?.phoneNumber || "09121234567");
     setServiceCity(booking.city || "تهران");
-    setEquipmentType(booking.equipmentType || "دستگاه زنت کوپل مستقیم آرون تهویه");
+    setEquipmentType(booking.equipmentType || "دستگاه زنت کوپل مستقیم شمرون تاسیسات");
     setEquipmentModel(booking.equipmentModel || "");
     setServiceType(booking.serviceType || "maintenance");
     setMaintenancePlan(booking.maintenancePlan || "seasonal");
@@ -868,7 +981,7 @@ export default function CustomerDashboard({
           fullName: booking.fullName || user?.displayName || "کارفرمای محترم",
           phoneNumber: booking.phoneNumber || user?.phoneNumber || "09121234567",
           city: booking.city || "تهران",
-          equipmentType: booking.equipmentType || "دستگاه زنت کوپل مستقیم آرون تهویه",
+          equipmentType: booking.equipmentType || "دستگاه زنت کوپل مستقیم شمرون تاسیسات",
           equipmentModel: booking.equipmentModel || "",
           serviceType: booking.serviceType || "maintenance",
           serviceTypeLabel: `${booking.serviceTypeLabel} (تکرار سرویس)`,
@@ -980,7 +1093,7 @@ export default function CustomerDashboard({
       <div className="max-w-6xl mx-auto space-y-6">
 
         {/* Customer Portal Banner */}
-        <div className="bg-gradient-to-r from-blue-900/30 via-slate-900/50 to-indigo-950/30 border border-blue-500/20 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300 shadow-lg">
+        <div className="bg-gradient-to-l from-[#112532] via-[#183142] to-[#112532] border border-[#88A5B7]/25 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-200 shadow-lg">
           <div className="flex items-center gap-3 text-right">
             <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
@@ -1060,22 +1173,22 @@ export default function CustomerDashboard({
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[#88A5B7]/20 text-center">
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
-              <span className="text-[11px] text-[#88A5B7] block">کل سوابق سرویس (Service History)</span>
-              <span className="text-xl font-bold font-mono text-cyan-400">{bookings.length} پرونده</span>
+              <span className="text-[11px] text-[#88A5B7] block">کل سفارشات تجهیزات</span>
+              <span className="text-xl font-bold font-mono text-[#F4B044]">{orderShippingCounts.all} سفارش</span>
             </div>
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
-              <span className="text-[11px] text-[#88A5B7] block">درخواست‌های فعال در تایم‌لاین</span>
-              <span className="text-xl font-bold font-mono text-amber-400">
-                {statusCounts.pending + statusCounts.scheduled + statusCounts.in_progress} نوبت
+              <span className="text-[11px] text-[#88A5B7] block">در حال پردازش / ارسال شده</span>
+              <span className="text-xl font-bold font-mono text-cyan-400">
+                {orderShippingCounts.processing} پردازش · {orderShippingCounts.shipped} ارسال
               </span>
             </div>
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
-              <span className="text-[11px] text-[#88A5B7] block">سرویس‌های تکمیل‌شده (Completed)</span>
-              <span className="text-xl font-bold font-mono text-emerald-400">{statusCounts.completed} مورد</span>
+              <span className="text-[11px] text-[#88A5B7] block">سفارشات تحویل داده شده</span>
+              <span className="text-xl font-bold font-mono text-emerald-400">{orderShippingCounts.delivered} تحویل</span>
             </div>
             <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
-              <span className="text-[11px] text-[#88A5B7] block">گارانتی محصولات</span>
-              <span className="text-xl font-bold text-[#F4B044]">۲۴ ماه طلایی</span>
+              <span className="text-[11px] text-[#88A5B7] block">پرونده‌های سرویس فنی</span>
+              <span className="text-xl font-bold font-mono text-amber-400">{bookings.length} پرونده</span>
             </div>
           </div>
         </div>
@@ -1149,6 +1262,18 @@ export default function CustomerDashboard({
         {/* Customer Nav Tabs */}
         <div className="flex items-center gap-3 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800">
           <button
+            onClick={() => setActiveTab("orders")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+              activeTab === "orders"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/20"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Package className="w-4 h-4" />
+            <span>لیست سفارشات قبلی و وضعیت ارسال ({orders.length})</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("maintenance_calendar")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "maintenance_calendar"
@@ -1194,18 +1319,6 @@ export default function CustomerDashboard({
           >
             <History className="w-4 h-4" />
             <span>سابقه خدمات و بازدیدهای فنی ({bookings.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("orders")}
-            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-              activeTab === "orders"
-                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/20"
-                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
-            }`}
-          >
-            <ShoppingBag className="w-4 h-4" />
-            <span>سفارشات و پیش‌فاکتورهای من ({orders.length})</span>
           </button>
 
           <button
@@ -1416,14 +1529,8 @@ export default function CustomerDashboard({
                                 </p>
                               )}
                             </div>
-                            <span className="text-xs font-bold text-slate-600 dark:text-[#88A5B7]">
-                              {order.status === "delivered"
-                                ? "تحویل شده"
-                                : order.status === "shipped"
-                                ? "ارسال شده"
-                                : order.status === "in_production"
-                                ? "در خط مونتاژ"
-                                : "ثبت‌شده"}
+                            <span className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 ${getOrderShippingBadge(order.status).cls}`}>
+                              {getOrderShippingBadge(order.status).label}
                             </span>
                           </div>
 
@@ -2011,95 +2118,476 @@ export default function CustomerDashboard({
           </div>
         )}
 
-        {/* Tab 2: Orders */}
+        {/* ===================================================================== */}
+        {/* TAB: PREVIOUS ORDERS & SHIPPING STATUS (در حال پردازش / ارسال شده / تحویل داده شده) */}
+        {/* ===================================================================== */}
         {activeTab === "orders" && (
-          <div className="space-y-4">
-            {orders.length === 0 ? (
-              <div className="bg-white dark:bg-[#112532] p-12 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-4">
-                <ShoppingBag className="w-12 h-12 text-slate-400 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">هنوز سفارشی ثبت نکرده‌اید</h3>
-                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                  برای سفارش دستگاه زنت، چیلر، پکیج یا قطعات مصرفی به فروشگاه مراجعه فرمایید.
-                </p>
+          <div className="space-y-6" id="customer-previous-orders-section">
+            {/* Header, Summary Cards & Filter Bar */}
+            <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Package className="w-5 h-5 text-[#E0680E]" />
+                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      لیست سفارشات قبلی و وضعیت ارسال مرسولات
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                    پیگیری لحظه‌ای وضعیت سفارش‌های ثبت‌شده در ۳ مرحله: <strong className="text-amber-500">در حال پردازش</strong>، <strong className="text-cyan-500">ارسال شده</strong> و <strong className="text-emerald-500">تحویل داده شده</strong> به همراه جزئیات بارنامه و پیش‌فاکتور رسمی.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={fetchCustomerData}
+                    disabled={isLoading}
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#224257] text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                    <span>بروزرسانی وضعیت ارسال</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentTab("store")}
+                    className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>ثبت سفارش جدید</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 3 Shipping Status Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <button
-                  onClick={() => setCurrentTab("store")}
-                  className="px-6 py-2.5 bg-[#E0680E] text-white text-xs font-bold rounded-xl shadow-md cursor-pointer hover:bg-[#c6580a]"
+                  type="button"
+                  onClick={() => setOrderStatusFilter(orderStatusFilter === "processing" ? "all" : "processing")}
+                  className={`p-4 rounded-2xl border text-right transition-all cursor-pointer flex items-center justify-between ${
+                    orderStatusFilter === "processing"
+                      ? "bg-amber-500/15 border-amber-500 ring-2 ring-amber-500/20"
+                      : "bg-slate-50 dark:bg-[#183142] border-slate-200/70 dark:border-[#88A5B7]/20 hover:border-amber-500/50"
+                  }`}
                 >
-                  مشاهده کاتالوگ و خرید
+                  <div className="space-y-1">
+                    <span className="text-xs font-black text-amber-600 dark:text-[#F4B044] flex items-center gap-1.5">
+                      <Clock className="w-4 h-4" />
+                      <span>در حال پردازش</span>
+                    </span>
+                    <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                      آماده‌سازی، مونتاژ و کنترل کیفی
+                    </p>
+                  </div>
+                  <span className="text-2xl font-mono font-black text-amber-500">
+                    {orderShippingCounts.processing}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOrderStatusFilter(orderStatusFilter === "shipped" ? "all" : "shipped")}
+                  className={`p-4 rounded-2xl border text-right transition-all cursor-pointer flex items-center justify-between ${
+                    orderStatusFilter === "shipped"
+                      ? "bg-cyan-500/15 border-cyan-500 ring-2 ring-cyan-500/20"
+                      : "bg-slate-50 dark:bg-[#183142] border-slate-200/70 dark:border-[#88A5B7]/20 hover:border-cyan-500/50"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <span className="text-xs font-black text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5">
+                      <Truck className="w-4 h-4" />
+                      <span>ارسال شده</span>
+                    </span>
+                    <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                      تحویل به باربری و در مسیر مقصد
+                    </p>
+                  </div>
+                  <span className="text-2xl font-mono font-black text-cyan-500">
+                    {orderShippingCounts.shipped}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOrderStatusFilter(orderStatusFilter === "delivered" ? "all" : "delivered")}
+                  className={`p-4 rounded-2xl border text-right transition-all cursor-pointer flex items-center justify-between ${
+                    orderStatusFilter === "delivered"
+                      ? "bg-emerald-500/15 border-emerald-500 ring-2 ring-emerald-500/20"
+                      : "bg-slate-50 dark:bg-[#183142] border-slate-200/70 dark:border-[#88A5B7]/20 hover:border-emerald-500/50"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>تحویل داده شده</span>
+                    </span>
+                    <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                      تحویل نهایی به خریدار در محل پروژه
+                    </p>
+                  </div>
+                  <span className="text-2xl font-mono font-black text-emerald-500">
+                    {orderShippingCounts.delivered}
+                  </span>
                 </button>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {orders.map((order: any) => (
-                  <div
-                    key={order.id}
-                    className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md space-y-4"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                      <div>
-                        <span className="font-mono font-bold text-xs text-[#F4B044] block">{order.id}</span>
-                        <span className="text-[10px] text-slate-400 block">{order.createdAt}</span>
-                      </div>
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${
-                        order.status === "delivered"
-                          ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
-                          : order.status === "in_production"
-                          ? "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-                          : "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                      }`}>
-                        {order.status === "delivered" ? "تحویل شده" : order.status === "in_production" ? "در خط مونتاژ کارخانه" : "در انتظار بررسی فروش"}
+
+              {/* Filter Buttons & Search Input */}
+              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: "all", label: "همه سفارشات", count: orderShippingCounts.all },
+                    { id: "processing", label: "در حال پردازش", count: orderShippingCounts.processing },
+                    { id: "shipped", label: "ارسال شده", count: orderShippingCounts.shipped },
+                    { id: "delivered", label: "تحویل داده شده", count: orderShippingCounts.delivered },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setOrderStatusFilter(tab.id as any)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                        orderStatusFilter === tab.id
+                          ? "bg-[#112532] dark:bg-[#E0680E] text-white border-transparent shadow-sm"
+                          : "bg-slate-50 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7] border-slate-200/70 dark:border-[#88A5B7]/20 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-black/15 text-[10px] font-mono">
+                        {tab.count}
                       </span>
-                    </div>
+                    </button>
+                  ))}
+                </div>
 
-                    <div className="space-y-2">
-                      {order.items?.map((item: any, idx: number) => (
-                        <div key={idx} className="flex justify-between items-center text-xs">
-                          <span className="font-bold text-slate-900 dark:text-white">{item.persianName}</span>
-                          <span className="font-mono text-emerald-500 font-bold">{Number(item.price).toLocaleString("fa-IR-u-nu-latn")} ت</span>
+                <div className="relative min-w-[260px]">
+                  <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={orderSearchQuery}
+                    onChange={(e) => setOrderSearchQuery(e.target.value)}
+                    placeholder="جستجو با شماره سفارش، نام کالا، کد بارنامه یا آدرس..."
+                    className="w-full pr-10 pl-3 py-2 bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Orders List */}
+            {filteredCustomerOrders.length === 0 ? (
+              <div className="bg-white dark:bg-[#112532] p-12 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-4">
+                <ShoppingBag className="w-12 h-12 text-slate-400 mx-auto" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  سفارشی با این مشخصات یافت نشد
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                  می‌توانید فیلتر وضعیت ارسال را روی «همه سفارشات» قرار دهید و یا سفارش جدیدی از فروشگاه ثبت نمایید.
+                </p>
+                <div className="flex items-center justify-center gap-3">
+                  {orderStatusFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOrderStatusFilter("all");
+                        setOrderSearchQuery("");
+                      }}
+                      className="px-5 py-2.5 bg-slate-200 dark:bg-[#183142] text-slate-800 dark:text-white text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      نمایش همه سفارشات ({orders.length})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setCurrentTab("store")}
+                    className="px-6 py-2.5 bg-[#E0680E] text-white text-xs font-bold rounded-xl shadow-md cursor-pointer hover:bg-[#c6580a]"
+                  >
+                    مشاهده فروشگاه و خرید تجهیزات
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {filteredCustomerOrders.map((order: any) => {
+                  const shippingInfo = getOrderShippingBadge(order.status);
+                  const isExpandedTimeline = expandedTimelineOrderId === order.id;
+
+                  const shippingSteps = [
+                    {
+                      key: "processing" as const,
+                      label: "در حال پردازش",
+                      sub: "تایید، مونتاژ و بسته‌بندی",
+                      icon: Clock,
+                    },
+                    {
+                      key: "shipped" as const,
+                      label: "ارسال شده",
+                      sub: "تحویل باربری و حمل به مقصد",
+                      icon: Truck,
+                    },
+                    {
+                      key: "delivered" as const,
+                      label: "تحویل داده شده",
+                      sub: "تحویل قطعی به خریدار",
+                      icon: CheckCircle2,
+                    },
+                  ];
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md hover:border-[#E0680E]/50 transition-all space-y-5"
+                    >
+                      {/* Top Row: Order ID, Date, Buyer & Shipping Status Badge */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="font-mono font-black text-sm sm:text-base text-[#E0680E] dark:text-[#F4B044] bg-[#E0680E]/10 px-3 py-1 rounded-xl border border-[#E0680E]/25">
+                              {order.id}
+                            </span>
+                            <span className="text-xs text-slate-500 dark:text-[#88A5B7] flex items-center gap-1">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                              <span>تاریخ ثبت: <strong className="font-mono text-slate-700 dark:text-slate-200">{order.createdAt}</strong></span>
+                            </span>
+                            {order.shippingTrackingCode && (
+                              <span className="text-xs font-mono bg-slate-100 dark:bg-[#183142] text-slate-700 dark:text-cyan-300 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#88A5B7]/20">
+                                کد مرسوله: {order.shippingTrackingCode}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300 pt-0.5">
+                            <span>تحویل‌گیرنده: <strong className="text-slate-900 dark:text-white">{order.buyerName}</strong></span>
+                            {order.address && (
+                              <span className="flex items-center gap-1 text-slate-500 dark:text-[#88A5B7]">
+                                <MapPin className="w-3.5 h-3.5 text-[#E0680E] shrink-0" />
+                                <span>{order.address}</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      ))}
-                    </div>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                      <div>
-                        <span className="text-slate-400 block text-[10px]">مبلغ کل:</span>
-                        <span className="font-black text-sm text-slate-900 dark:text-white font-mono">
-                          {Number(order.totalAmount).toLocaleString("fa-IR-u-nu-latn")} تومان
-                        </span>
+                        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                          <span className={`px-4 py-2 rounded-2xl text-xs font-black flex items-center gap-2 ${shippingInfo.cls}`}>
+                            <span className={`w-2.5 h-2.5 rounded-full ${shippingInfo.dotCls} ${shippingInfo.stage !== "delivered" ? "animate-ping" : ""}`} />
+                            <span>وضعیت ارسال: {shippingInfo.label}</span>
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={reorderingOrderId === order.id}
-                          onClick={() => handleReorderProductOrder(order, false)}
-                          className="px-3.5 py-2 bg-[#E0680E] hover:bg-[#c6580a] disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          <span>سفارش مجدد (Reorder)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab("track_order");
-                            setTrackInputId(order.id);
-                            handleTrackById(undefined, order.id);
-                          }}
-                          className="px-3.5 py-2 bg-[#E0680E]/15 hover:bg-[#E0680E]/25 text-[#E0680E] dark:text-[#F4B044] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
-                        >
-                          <Truck className="w-3.5 h-3.5" />
-                          <span>رهگیری ارسال</span>
-                        </button>
-                        <button
-                          onClick={() => setSelectedOrder(order)}
-                          className="px-3.5 py-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-[#F4B044]" />
-                          <span>مشاهده پیش‌فاکتور</span>
-                        </button>
+
+                      {/* 3-Step Visual Shipping Status Stepper (در حال پردازش -> ارسال شده -> تحویل داده شده) */}
+                      <div className="bg-slate-50 dark:bg-[#183142]/90 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-[#88A5B7]/20 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <Truck className="w-4 h-4 text-[#E0680E]" />
+                            <span>فرآیند پردازش و ارسال سفارش:</span>
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                            {shippingInfo.description}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 relative">
+                          {shippingSteps.map((st, idx) => {
+                            const isCompleted = idx < shippingInfo.stepIndex || shippingInfo.stage === "delivered";
+                            const isCurrent = idx === shippingInfo.stepIndex && shippingInfo.stage !== "delivered";
+                            const StepIcon = st.icon;
+
+                            return (
+                              <div
+                                key={st.key}
+                                onClick={() => {
+                                  if (!updatingOrderId && st.key !== shippingInfo.stage) {
+                                    handleUpdateOrderShippingStatus(order.id, st.key);
+                                  }
+                                }}
+                                title="برای تغییر آزمایشی وضعیت ارسال کلیک کنید"
+                                className={`p-3.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer ${
+                                  isCurrent
+                                    ? "bg-white dark:bg-[#112532] border-[#E0680E] ring-2 ring-[#E0680E]/20 shadow-sm"
+                                    : isCompleted
+                                    ? "bg-emerald-500/10 border-emerald-500/35"
+                                    : "bg-white/60 dark:bg-[#0e1e29]/60 border-slate-200/60 dark:border-[#88A5B7]/15 opacity-70 hover:opacity-100"
+                                }`}
+                              >
+                                <div
+                                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold border ${
+                                    isCompleted
+                                      ? "bg-emerald-500 border-emerald-400 text-white"
+                                      : isCurrent
+                                      ? "bg-[#E0680E] border-[#F4B044] text-white animate-pulse"
+                                      : "bg-slate-200 dark:bg-[#183142] border-slate-300 dark:border-[#88A5B7]/30 text-slate-400"
+                                  }`}
+                                >
+                                  {isCompleted ? <Check className="w-5 h-5 stroke-[3]" /> : <StepIcon className="w-5 h-5" />}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-1">
+                                    <span
+                                      className={`text-xs font-black block ${
+                                        isCompleted
+                                          ? "text-emerald-600 dark:text-emerald-400"
+                                          : isCurrent
+                                          ? "text-[#E0680E] dark:text-[#F4B044]"
+                                          : "text-slate-400 dark:text-slate-500"
+                                      }`}
+                                    >
+                                      {idx + 1}. {st.label}
+                                    </span>
+                                    {isCurrent && (
+                                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] font-bold">
+                                        وضعیت فعلی
+                                      </span>
+                                    )}
+                                    {isCompleted && idx === shippingInfo.stepIndex && (
+                                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-500 font-bold">
+                                        تکمیل شد
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] block truncate mt-0.5">
+                                    {st.sub}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Shipping Method & Delivery Time Metadata */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/60 dark:border-[#88A5B7]/15 text-[11px] text-slate-500 dark:text-[#88A5B7]">
+                          <div className="flex flex-wrap items-center gap-4">
+                            <span>
+                              شیوه ارسال: <strong className="text-slate-800 dark:text-slate-200">{order.shippingMethod || "باربری تخصصی شمرون تاسیسات"}</strong>
+                            </span>
+                            {order.deliveredAt ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                                زمان تحویل قطعی: {order.deliveredAt}
+                              </span>
+                            ) : (
+                              order.estimatedDelivery && (
+                                <span>
+                                  زمان تخمینی تحویل: <strong className="font-mono text-slate-800 dark:text-slate-200">{order.estimatedDelivery}</strong>
+                                </span>
+                              )
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] text-slate-400">تغییر سریع وضعیت:</span>
+                            {(["processing", "shipped", "delivered"] as const).map((stKey) => {
+                              const active = shippingInfo.stage === stKey;
+                              const labelMap = {
+                                processing: "در حال پردازش",
+                                shipped: "ارسال شده",
+                                delivered: "تحویل داده شده",
+                              };
+                              return (
+                                <button
+                                  key={stKey}
+                                  type="button"
+                                  disabled={updatingOrderId === order.id || active}
+                                  onClick={() => handleUpdateOrderShippingStatus(order.id, stKey)}
+                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer border ${
+                                    active
+                                      ? "bg-[#E0680E] text-white border-[#E0680E]"
+                                      : "bg-white dark:bg-[#112532] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/25 hover:border-[#F4B044]"
+                                  }`}
+                                >
+                                  {labelMap[stKey]}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Ordered Items Table */}
+                      <div className="space-y-2 bg-slate-50/70 dark:bg-[#183142]/50 p-4 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/15">
+                        <div className="text-xs font-bold text-slate-500 dark:text-[#88A5B7] mb-2">
+                          اقلام سفارش ({order.items?.length || 0} کالا):
+                        </div>
+                        <div className="divide-y divide-slate-200/60 dark:divide-slate-700/50">
+                          {order.items?.map((item: any, idx: number) => (
+                            <div key={idx} className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                              <div className="flex items-center gap-2.5">
+                                <span className="w-6 h-6 rounded-lg bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] font-mono font-bold flex items-center justify-center text-[11px] shrink-0">
+                                  {idx + 1}
+                                </span>
+                                <div>
+                                  <span className="font-bold text-slate-900 dark:text-white block">
+                                    {item.persianName}
+                                  </span>
+                                  <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] font-mono">
+                                    ظرفیت/مدل: {item.capacity || "استاندارد"} · تعداد: {item.quantity || 1} عدد
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
+                                {Number(item.price || 0).toLocaleString("fa-IR-u-nu-latn")} تومان
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Expandable Detailed Engineering & Shipment Timeline */}
+                      {isExpandedTimeline && (
+                        <div className="pt-2 animate-fade-in">
+                          <OrderTimeline
+                            status={
+                              order.status === "processing"
+                                ? "in_production"
+                                : order.status || "pending_review"
+                            }
+                            createdAt={order.createdAt || "1405/07/01"}
+                            orderId={order.id}
+                          />
+                        </div>
+                      )}
+
+                      {/* Footer: Total Price & Action Buttons */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                        <div>
+                          <span className="text-slate-400 block text-[11px]">مبلغ کل فاکتور سفارش:</span>
+                          <span className="font-black text-base text-slate-900 dark:text-white font-mono">
+                            {Number(order.totalAmount || 0).toLocaleString("fa-IR-u-nu-latn")} تومان
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedTimelineOrderId(isExpandedTimeline ? null : order.id)
+                            }
+                            className="px-3.5 py-2 bg-[#E0680E]/15 hover:bg-[#E0680E]/25 text-[#E0680E] dark:text-[#F4B044] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                          >
+                            <Truck className="w-3.5 h-3.5" />
+                            <span>
+                              {isExpandedTimeline ? "بستن جزئیات رهگیری" : "رهگیری کامل مراحل ارسال"}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={reorderingOrderId === order.id}
+                            onClick={() => handleReorderProductOrder(order, false)}
+                            className="px-3.5 py-2 bg-[#E0680E] hover:bg-[#c6580a] disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>سفارش مجدد (Reorder)</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOrder(order)}
+                            className="px-3.5 py-2 bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#F4B044]" />
+                            <span>مشاهده پیش‌فاکتور</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -2422,17 +2910,56 @@ export default function CustomerDashboard({
         </div>
       )}
 
-      {/* MODAL: VIEW ORDER PRE-INVOICE */}
+      {/* MODAL: VIEW ORDER PRE-INVOICE & SHIPPING STATUS */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-xl space-y-6 text-right dir-rtl shadow-2xl">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-xl space-y-5 text-right dir-rtl shadow-2xl my-8">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                پیش‌فاکتور رسمی سفارش ({selectedOrder.id})
-              </h3>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    پیش‌فاکتور و وضعیت ارسال سفارش ({selectedOrder.id})
+                  </h3>
+                  <span className={`px-3 py-1 rounded-full text-[11px] font-bold ${getOrderShippingBadge(selectedOrder.status).cls}`}>
+                    {getOrderShippingBadge(selectedOrder.status).label}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  تاریخ ثبت: {selectedOrder.createdAt} • خریدار: {selectedOrder.buyerName}
+                </p>
+              </div>
               <button onClick={() => setSelectedOrder(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            {/* Shipping Metadata Summary */}
+            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-[#88A5B7]">وضعیت فعلی مرسوله:</span>
+                <span className="font-black text-slate-900 dark:text-white">
+                  {getOrderShippingBadge(selectedOrder.status).label} ({getOrderShippingBadge(selectedOrder.status).enLabel})
+                </span>
+              </div>
+              {selectedOrder.shippingTrackingCode && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-[#88A5B7]">کد رهگیری بارنامه:</span>
+                  <span className="font-mono font-bold text-[#E0680E] dark:text-[#F4B044]">
+                    {selectedOrder.shippingTrackingCode}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-[#88A5B7]">شیوه ارسال:</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  {selectedOrder.shippingMethod || "باربری تخصصی شمرون تاسیسات"}
+                </span>
+              </div>
+              {selectedOrder.address && (
+                <div className="pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">
+                  آدرس تحویل: {selectedOrder.address}
+                </div>
+              )}
             </div>
 
             <div className="space-y-3">

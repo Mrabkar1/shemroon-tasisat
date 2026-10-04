@@ -266,6 +266,7 @@ export default function App() {
         user={user}
         onOpenAuth={() => setIsAuthModalOpen(true)}
         onLogout={handleLogout}
+        addToCart={addToCart}
       />
 
       {/* Breadcrumb Navigation Bar */}

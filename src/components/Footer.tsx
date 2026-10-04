@@ -90,7 +90,7 @@ export default function Footer({ setCurrentTab }: FooterProps) {
               <li className="flex items-start space-x-reverse space-x-2.5">
                 <MapPin className="w-4.5 h-4.5 text-[#F4B044] shrink-0 mt-0.5" />
                 <span className="text-[#88A5B7] leading-normal">
-                  تهران، بلوار نلسون ماندلا (جردن)، بالاتر از خیابان دستگردی، ساختمان پزشکان تاسیسات، طبقه 5، واحد 19
+                  حسین‌آباد، نبش خیابان افتخاریان، شرکت شمرون تاسیسات
                 </span>
               </li>
               <li className="flex items-center space-x-reverse space-x-2.5">

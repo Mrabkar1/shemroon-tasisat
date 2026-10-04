@@ -79,8 +79,12 @@ export interface Order {
   address: string;
   items: OrderItem[];
   totalAmount: number;
-  status: "pending_review" | "in_production" | "shipped" | "delivered";
+  status: "pending_review" | "in_production" | "processing" | "shipped" | "delivered";
   createdAt: string;
+  shippingTrackingCode?: string;
+  shippingMethod?: string;
+  estimatedDelivery?: string;
+  deliveredAt?: string;
 }
 
 export interface RagDocument {
