@@ -64,6 +64,7 @@ import AdminAdvancedSalesReports from "./AdminAdvancedSalesReports";
 import AdminDemandForecastingWidget from "./AdminDemandForecastingWidget";
 import AdminInventoryCards from "./AdminInventoryCards";
 import AdminDiscountsManager from "./AdminDiscountsManager";
+import AdminMaintenanceAnalytics from "./AdminMaintenanceAnalytics";
 import AdminNotificationCenter, { SystemNotificationEvent } from "./AdminNotificationCenter";
 import AdminSiteSupportControlCenter from "./AdminSiteSupportControlCenter";
 import CustomerSupportCenter from "./CustomerSupportCenter";
@@ -155,7 +156,7 @@ function AdminDashboardContent({
   const isSeoAdminExclusive = panelMode === "seo";
 
   const [activeSubTab, setActiveSubTab] = useState<
-    "overview" | "site_support" | "customer_support" | "ai_mcp_hub" | "notifications" | "demand_forecast" | "sales_reports" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
+    "overview" | "site_support" | "customer_support" | "ai_mcp_hub" | "notifications" | "demand_forecast" | "sales_reports" | "maintenance_analytics" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
   >(isSeoAdminExclusive ? "seo" : "overview");
 
   // Independent Admin Dashboard Theme State (stored separately from global behafarin_dark_mode)
@@ -1430,6 +1431,21 @@ function AdminDashboardContent({
           </button>
 
           <button
+            onClick={() => setActiveSubTab("maintenance_analytics")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "maintenance_analytics"
+                ? "bg-[#E0680E] text-white shadow-lg shadow-[#E0680E]/25"
+                : "bg-white dark:bg-[#112532] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Activity className="w-4 h-4 text-[#F4B044]" />
+            <span>گزارش آماری نگهداری تجهیزات (PM)</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4B044] text-[#112532]">
+              نمودار
+            </span>
+          </button>
+
+          <button
             onClick={() => setActiveSubTab("products")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubTab === "products"
@@ -1816,6 +1832,26 @@ function AdminDashboardContent({
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
+                </button>
+
+                <button
+                  onClick={() => setActiveSubTab("maintenance_analytics")}
+                  className="sm:col-span-2 p-3.5 bg-gradient-to-r from-[#E0680E]/10 via-[#F4B044]/10 to-transparent hover:from-[#E0680E]/20 text-slate-800 dark:text-slate-200 rounded-2xl border border-[#E0680E]/30 flex items-center justify-between transition-all cursor-pointer group shadow-sm"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#E0680E] text-white rounded-xl shadow-md">
+                      <Wrench className="w-4 h-4" />
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs font-extrabold block text-slate-900 dark:text-white">
+                        ماژول گزارش‌های آماری نگهداری تجهیزات و تاریخ سررسید (نمودارهای میله‌ای)
+                      </span>
+                      <span className="text-[10px] text-[#88A5B7] font-light block">
+                        مشاهده نمودار توزیع سلامت تجهیزات مشتریان، تقویم ۱۲ ماهه سررسید سرویس‌های آتی و پایش پیامک‌های هوشمند
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#E0680E] group-hover:-translate-x-1 transition-transform" />
                 </button>
               </div>
             </div>
@@ -2464,6 +2500,16 @@ function AdminDashboardContent({
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB: MAINTENANCE & PM ANALYTICS */}
+        {activeSubTab === "maintenance_analytics" && (
+          <AdminMaintenanceAnalytics
+            onNavigateTab={onNavigateSiteTab}
+            onOpenBookingModal={() => {
+              setActiveSubTab("services");
+            }}
+          />
         )}
 
         {/* TAB 3: SERVICES MANAGEMENT */}

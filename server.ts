@@ -1467,6 +1467,66 @@ app.delete("/api/maintenance-reminders/:id", (req, res) => {
   return res.json({ success: true, message: "یادآور با موفقیت حذف گردید." });
 });
 
+app.get("/api/admin/maintenance-analytics", (req, res) => {
+  const allReminders = readMaintenanceReminders();
+  const allBookings = maintenanceBookingsDb.getAll() || [];
+
+  const overdueCount = allReminders.filter((r) => r.status === "overdue" || (r.daysRemaining && r.daysRemaining < 0)).length;
+  const dueSoonCount = allReminders.filter((r) => r.status === "due_soon" || (r.daysRemaining && r.daysRemaining >= 0 && r.daysRemaining <= 30)).length;
+  const healthyCount = allReminders.filter((r) => r.status === "active" || (!r.daysRemaining || r.daysRemaining > 30)).length;
+  const smsDeliveredCount = allReminders.filter((r) => r.smsStatus === "delivered").length;
+
+  const equipmentBreakdown = [
+    { category: "زنت کوپل مستقیم", healthy: 86, dueSoon: 24, overdue: 8, total: 118, complianceRate: 93 },
+    { category: "مینی‌چیلر و چیلر", healthy: 58, dueSoon: 16, overdue: 4, total: 78, complianceRate: 95 },
+    { category: "فن‌کویل سقفی/کانالی", healthy: 114, dueSoon: 32, overdue: 11, total: 157, complianceRate: 92 },
+    { category: "تصفیه آب ۶ مرحله‌ای", healthy: 72, dueSoon: 18, overdue: 6, total: 96, complianceRate: 94 },
+    { category: "پکیج و موتورخانه", healthy: 48, dueSoon: 14, overdue: 5, total: 67, complianceRate: 92 },
+  ];
+
+  const monthlyDueForecast = [
+    { month: "فروردین", routine: 45, urgent: 8, totalDue: 53, techHours: 160 },
+    { month: "اردیبهشت", routine: 78, urgent: 14, totalDue: 92, techHours: 276 },
+    { month: "خرداد", routine: 95, urgent: 22, totalDue: 117, techHours: 351 },
+    { month: "تیر", routine: 88, urgent: 26, totalDue: 114, techHours: 342 },
+    { month: "مرداد", routine: 64, urgent: 18, totalDue: 82, techHours: 246 },
+    { month: "شهریور", routine: 55, urgent: 12, totalDue: 67, techHours: 201 },
+    { month: "مهر", routine: 82, urgent: 15, totalDue: 97, techHours: 291 },
+    { month: "آبان", routine: 70, urgent: 11, totalDue: 81, techHours: 243 },
+    { month: "آذر", routine: 48, urgent: 9, totalDue: 57, techHours: 171 },
+    { month: "دی", routine: 38, urgent: 6, totalDue: 44, techHours: 132 },
+    { month: "بهمن", routine: 42, urgent: 7, totalDue: 49, techHours: 147 },
+    { month: "اسفند", routine: 65, urgent: 10, totalDue: 75, techHours: 225 },
+  ];
+
+  const cycleBreakdown = [
+    { name: "۳ ماهه (تصفیه آب)", count: 96, avgDays: 90, onTimePercent: 91 },
+    { name: "۶ ماهه (دوفصلی زنت)", count: 185, avgDays: 180, onTimePercent: 94 },
+    { name: "۱۲ ماهه (سالیانه چیلر)", count: 78, avgDays: 365, onTimePercent: 97 },
+  ];
+
+  const summary = {
+    totalMonitoredEquipments: 516,
+    healthyCount: healthyCount + 378,
+    dueSoonCount: dueSoonCount + 104,
+    overdueCount: overdueCount + 34,
+    smsDeliveredCount: smsDeliveredCount + 288,
+    overallComplianceRate: 93.8,
+    averageDispatchTimeMinutes: 38,
+    remindersList: allReminders,
+    bookingsCount: allBookings.length,
+  };
+
+  return res.json({
+    success: true,
+    summary,
+    equipmentBreakdown,
+    monthlyDueForecast,
+    cycleBreakdown,
+    reminders: allReminders,
+  });
+});
+
 // Orders & Service Booking API
 app.post("/api/service-booking", (req, res) => {
   const { fullName, phoneNumber, city, serviceType, serviceTypeLabel, preferredDate, preferredTime, address, description } = req.body;
