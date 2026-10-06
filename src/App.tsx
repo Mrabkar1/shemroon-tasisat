@@ -4,6 +4,7 @@ import Footer from "./components/Footer";
 import HomeView from "./components/HomeView";
 import StoreView from "./components/StoreView";
 import ServiceView from "./components/ServiceView";
+import MaintenanceView from "./components/MaintenanceView";
 import CalculatorView from "./components/CalculatorView";
 import CartView from "./components/CartView";
 import SupportChat from "./components/SupportChat";
@@ -280,6 +281,9 @@ export default function App() {
       <main className="flex-grow">
         {currentTab === "home" && <HomeView setCurrentTab={handleSetCurrentTab} />}
         {currentTab === "store" && <StoreView addToCart={addToCart} setCurrentTab={handleSetCurrentTab} />}
+        {currentTab === "maintenance" && (
+          <MaintenanceView onNavigateTab={handleSetCurrentTab} onAddToCart={addToCart} />
+        )}
         {currentTab === "services" && <ServiceView />}
         {currentTab === "calculator" && <CalculatorView />}
         {currentTab === "track" && <TrackView />}

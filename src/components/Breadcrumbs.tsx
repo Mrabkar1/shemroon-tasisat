@@ -10,6 +10,7 @@ interface BreadcrumbsProps {
 const TAB_META: Record<string, { label: string; icon: React.ElementType; subtitle: string }> = {
   home: { label: "صفحه اصلی", icon: Home, subtitle: "سامانه جامع شمرون تاسیسات" },
   store: { label: "فروشگاه چیلر و تجهیزات", icon: ShoppingBag, subtitle: "تامین مستقیم چیلرهای تراکمی، جذبی و فن‌کویل با گارانتی" },
+  maintenance: { label: "تعمیر و نگهداری تخصصی", icon: Wrench, subtitle: "سرویس دوره‌ای زنت، چیلر، اورهال موتورخانه و پایش پیشگیرانه PM با قطعات فابریک" },
   services: { label: "خدمات فنی و اعزام کارشناس", icon: Wrench, subtitle: "ثبت درخواست سرویس، نگهداری دوره‌ای و راه‌اندازی موتورخانه" },
   calculator: { label: "محاسبه‌گر آنلاین بار سرمایشی (AI)", icon: Calculator, subtitle: "محاسبه دقیق ظرفیت برودتی بر اساس استانداردهای ASHRAE" },
   track: { label: "پیگیری سفارشات و خدمات", icon: Search, subtitle: "استعلام وضعیت فاکتور، مرسوله‌ها و تکنسین‌های اعزامی" },

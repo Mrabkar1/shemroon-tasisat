@@ -57,6 +57,7 @@ export default function Header({
   const navItems = [
     { id: "home", label: "صفحه اصلی" },
     { id: "store", label: "فروشگاه تجهیزات خانگی" },
+    { id: "maintenance", label: "تعمیر و نگهداری" },
     { id: "services", label: "خدمات تاسیسات منزل" },
     { id: "calculator", label: "محاسبه‌گر آنلاین ظرفیت" },
     { id: "track", label: "پیگیری سفارش و سرویسکار" },
@@ -161,6 +162,11 @@ export default function Header({
                       : "text-slate-200 hover:text-white bg-[#183142]/70 hover:bg-[#234358] border-[#88A5B7]/20 hover:border-[#88A5B7]/40"
                   }`}
                 >
+                  {item.id === "maintenance" && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[#F4B044] text-[#112532]">
+                      PM تخصصی
+                    </span>
+                  )}
                   {item.id === "calculator" && (
                     <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[#F4B044] text-[#112532]">
                       هوشمند
@@ -335,6 +341,11 @@ export default function Header({
               }`}
             >
               {item.label}
+              {item.id === "maintenance" && (
+                <span className="mr-2 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-[#F4B044] text-[#112532] inline-block">
+                  سرویس و نگهداری PM
+                </span>
+              )}
               {item.id === "calculator" && (
                 <span className="mr-2 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-[#F4B044] text-[#112532] inline-block animate-pulse">
                   سیستم محاسب هوشمند

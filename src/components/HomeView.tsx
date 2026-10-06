@@ -147,13 +147,15 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3.5 sm:gap-4 shrink-0">
-            <a
-              href="tel:02133003658"
-              className="px-6 py-3 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] transition-all font-bold text-xs shadow-md shadow-[#E0680E]/25 text-white flex items-center justify-center text-center"
-            >
-              درخواست تعمیرکار در محل
-            </a>
             <button
+              type="button"
+              onClick={() => setCurrentTab("maintenance")}
+              className="px-6 py-3 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] transition-all font-bold text-xs shadow-md shadow-[#E0680E]/25 text-white flex items-center justify-center text-center cursor-pointer"
+            >
+              سامانه تعمیر و نگهداری (PM)
+            </button>
+            <button
+              type="button"
               onClick={() => setCurrentTab("services")}
               className="px-5 py-3 rounded-xl bg-[#234358] hover:bg-[#183142] transition-all font-semibold text-xs border border-[#88A5B7]/30 text-white cursor-pointer flex items-center justify-center text-center"
             >

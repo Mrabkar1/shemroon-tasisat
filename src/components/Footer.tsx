@@ -49,6 +49,11 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 </button>
               </li>
               <li>
+                <button onClick={() => setCurrentTab("maintenance")} className="hover:text-[#F4B044] transition-colors text-[#F4B044] font-bold">
+                  تعمیر و نگهداری تخصصی زنت و چیلر (PM)
+                </button>
+              </li>
+              <li>
                 <button onClick={() => setCurrentTab("services")} className="hover:text-[#F4B044] transition-colors">
                   درخواست سرویسکار در محل
                 </button>
