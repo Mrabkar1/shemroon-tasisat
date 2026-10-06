@@ -240,7 +240,7 @@ export default function Header({
                       <p className="font-bold text-xs text-white truncate">{user.displayName}</p>
                       <p className="text-[10px] text-[#88A5B7] font-mono truncate">{user.email}</p>
                     </div>
-                    {isAdmin ? (
+                    {isAdmin && (
                       <button
                         type="button"
                         onClick={() => {
@@ -252,19 +252,18 @@ export default function Header({
                         <ShieldCheck className="w-3.5 h-3.5" />
                         <span>پنل مدیریت سیستم</span>
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCurrentTab("customer");
-                          setShowUserMenu(false);
-                        }}
-                        className="w-full text-right px-3 py-2 text-xs text-emerald-400 hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
-                      >
-                        <UserIcon className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>پنل کاربری من</span>
-                      </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentTab("customer");
+                        setShowUserMenu(false);
+                      }}
+                      className="w-full text-right px-3 py-2 text-xs text-emerald-400 hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
+                    >
+                      <UserIcon className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>پنل کاربری من</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {

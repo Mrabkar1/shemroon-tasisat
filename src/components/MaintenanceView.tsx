@@ -26,10 +26,12 @@ import {
   Droplet,
   Fan,
   Cpu,
-  Info
+  Info,
+  BellRing,
 } from "lucide-react";
 import { MaintenanceBooking, Product } from "../types";
 import MaintenanceCalendar from "./MaintenanceCalendar";
+import SmartMaintenanceReminders from "./SmartMaintenanceReminders";
 import AlertBanner from "./common/AlertBanner";
 
 interface MaintenanceViewProps {
@@ -164,7 +166,7 @@ const DIAGNOSTIC_GUIDES = [
 ];
 
 export default function MaintenanceView({ onNavigateTab, onAddToCart }: MaintenanceViewProps) {
-  const [activeTab, setActiveTab] = useState<"booking" | "calendar" | "diagnostics" | "plans" | "calculator" | "tracking">("booking");
+  const [activeTab, setActiveTab] = useState<"booking" | "calendar" | "diagnostics" | "plans" | "calculator" | "tracking" | "reminders">("booking");
 
   // Form states
   const [selectedEquipment, setSelectedEquipment] = useState(EQUIPMENT_OPTIONS[0].label);
@@ -500,6 +502,22 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
           >
             <Search className="w-4 h-4" />
             <span>پیگیری پرونده با کد رهگیری</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("reminders")}
+            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer border ${
+              activeTab === "reminders"
+                ? "bg-[#E0680E] text-white border-[#E0680E] shadow-md shadow-[#E0680E]/20"
+                : "bg-white dark:bg-[#112532] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/50"
+            }`}
+          >
+            <BellRing className="w-4 h-4 text-[#F4B044]" />
+            <span>سامانه یادآور هوشمند و پیامک</span>
+            <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black bg-[#F4B044] text-[#112532]">
+              SMS
+            </span>
           </button>
         </div>
 
@@ -1402,6 +1420,20 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
               </div>
             )}
           </div>
+        )}
+
+        {/* TAB 7: SMART MAINTENANCE REMINDERS & AUTOMATED SMS NOTIFICATIONS */}
+        {activeTab === "reminders" && (
+          <SmartMaintenanceReminders
+            user={null}
+            onBookService={(rem) => {
+              setSelectedEquipment(rem.equipmentName);
+              setSelectedTask(rem.serviceType);
+              setActiveTab("booking");
+              window.scrollTo({ top: 300, behavior: "smooth" });
+            }}
+            onRequestNavigate={onNavigateTab}
+          />
         )}
 
       </div>

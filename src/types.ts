@@ -108,3 +108,24 @@ export interface HvacCalculationResult {
   engineeringAnalysis: string;
   energySavingTips: string[];
 }
+
+export interface MaintenanceReminder {
+  id: string;
+  customerName: string;
+  phoneNumber: string;
+  equipmentName: string;
+  serviceType: string;
+  frequencyMonths: number;
+  lastServiceDate: string;
+  nextDueDate: string;
+  daysRemaining: number;
+  status: "active" | "due_soon" | "overdue" | "serviced" | "dismissed";
+  smsNotificationEnabled: boolean;
+  smsStatus?: "scheduled" | "sent" | "delivered" | "failed";
+  smsSentAt?: string | null;
+  smsMessage?: string;
+  smsSenderLine?: string;
+  notes?: string;
+  createdAt?: string;
+}
+

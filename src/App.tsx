@@ -127,10 +127,6 @@ export default function App() {
       if (!hasAdminAccess) {
         setCurrentTab(user ? "customer" : "home");
       }
-    } else if (currentTab === "customer") {
-      if (hasAdminAccess) {
-        setCurrentTab(user?.role === "seo_admin" ? "seo_panel" : "admin");
-      }
     }
   }, [currentTab, user]);
 

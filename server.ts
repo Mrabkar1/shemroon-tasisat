@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from "express";
+import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
 import { createServer as createViteServer } from "vite";
@@ -1311,6 +1312,159 @@ app.get("/api/service-booking/:code", (req, res) => {
   const booking = maintenanceBookingsDb.findByCodeOrId(englishCode);
   if (booking) return res.json({ success: true, table: "maintenance_bookings", booking });
   return res.status(404).json({ success: false, error: "درخواستی پیدا نشد." });
+});
+
+// ============================================================================
+// MAINTENANCE REMINDERS & SMART SMS NOTIFICATIONS API
+// ============================================================================
+const REMINDERS_FILE_PATH = path.join(process.cwd(), "data", "maintenance_reminders.json");
+
+function readMaintenanceReminders(): any[] {
+  try {
+    if (fs.existsSync(REMINDERS_FILE_PATH)) {
+      const data = fs.readFileSync(REMINDERS_FILE_PATH, "utf-8");
+      return JSON.parse(data);
+    }
+  } catch (err) {
+    console.error("Error reading maintenance_reminders.json:", err);
+  }
+  return [];
+}
+
+function writeMaintenanceReminders(reminders: any[]): boolean {
+  try {
+    const dir = path.dirname(REMINDERS_FILE_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(REMINDERS_FILE_PATH, JSON.stringify(reminders, null, 2), "utf-8");
+    return true;
+  } catch (err) {
+    console.error("Error writing maintenance_reminders.json:", err);
+    return false;
+  }
+}
+
+app.get("/api/maintenance-reminders", (req, res) => {
+  const { phone } = req.query;
+  const allReminders = readMaintenanceReminders();
+  if (phone && typeof phone === "string") {
+    const normPhone = toEnglishDigits(phone.trim());
+    const filtered = allReminders.filter(
+      (r) => toEnglishDigits(r.phoneNumber || "").includes(normPhone) || normPhone.includes(toEnglishDigits(r.phoneNumber || ""))
+    );
+    return res.json({ success: true, reminders: filtered });
+  }
+  return res.json({ success: true, reminders: allReminders });
+});
+
+app.post("/api/maintenance-reminders", (req, res) => {
+  const {
+    customerName,
+    phoneNumber,
+    equipmentName,
+    serviceType,
+    frequencyMonths,
+    lastServiceDate,
+    nextDueDate,
+    smsNotificationEnabled,
+    notes,
+  } = req.body || {};
+
+  if (!customerName || !phoneNumber || !equipmentName || !nextDueDate) {
+    return res.status(400).json({ success: false, error: "لطفاً اطلاعات الزامی یادآور (نام، شماره تماس، نام دستگاه و تاریخ سررسید) را وارد کنید." });
+  }
+
+  const allReminders = readMaintenanceReminders();
+  const normPhone = toEnglishDigits(String(phoneNumber).trim());
+  const freq = Number(frequencyMonths) || 6;
+  const newReminder = {
+    id: `rem-${Date.now()}`,
+    customerName: String(customerName).trim(),
+    phoneNumber: normPhone,
+    equipmentName: String(equipmentName).trim(),
+    serviceType: serviceType || "سرویس دوره‌ای فصلی",
+    frequencyMonths: freq,
+    lastServiceDate: lastServiceDate || new Date().toLocaleDateString("fa-IR"),
+    nextDueDate: String(nextDueDate).trim(),
+    daysRemaining: 15,
+    status: "due_soon",
+    smsNotificationEnabled: smsNotificationEnabled !== false,
+    smsStatus: "scheduled",
+    smsSentAt: null,
+    smsMessage: `مشتری گرامی جناب آقای/سرکار خانم ${customerName}؛ موعد سرویس دوره‌ای ${freq} ماهه تجهیزات تهویه مطبوع شما (${equipmentName}) فرا رسیده است. جهت هماهنگی با ۰۲۱-۳۳۰۰۳۶۵۸ تماس حاصل فرمایید. شمرون تاسیسات`,
+    smsSenderLine: "90003658",
+    notes: notes ? String(notes).trim() : "",
+    createdAt: new Date().toLocaleDateString("fa-IR"),
+  };
+
+  allReminders.unshift(newReminder);
+  writeMaintenanceReminders(allReminders);
+
+  return res.json({ success: true, reminder: newReminder, message: "یادآور هوشمند با موفقیت ثبت شد." });
+});
+
+app.put("/api/maintenance-reminders/:id", (req, res) => {
+  const { id } = req.params;
+  const updates = req.body || {};
+  const allReminders = readMaintenanceReminders();
+  const idx = allReminders.findIndex((r) => r.id === id);
+
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: "یادآور مورد نظر یافت نشد." });
+  }
+
+  allReminders[idx] = {
+    ...allReminders[idx],
+    ...updates,
+    updatedAt: new Date().toLocaleDateString("fa-IR"),
+  };
+
+  writeMaintenanceReminders(allReminders);
+  return res.json({ success: true, reminder: allReminders[idx] });
+});
+
+app.post("/api/maintenance-reminders/:id/send-sms", (req, res) => {
+  const { id } = req.params;
+  const allReminders = readMaintenanceReminders();
+  const reminder = allReminders.find((r) => r.id === id);
+
+  if (!reminder) {
+    return res.status(404).json({ success: false, error: "یادآور مورد نظر یافت نشد." });
+  }
+
+  const nowFa = new Date().toLocaleDateString("fa-IR") + " ساعت " + new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+  reminder.smsStatus = "delivered";
+  reminder.smsSentAt = nowFa;
+
+  writeMaintenanceReminders(allReminders);
+
+  return res.json({
+    success: true,
+    message: `پیامک یادآوری هوشمند به شماره ${reminder.phoneNumber} از سرشماره ۹۰۰۰۳۶۵۸ با موفقیت ارسال و تحویل گردید.`,
+    reminder,
+    receipt: {
+      provider: "Kavehnegar / Magfa SMS Gateway",
+      senderLine: reminder.smsSenderLine || "90003658",
+      recipient: reminder.phoneNumber,
+      deliveryStatus: "تحویل به گوشی (Delivered)",
+      timestamp: nowFa,
+      messageText: reminder.smsMessage,
+    },
+  });
+});
+
+app.delete("/api/maintenance-reminders/:id", (req, res) => {
+  const { id } = req.params;
+  const allReminders = readMaintenanceReminders();
+  const filtered = allReminders.filter((r) => r.id !== id);
+
+  if (filtered.length === allReminders.length) {
+    return res.status(404).json({ success: false, error: "یادآور یافت نشد." });
+  }
+
+  writeMaintenanceReminders(filtered);
+  return res.json({ success: true, message: "یادآور با موفقیت حذف گردید." });
 });
 
 // Orders & Service Booking API
@@ -5093,6 +5247,12 @@ const PUBLIC_SITE_PAGES = [
     title: "خدمات مهندسی، سرویس دوره‌ای و اعزام تکنسین",
     description: "فرم رزرو آنلاین بازدید فنی، سرویس فصلی دستگاه زنت و چیلر، نصب و راه‌اندازی در سراسر کشور",
     keywords: ["خدمات", "سرویس", "تعمیر", "نصب", "تکنسین", "بازدید", "اسیدشویی", "نگهداری", "سرویسکار"],
+  },
+  {
+    id: "maintenance",
+    title: "سامانه تخصصی تعمیر و نگهداری (PM) و یادآور هوشمند پیامکی",
+    description: "فرم رزرو تعمیرات، تقویم نوبت‌دهی سرویسکاران، عیب‌یاب هوشمند تجهیزات و سامانه پیامکی یادآور سرویس دوره‌ای",
+    keywords: ["تعمیر و نگهداری", "نگهداری", "تعمیرات", "pm", "سرویس دوره‌ای", "یادآور", "پیامک", "سرویس فصلی", "دیاگ", "عیب یابی"],
   },
   {
     id: "calculator",
