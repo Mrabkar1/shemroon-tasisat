@@ -16,9 +16,9 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
     <div className="space-y-16 pb-20 animate-fade-in">
       
       {/* 1. Hero Banner Section - Home & Residential Focus */}
-      <section className="relative h-[550px] bg-[#112532] rounded-3xl overflow-hidden shadow-2xl border border-[#88A5B7]/20 mx-4 sm:mx-6 lg:mx-8 mt-6">
+      <section className="relative min-h-[600px] sm:min-h-[540px] bg-[#112532] rounded-3xl overflow-hidden shadow-2xl border border-[#88A5B7]/20 mx-3 sm:mx-6 lg:mx-8 mt-3 sm:mt-6 flex flex-col justify-between p-6 sm:p-12">
         {/* Background Image with elegant gradient overlay */}
-        <div className="absolute inset-0">
+        <div className="absolute inset-0 pointer-events-none">
           <img
             src={HERO_IMAGE_PATH}
             alt="تاسیسات خانگی و ویلایی شمرون تاسیسات"
@@ -30,58 +30,56 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
         </div>
 
         {/* Content container */}
-        <div className="relative h-full max-w-7xl mx-auto px-6 sm:px-12 flex flex-col justify-center text-white">
-          <div className="max-w-2xl space-y-6">
-            <span className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#E0680E]/20 text-[#F4B044] border border-[#E0680E]/40">
-              <Home className="w-4 h-4 ml-1.5 text-[#F4B044]" />
-              تخصص در آسایش حرارتی منازل، آپارتمان‌ها و ویلاهای لوکس
+        <div className="relative z-10 max-w-2xl space-y-4 sm:space-y-6 my-auto text-white">
+          <span className="inline-flex items-center px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-[#E0680E]/20 text-[#F4B044] border border-[#E0680E]/40">
+            <Home className="w-3.5 h-3.5 ml-1.5 text-[#F4B044]" />
+            تخصص در آسایش حرارتی منازل، آپارتمان‌ها و ویلاهای لوکس
+          </span>
+          
+          <h1 className="text-2xl sm:text-5xl font-extrabold leading-tight tracking-tight text-right">
+            تاسیسات خانگی و صنعتی <br />
+            <span className="bg-gradient-to-r from-[#E0680E] via-[#F4B044] to-[#88A5B7] bg-clip-text text-transparent font-black text-3xl sm:text-6xl">
+              شمرون تاسیسات
             </span>
-            
-            <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight tracking-tight text-right">
-              تاسیسات خانگی و صنعتی <br />
-              <span className="bg-gradient-to-r from-[#E0680E] via-[#F4B044] to-[#88A5B7] bg-clip-text text-transparent font-black text-4xl sm:text-6xl">
-                شمرون تاسیسات
-              </span>
-            </h1>
-            
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-light text-right">
-              ارائه‌دهنده مدرن‌ترین پکیج‌های دیواری، مینی‌چیلرهای آپارتمانی بی‌صدا، فن‌کویل‌های فوق‌باریک، ترموستات‌های لمسی وای‌فای و سیستم‌های گرمایش از کف با نصب مهندسی و تمیز.
-            </p>
+          </h1>
+          
+          <p className="text-xs sm:text-base text-slate-300 leading-relaxed font-light text-right">
+            ارائه‌دهنده مدرن‌ترین پکیج‌های دیواری، مینی‌چیلرهای آپارتمانی بی‌صدا، فن‌کویل‌های فوق‌باریک، ترموستات‌های لمسی وای‌فای و سیستم‌های گرمایش از کف با نصب مهندسی و تمیز.
+          </p>
 
-            {/* CTAs */}
-            <div className="flex flex-wrap gap-4 pt-2">
-              <button
-                onClick={() => setCurrentTab("store")}
-                className="px-6 py-3.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] font-bold text-sm text-white transition-all shadow-lg shadow-[#E0680E]/25 flex items-center gap-2 cursor-pointer"
-              >
-                تجهیزات و پکیج‌های خانگی
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              
-              <button
-                onClick={() => setCurrentTab("calculator")}
-                className="px-6 py-3.5 rounded-xl bg-[#183142] hover:bg-[#234358] border border-[#88A5B7]/30 font-bold text-sm text-slate-200 hover:text-white transition-all flex items-center gap-2 cursor-pointer"
-              >
-                <Thermometer className="w-4 h-4 text-[#F4B044]" />
-                محاسبه آنلاین ظرفیت پکیج و چیلر منزل
-              </button>
-            </div>
+          {/* CTAs */}
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              onClick={() => setCurrentTab("store")}
+              className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] font-bold text-xs sm:text-sm text-white transition-all shadow-lg shadow-[#E0680E]/25 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>تجهیزات و پکیج‌های خانگی</span>
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            
+            <button
+              onClick={() => setCurrentTab("calculator")}
+              className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl bg-[#183142] hover:bg-[#234358] border border-[#88A5B7]/30 font-bold text-xs sm:text-sm text-slate-200 hover:text-white transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Thermometer className="w-4 h-4 text-[#F4B044]" />
+              <span>محاسبه آنلاین ظرفیت پکیج و چیلر</span>
+            </button>
           </div>
+        </div>
 
-          {/* Core reassurance lines */}
-          <div className="absolute bottom-8 right-6 sm:right-12 left-6 sm:left-12 flex flex-wrap gap-y-3 justify-between items-center pt-6 border-t border-[#88A5B7]/20">
-            <div className="flex items-center space-x-reverse space-x-2 text-xs text-[#88A5B7]">
-              <CheckCircle className="w-4.5 h-4.5 text-[#F4B044]" />
-              <span>گارانتی طلایی ۲۴ ماهه تعویض قطعات خانگی</span>
-            </div>
-            <div className="flex items-center space-x-reverse space-x-2 text-xs text-[#88A5B7]">
-              <CheckCircle className="w-4.5 h-4.5 text-[#F4B044]" />
-              <span>اعزام سرویسکار تمیزکار و مجرب کمتر از ۶۰ دقیقه</span>
-            </div>
-            <div className="flex items-center space-x-reverse space-x-2 text-xs text-[#88A5B7]">
-              <CheckCircle className="w-4.5 h-4.5 text-[#F4B044]" />
-              <span>نصب بدون آسیب به دکوراسیون و زیبایی منزل</span>
-            </div>
+        {/* Core reassurance lines */}
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-6 border-t border-[#88A5B7]/20 mt-6 text-xs text-[#88A5B7]">
+          <div className="flex items-center space-x-reverse space-x-2">
+            <CheckCircle className="w-4 h-4 text-[#F4B044] shrink-0" />
+            <span className="text-[11px] sm:text-xs">گارانتی طلایی ۲۴ ماهه تعویض قطعات</span>
+          </div>
+          <div className="flex items-center space-x-reverse space-x-2">
+            <CheckCircle className="w-4 h-4 text-[#F4B044] shrink-0" />
+            <span className="text-[11px] sm:text-xs">اعزام سرویسکار تمیزکار کمتر از ۶۰ دقیقه</span>
+          </div>
+          <div className="flex items-center space-x-reverse space-x-2">
+            <CheckCircle className="w-4 h-4 text-[#F4B044] shrink-0" />
+            <span className="text-[11px] sm:text-xs">نصب مهندسی بدون آسیب به دکوراسیون</span>
           </div>
         </div>
       </section>

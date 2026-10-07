@@ -34,14 +34,29 @@
   background: #E0680E;
 }
 
+/* Mobile Viewport & Typography Optimization */
 html {
-  font-size: 17px;
+  font-size: 16px;
+}
+
+@media (min-width: 640px) {
+  html {
+    font-size: 16.5px;
+  }
 }
 
 @media (min-width: 1024px) {
   html {
     font-size: 17.5px;
   }
+}
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 html,
@@ -220,6 +235,24 @@ body::after {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(136, 165, 183, 0.25);
+}
+
+/* ==========================================================================
+   Touch Interceptor Tactile Micro-Feedback (Zero Tap Delay Layer)
+   ========================================================================== */
+[data-touch-active="true"] {
+  transform: scale(0.965) !important;
+  transition: transform 0.07s cubic-bezier(0.2, 0, 0, 1) !important;
+  filter: brightness(0.94);
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+button,
+a,
+[role="button"],
+.cursor-pointer {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* ==========================================================================

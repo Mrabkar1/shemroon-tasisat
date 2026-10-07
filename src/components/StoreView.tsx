@@ -174,12 +174,12 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
         </div>
 
         {/* Category Chips (6 columns) */}
-        <div className="lg:col-span-6 flex flex-wrap gap-2 justify-start sm:justify-end">
+        <div className="lg:col-span-6 flex overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap gap-2 justify-start sm:justify-end">
           {categories.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 selectedCategory === cat.id
                   ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/20"
                   : "bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] hover:bg-slate-100 dark:hover:bg-[#183142] border border-slate-200/50 dark:border-[#88A5B7]/20"
@@ -199,13 +199,13 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
           <p className="text-sm font-semibold text-slate-600">کالایی منطبق با جستجوی شما پیدا نشد.</p>
           <button
             onClick={() => { setSearchQuery(""); setSelectedCategory("all"); }}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-all"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-all cursor-pointer"
           >
             مشاهده همه محصولات
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
           {filteredProducts.map((product) => (
             <div
               key={product.id}
@@ -317,7 +317,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                 </div>
 
                 {/* Price and CTA */}
-                <div className="pt-3 flex items-center justify-between gap-2">
+                <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="text-right">
                     <span className="text-[11px] text-slate-400 dark:text-[#88A5B7]/80 block mb-0.5">بهای محصول با گارانتی:</span>
                     {(() => {
@@ -344,17 +344,19 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                     })()}
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
                     <button
+                      type="button"
                       onClick={() => setSelectedProduct(product)}
-                      className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-600 dark:text-[#88A5B7] transition-all cursor-pointer"
+                      className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-600 dark:text-[#88A5B7] transition-all cursor-pointer shrink-0"
                       title="مشخصات فنی دستگاه"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleAddToCart(product)}
-                      className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs transition-all shadow-sm cursor-pointer"
+                      className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs transition-all shadow-sm cursor-pointer text-center"
                     >
                       {product.price > 100000000 ? "استعلام قیمت" : "افزودن به پیش‌فاکتور"}
                     </button>
@@ -456,26 +458,28 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
             </div>
 
             {/* Modal Footer CTA */}
-            <div className="bg-slate-50 p-6 flex justify-between items-center border-t border-slate-100">
-              <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">قیمت نهایی کالا:</span>
-                <span className="text-sm font-bold text-slate-900 block font-mono">
+            <div className="bg-slate-50 dark:bg-[#112532] p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-slate-100 dark:border-[#88A5B7]/20">
+              <div className="text-center sm:text-right w-full sm:w-auto">
+                <span className="text-[10px] text-slate-400 dark:text-[#88A5B7] block">قیمت نهایی کالا:</span>
+                <span className="text-sm font-bold text-slate-900 dark:text-white block font-mono">
                   {selectedProduct.price > 100000000 ? "نیازمند استعلام مهندسی" : selectedProduct.priceFormatted}
                 </span>
               </div>
-              <div className="flex gap-3">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <button
+                  type="button"
                   onClick={() => setSelectedProduct(null)}
-                  className="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition-colors"
+                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-white dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#234358] font-bold text-xs transition-colors cursor-pointer text-center"
                 >
                   بازگشت
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     handleAddToCart(selectedProduct);
                     setSelectedProduct(null);
                   }}
-                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-colors"
+                  className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs transition-colors cursor-pointer shadow-sm text-center"
                 >
                   {selectedProduct.price > 100000000 ? "درخواست پیش‌فاکتور" : "افزودن به پیش‌فاکتور"}
                 </button>

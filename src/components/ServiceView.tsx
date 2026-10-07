@@ -398,17 +398,17 @@ export default function ServiceView() {
 
         {/* Mode Switcher: Quick 1-Page Form vs 3-Step Wizard */}
         {step < 4 && (
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#112532] p-1.5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 self-start sm:self-center">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-slate-100 dark:bg-[#112532] p-1.5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setBookingMode("quick")}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
                 bookingMode === "quick"
                   ? "bg-[#E0680E] text-white shadow-sm"
                   : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              فرم یکپارچه رزرو سریع بازدید
+              فرم یکپارچه رزرو سریع
             </button>
             <button
               type="button"
@@ -416,13 +416,13 @@ export default function ServiceView() {
                 setBookingMode("wizard");
                 setStep(1);
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
                 bookingMode === "wizard"
                   ? "bg-[#E0680E] text-white shadow-sm"
                   : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              فرم مرحله‌به‌مرحله (۳ گام)
+              مرحله‌به‌مرحله (۳ گام)
             </button>
           </div>
         )}

@@ -457,7 +457,7 @@ export default function TopSmartSearch({ setCurrentTab, addToCart }: TopSmartSea
 
       {/* Smart Dropdown Results Panel */}
       {isOpen && (
-        <div className="absolute right-0 w-full sm:w-[420px] lg:w-[480px] mt-2 bg-[#0e1e29] border border-[#88A5B7]/35 rounded-2xl shadow-2xl z-50 overflow-hidden text-right animate-fade-in max-h-[78vh] flex flex-col">
+        <div className="absolute right-0 left-0 sm:left-auto w-full sm:w-[420px] lg:w-[480px] max-w-[calc(100vw-1.5rem)] mt-2 bg-[#0e1e29] border border-[#88A5B7]/35 rounded-2xl shadow-2xl z-50 overflow-hidden text-right animate-fade-in max-h-[78vh] flex flex-col">
           {/* Top Bar: Suggested Chips when query is empty, or AI Trigger when typing */}
           <div className="p-3 bg-[#112532] border-b border-[#88A5B7]/20">
             {!query.trim() ? (

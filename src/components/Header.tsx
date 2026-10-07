@@ -26,7 +26,6 @@ export default function Header({
   onLogout,
   addToCart,
 }: HeaderProps) {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   // Silent background heartbeat to keep backend traffic and session metrics active
@@ -96,15 +95,67 @@ export default function Header({
             </div>
           </div>
 
+          {/* Mobile Right Controls: Call, Theme, User & Drawer Toggle */}
+          <div className="order-2 flex md:hidden items-center gap-1.5 shrink-0">
+            <a
+              href="tel:02133003658"
+              className="w-9 h-9 rounded-xl bg-[#183142] text-[#F4B044] border border-[#88A5B7]/25 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+              title="تماس مستقیم با خط ویژه شمرون تاسیسات"
+            >
+              <Phone className="w-4 h-4" />
+            </a>
+
+            {/* Dark Mode Toggle Button (Mobile) */}
+            <button
+              type="button"
+              onClick={() => setDarkMode(!darkMode)}
+              className="w-9 h-9 rounded-xl bg-[#183142] text-slate-200 border border-[#88A5B7]/25 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+              title={darkMode ? "حالت روز" : "حالت شب"}
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-[#F4B044]" /> : <Moon className="w-4 h-4 text-[#88A5B7]" />}
+            </button>
+
+            {user ? (
+              <button
+                type="button"
+                onClick={() => setCurrentTab(isAdmin ? "admin" : "customer")}
+                className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#E0680E] to-[#F4B044] text-white font-bold text-xs flex items-center justify-center shadow-sm cursor-pointer transition-transform active:scale-95"
+                title="ورود به پنل کاربری"
+              >
+                {user.displayName.slice(0, 1).toUpperCase()}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="px-2.5 h-9 rounded-xl bg-gradient-to-r from-[#E0680E] to-[#F4B044] text-white font-bold text-[11px] flex items-center gap-1 shadow-sm cursor-pointer transition-transform active:scale-95"
+              >
+                <UserIcon className="w-3.5 h-3.5" />
+                <span>ورود</span>
+              </button>
+            )}
+
+            {/* Hamburger Button: Smoothly triggers the mobile drawer */}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("behafarin-toggle-mobile-drawer"))}
+              className="w-9 h-9 rounded-xl bg-[#183142] text-slate-200 hover:text-white border border-[#88A5B7]/25 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+              title="منو و ناوبری کامل"
+              aria-label="باز کردن منو"
+            >
+              <Menu className="w-4.5 h-4.5" />
+            </button>
+          </div>
+
           {/* Smart Search Bar in Top Header */}
           <div className="order-3 md:order-2 w-full md:w-60 lg:w-72 shrink-0">
             <TopSmartSearch setCurrentTab={setCurrentTab} addToCart={addToCart} />
           </div>
 
-          {/* Main Navigation Headers - Dedicated Clean Full-Width Row */}
+          {/* Main Navigation Headers - Hidden on mobile (< md) because MobileBottomNav provides bottom dock */}
           <nav
             aria-label="منوی اصلی"
-            className="order-4 w-full flex flex-wrap items-center justify-center gap-1.5 lg:gap-2 pt-2.5 pb-0.5 border-t border-[#88A5B7]/15"
+            className="hidden md:flex order-4 w-full flex-wrap items-center justify-center gap-1.5 lg:gap-2 pt-2.5 pb-0.5 border-t border-[#88A5B7]/15"
           >
             {navItems.map((item) =>
               item.id === "admin" ? (
@@ -290,124 +341,8 @@ export default function Header({
             )}
           </div>
 
-          {/* Mobile Menu Toggle & Cart */}
-          <div className="order-2 flex md:hidden items-center gap-2 ms-auto">
-            {/* Dark Mode Toggle Button (Mobile) */}
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="p-2.5 rounded-xl bg-[#183142] text-slate-200 border border-[#88A5B7]/25"
-              title={darkMode ? "حالت روز" : "حالت شب"}
-            >
-              {darkMode ? <Sun className="w-5 h-5 text-[#F4B044]" /> : <Moon className="w-5 h-5 text-[#88A5B7]" />}
-            </button>
-
-            <button
-              onClick={() => setCurrentTab("cart")}
-              className="relative p-2.5 rounded-xl bg-[#183142] text-slate-200 border border-[#88A5B7]/25"
-            >
-              <ShoppingCart className="w-5 h-5" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#E0680E] text-white text-[9px] font-bold w-4.5 h-4.5 rounded-full flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl bg-[#183142] text-slate-300 hover:text-white border border-[#88A5B7]/25"
-            >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
-
         </div>
       </div>
-
-      {/* Mobile Navigation Menu */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-[#112532] border-b border-[#88A5B7]/20 px-4 pt-2 pb-6 space-y-2 animate-fade-in">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => {
-                setCurrentTab(item.id);
-                setIsMobileMenuOpen(false);
-              }}
-              className={`w-full text-right px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                currentTab === item.id
-                  ? "bg-[#E0680E] text-white"
-                  : "text-slate-300 hover:bg-[#183142] hover:text-white"
-              }`}
-            >
-              {item.label}
-              {item.id === "maintenance" && (
-                <span className="mr-2 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-[#F4B044] text-[#112532] inline-block">
-                  سرویس و نگهداری PM
-                </span>
-              )}
-              {item.id === "calculator" && (
-                <span className="mr-2 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-[#F4B044] text-[#112532] inline-block animate-pulse">
-                  سیستم محاسب هوشمند
-                </span>
-              )}
-            </button>
-          ))}
-          <div className="pt-4 border-t border-[#88A5B7]/20 space-y-3 px-2">
-            {user ? (
-              <div className="flex items-center justify-between bg-[#183142] p-3 rounded-xl border border-[#88A5B7]/20">
-                <div className="flex items-center space-x-reverse space-x-2">
-                  <div className="w-8 h-8 rounded-full bg-[#E0680E] text-white font-bold flex items-center justify-center text-xs">
-                    {user.displayName.slice(0, 1).toUpperCase()}
-                  </div>
-                  <div>
-                    <span className="font-bold text-xs text-white block">{user.displayName}</span>
-                    <span className="text-[10px] text-[#88A5B7] font-mono block">{user.email}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onLogout();
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="px-3 py-1.5 bg-red-950/40 text-red-400 rounded-lg text-xs font-bold border border-red-900/30 flex items-center gap-1 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>خروج</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  onOpenAuth();
-                  setIsMobileMenuOpen(false);
-                }}
-                className="w-full py-3 bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#E0680E]/20"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>ورود / ثبت‌نام</span>
-              </button>
-            )}
-
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center space-x-reverse space-x-3">
-                <Phone className="w-4 h-4 text-[#F4B044]" />
-                <div>
-                  <span className="text-[10px] text-[#88A5B7] block">پشتیبانی 24 ساعته شمرون تاسیسات</span>
-                  <span className="font-mono text-xs text-slate-200 block tracking-wider">021-33003658</span>
-                </div>
-              </div>
-              <a
-                href="tel:02133003658"
-                className="px-4 py-2 rounded-lg bg-[#F4B044] text-[#112532] font-bold text-xs"
-              >
-                تماس فوری
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

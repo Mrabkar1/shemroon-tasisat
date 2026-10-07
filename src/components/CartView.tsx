@@ -318,11 +318,11 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                   const unitWeight = getProductWeightKg(item.product);
                   const rowWeight = Number((unitWeight * item.quantity).toFixed(1));
                   return (
-                  <div key={item.product.id} className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-right">
+                  <div key={item.product.id} className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-right">
                     
                     {/* Item title & details */}
-                    <div className="space-y-1 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7]">
+                    <div className="space-y-1 flex-1 w-full">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7]">
                         <span className="font-semibold font-mono">{item.product.capacity}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono">وزن واحد: {unitWeight} kg</span>
@@ -333,42 +333,46 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                       <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]/70 font-light">{item.product.brand}</p>
                     </div>
 
-                    {/* Quantity Adjustment */}
-                    <div className="flex items-center space-x-reverse space-x-2.5">
+                    {/* Bottom strip on mobile: Quantity, Pricing & Remove */}
+                    <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-[#88A5B7]/10">
+                      {/* Quantity Adjustment */}
+                      <div className="flex items-center space-x-reverse space-x-2">
+                        <button
+                          onClick={() => updateCartQty(item.product.id, item.quantity - 1)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-[#88A5B7]/30 hover:bg-slate-50 dark:hover:bg-[#183142] text-slate-500 dark:text-[#88A5B7] cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="font-mono font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200 w-6 text-center">{item.quantity}</span>
+                        <button
+                          onClick={() => updateCartQty(item.product.id, item.quantity + 1)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-[#88A5B7]/30 hover:bg-slate-50 dark:hover:bg-[#183142] text-slate-500 dark:text-[#88A5B7] cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      {/* Pricing */}
+                      <div className="text-left">
+                        <span className="text-[9px] sm:text-[10px] text-slate-400 dark:text-[#88A5B7]/70 block">بهای کل:</span>
+                        {item.product.price > 100000000 ? (
+                          <span className="text-xs font-bold text-[#E0680E]">استعلام مهندسی</span>
+                        ) : (
+                          <span className="text-xs font-bold text-slate-800 dark:text-white font-mono block">
+                            {((item.product.price > 100000000 ? 0 : item.product.price) * item.quantity).toLocaleString("fa-IR")} تومان
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Remove Action */}
                       <button
-                        onClick={() => updateCartQty(item.product.id, item.quantity - 1)}
-                        className="p-1.5 rounded-lg border border-slate-200 dark:border-[#88A5B7]/30 hover:bg-slate-50 dark:hover:bg-[#183142] text-slate-500 dark:text-[#88A5B7] cursor-pointer"
+                        onClick={() => removeFromCart(item.product.id)}
+                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50/50 rounded-xl transition-colors shrink-0 cursor-pointer"
+                        title="حذف از سبد"
                       >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="font-mono font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200 w-6 text-center">{item.quantity}</span>
-                      <button
-                        onClick={() => updateCartQty(item.product.id, item.quantity + 1)}
-                        className="p-1.5 rounded-lg border border-slate-200 dark:border-[#88A5B7]/30 hover:bg-slate-50 dark:hover:bg-[#183142] text-slate-500 dark:text-[#88A5B7] cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-
-                    {/* Pricing */}
-                    <div className="text-left shrink-0">
-                      <span className="text-[10px] text-slate-400 dark:text-[#88A5B7]/70 block">بهای کل:</span>
-                      {item.product.price > 100000000 ? (
-                        <span className="text-xs font-bold text-[#E0680E]">نیازمند استعلام مهندسی</span>
-                      ) : (
-                        <span className="text-xs font-bold text-slate-800 dark:text-white font-mono block">
-                          {((item.product.price > 100000000 ? 0 : item.product.price) * item.quantity).toLocaleString("fa-IR")} تومان
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Remove Action */}
-                    <button
-                      onClick={() => removeFromCart(item.product.id)}
-                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50/50 rounded-xl transition-colors shrink-0 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
 
                   </div>
                   );

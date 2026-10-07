@@ -542,38 +542,38 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
   return (
     <>
       {/* 1. Floating Circular Button ("هوش مصنوعی") positioned directly ABOVE the SupportChat FAB */}
-      <div className="fixed bottom-24 left-6 z-50 no-print flex flex-col items-center">
+      <div className="fixed bottom-[134px] md:bottom-24 left-3.5 sm:left-4 md:left-6 z-30 no-print flex flex-col items-center">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           id="public-ai-circle-button"
           aria-label="هوش مصنوعی - جستجو و اطلاعات سایت"
-          className={`relative group w-16 h-16 rounded-full shadow-2xl transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center cursor-pointer border-2 ${
+          className={`relative group w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-2xl transition-all duration-200 active:scale-90 flex flex-col items-center justify-center cursor-pointer border-2 ${
             isOpen
               ? "bg-rose-600 hover:bg-rose-500 border-rose-300 text-white"
-              : "bg-gradient-to-br from-[#0e1e29] via-[#183142] to-[#E0680E] text-white border-[#F4B044]/80 hover:border-white"
+              : "bg-gradient-to-br from-[#0e1e29] via-[#183142] to-[#E0680E] text-white border-[#F4B044]/80 hover:border-white shadow-[#E0680E]/25"
           }`}
         >
           {!isOpen && (
-            <span className="absolute inset-0 rounded-full border-2 border-[#F4B044]/50 animate-ping opacity-35 pointer-events-none" />
+            <span className="absolute inset-0 rounded-full border-2 border-[#F4B044]/50 animate-ping opacity-30 pointer-events-none" />
           )}
 
           {isOpen ? (
-            <X className="w-6 h-6 text-white" />
+            <X className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           ) : (
             <>
-              <Sparkles className="w-5 h-5 text-[#F4B044] mb-0.5" />
-              <span className="text-[9px] font-black tracking-tight leading-none text-white">
+              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#F4B044] mb-0.5" />
+              <span className="text-[7.5px] sm:text-[8.5px] font-black tracking-tight leading-none text-white block select-none">
                 هوش مصنوعی
               </span>
-              <span className="absolute -top-1 -right-1 bg-emerald-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full border-2 border-[#0e1e29] shadow">
+              <span className="absolute -top-1 -right-1 bg-emerald-500 text-white text-[7px] sm:text-[8px] font-black px-1.5 py-0.2 rounded-full border-2 border-[#0e1e29] shadow-sm">
                 AI
               </span>
             </>
           )}
 
           {!isOpen && (
-            <span className="absolute left-20 bg-[#0e1e29] text-white text-[10px] font-bold px-3.5 py-2 rounded-xl whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-[#F4B044]/40 flex items-center gap-1.5">
+            <span className="hidden md:flex absolute left-16 bg-[#0e1e29] text-white text-[10px] font-bold px-3.5 py-2 rounded-xl whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-[#F4B044]/40 items-center gap-1.5">
               <Bot className="w-3.5 h-3.5 text-[#F4B044]" />
               <span>دستیار هوشمند سایت (موجودی، تخفیف‌ها و تنظیمات زنده سایت)</span>
             </span>
@@ -585,7 +585,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
       {isOpen && (
         <div
           id="public-ai-assistant-modal"
-          className="fixed bottom-28 left-6 sm:left-24 z-50 w-[370px] sm:w-[460px] max-w-[calc(100vw-2rem)] h-[610px] max-h-[84vh] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right"
+          className="fixed bottom-20 md:bottom-28 left-3 right-3 sm:left-24 sm:right-auto z-50 w-auto sm:w-[460px] max-w-[calc(100vw-1.5rem)] h-[590px] max-h-[78vh] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right"
           dir="rtl"
         >
           {/* Top Header */}

@@ -6166,6 +6166,11 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 
 // Configure Vite or Static files depending on Environment
 async function setupServer() {
+  const publicDir = path.join(process.cwd(), "public");
+  if (fs.existsSync(publicDir)) {
+    app.use(express.static(publicDir));
+  }
+
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },

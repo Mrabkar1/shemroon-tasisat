@@ -14,10 +14,12 @@ import FAQView from "./components/FAQView";
 import SupervisorView from "./components/SupervisorView";
 import AdminView from "./components/AdminView";
 import CustomerDashboard from "./components/CustomerDashboard";
+import MobileBottomNav from "./components/MobileBottomNav";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AuthModal from "./components/AuthModal";
 import Breadcrumbs from "./components/Breadcrumbs";
 import ToastContainer, { ToastMessage } from "./components/ToastContainer";
+import TouchInterceptorProvider from "./components/common/TouchInterceptorProvider";
 import { CartItem, Product, User } from "./types";
 import { ArrowUp } from "lucide-react";
 
@@ -216,7 +218,8 @@ export default function App() {
   const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col justify-between selection:bg-[#E0680E] selection:text-white">
+    <TouchInterceptorProvider>
+      <div className="min-h-screen bg-transparent flex flex-col justify-between selection:bg-[#E0680E] selection:text-white">
       {/* Live Site-Wide Announcement Banner (Controlled from Admin Support Panel) */}
       {siteSettings?.announcementBanner?.enabled && (
         <div
@@ -273,8 +276,8 @@ export default function App() {
         cartCount={totalCartCount}
       />
 
-      {/* Main Viewport Content */}
-      <main className="flex-grow">
+      {/* Main Viewport Content - pb-28 gives comfortable breathing room above the fixed mobile dock on phones */}
+      <main className="flex-grow pb-28 md:pb-0">
         {currentTab === "home" && <HomeView setCurrentTab={handleSetCurrentTab} />}
         {currentTab === "store" && <StoreView addToCart={addToCart} setCurrentTab={handleSetCurrentTab} />}
         {currentTab === "maintenance" && (
@@ -325,6 +328,21 @@ export default function App() {
       {/* Persistent Footer */}
       <Footer setCurrentTab={handleSetCurrentTab} />
 
+      {/* Dedicated Mobile Bottom Navigation Dock (< md viewports) */}
+      <MobileBottomNav
+        currentTab={currentTab}
+        setCurrentTab={handleSetCurrentTab}
+        cartCount={totalCartCount}
+        user={user}
+        darkMode={darkMode}
+        setDarkMode={(val) => {
+          setDarkMode(val);
+          addToast("info", val ? "حالت شب فعال شد" : "حالت روز فعال شد");
+        }}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onLogout={handleLogout}
+      />
+
       {/* Floating Public Customer AI Circle ("هوش مصنوعی") for Site Search & Inventory */}
       <PublicSiteAiAssistant
         onNavigateTab={handleSetCurrentTab}
@@ -342,7 +360,7 @@ export default function App() {
         <button
           type="button"
           onClick={scrollToTop}
-          className="fixed bottom-6 right-6 z-40 p-3 bg-[#112532] hover:bg-[#183142] text-[#F4B044] border border-[#88A5B7]/30 rounded-2xl shadow-xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex items-center justify-center group"
+          className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-30 p-3 bg-[#112532] hover:bg-[#183142] text-[#F4B044] border border-[#88A5B7]/30 rounded-2xl shadow-xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex items-center justify-center group"
           title="بازگشت به بالای صفحه"
         >
           <ArrowUp className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />
@@ -356,6 +374,7 @@ export default function App() {
         onLoginSuccess={handleLoginSuccess}
       />
 
-    </div>
+      </div>
+    </TouchInterceptorProvider>
   );
 }

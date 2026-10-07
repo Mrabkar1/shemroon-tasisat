@@ -234,33 +234,33 @@ export default function SupportChat() {
   return (
     <>
       {/* 1. Floating Action Button (FAB) */}
-      <div className="fixed bottom-6 left-6 z-50 no-print">
+      <div className="fixed bottom-[74px] md:bottom-6 left-3.5 sm:left-4 md:left-6 z-30 no-print">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`relative group p-4 bg-slate-900 text-white rounded-full shadow-2xl hover:bg-slate-800 transition-all duration-300 transform hover:scale-110 flex items-center justify-center cursor-pointer border border-slate-800 ${
-            isOpen ? "rotate-90 bg-red-600 hover:bg-red-500" : ""
+          className={`relative group w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-tr from-[#0e1e29] to-[#183142] text-white rounded-full shadow-2xl hover:shadow-[#E0680E]/20 transition-all duration-200 active:scale-90 flex items-center justify-center cursor-pointer border-2 border-[#88A5B7]/30 hover:border-[#F4B044] ${
+            isOpen ? "rotate-90 bg-rose-600 hover:bg-rose-500 border-rose-300" : ""
           }`}
           aria-label="پشتیبانی آنلاین"
           id="support-chat-fab"
         >
           {isOpen ? (
-            <X className="w-6 h-6 text-white" />
+            <X className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           ) : (
             <>
-              <MessageCircle className="w-6 h-6 text-white" />
+              <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6 text-[#F4B044] group-hover:text-white transition-colors" />
               {/* Unread badge indicator */}
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center animate-bounce border-2 border-white">
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] sm:text-[10px] font-black w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full flex items-center justify-center animate-bounce border-2 border-[#0e1e29]">
                   {unreadCount}
                 </span>
               )}
             </>
           )}
 
-          {/* Tooltip on hover */}
+          {/* Tooltip on hover (desktop only) */}
           {!isOpen && (
-            <span className="absolute right-14 bg-slate-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-slate-800 flex items-center gap-1.5">
+            <span className="hidden md:flex absolute right-16 bg-[#0e1e29] text-white text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-[#88A5B7]/30 items-center gap-1.5">
               <Sparkles className="w-3 h-3 text-[#F4B044] animate-pulse" />
               پشتیبانی و مشاوره آنلاین شمرون تاسیسات
             </span>
@@ -272,7 +272,7 @@ export default function SupportChat() {
       {isOpen && (
         <div
           id="support-chat-modal"
-          className="fixed bottom-24 left-6 z-50 w-[350px] sm:w-[400px] h-[520px] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right direction-rtl"
+          className="fixed bottom-20 md:bottom-24 left-3 right-3 sm:left-6 sm:right-auto z-50 w-auto sm:w-[400px] max-w-[calc(100vw-1.5rem)] h-[520px] max-h-[76vh] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right direction-rtl"
         >
           {/* Header */}
           <div className="bg-[#112532] p-4 border-b border-slate-800 flex justify-between items-center text-white">
