@@ -31,10 +31,11 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
 
         {/* Content container */}
         <div className="relative z-10 max-w-2xl space-y-4 sm:space-y-6 my-auto text-white">
-          <span className="inline-flex items-center px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-[#E0680E]/20 text-[#F4B044] border border-[#E0680E]/40">
-            <Home className="w-3.5 h-3.5 ml-1.5 text-[#F4B044]" />
-            تخصص در آسایش حرارتی منازل، آپارتمان‌ها و ویلاهای لوکس
-          </span>
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F4B044] tracking-wide">
+            <span className="w-2 h-2 rounded-full bg-[#E0680E] animate-pulse"></span>
+            <Home className="w-3.5 h-3.5 text-[#F4B044]" />
+            <span>تخصص در آسایش حرارتی منازل، آپارتمان‌ها و ویلاهای لوکس</span>
+          </div>
           
           <h1 className="text-2xl sm:text-5xl font-extrabold leading-tight tracking-tight text-right">
             تاسیسات خانگی و صنعتی <br />
@@ -188,7 +189,7 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-semibold text-slate-400 font-mono">SERVICE 0{idx + 1}</span>
-                  <span className="text-xs text-[#E0680E] bg-[#E0680E]/10 px-2.5 py-1 rounded-full font-medium">
+                  <span className="text-xs text-[#E0680E] font-bold tracking-tight">
                     {svc.estimatedCost}
                   </span>
                 </div>

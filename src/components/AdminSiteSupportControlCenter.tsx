@@ -81,9 +81,9 @@ export default function AdminSiteSupportControlCenter({
       orderTrackingEnabled: true,
     },
     supportContact: {
-      primaryPhone: "۰۲۱-۲۲۴۵۸۹۰۰",
+      primaryPhone: "۰۲۱-۲۸۴۲۴۱۳۵",
       emergencyPhone: "۰۹۱۲-۱۱۱-۲۲۳۳",
-      factoryPhone: "۰۲۱-۵۶۲۳۴۵۰۰",
+      factoryPhone: "۰۲۱-۲۸۴۲۴۱۳۵",
       whatsappNumber: "09121112233",
       workingHours:
         "شنبه تا چهارشنبه ۸:۰۰ الی ۲۰:۰۰ | پنجشنبه و جمعه‌ها کشیک پشتیبانی ۲۴ ساعته",

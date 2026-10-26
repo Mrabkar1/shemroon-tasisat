@@ -1392,8 +1392,8 @@ app.post("/api/maintenance-reminders", (req, res) => {
     smsNotificationEnabled: smsNotificationEnabled !== false,
     smsStatus: "scheduled",
     smsSentAt: null,
-    smsMessage: `مشتری گرامی جناب آقای/سرکار خانم ${customerName}؛ موعد سرویس دوره‌ای ${freq} ماهه تجهیزات تهویه مطبوع شما (${equipmentName}) فرا رسیده است. جهت هماهنگی با ۰۲۱-۳۳۰۰۳۶۵۸ تماس حاصل فرمایید. شمرون تاسیسات`,
-    smsSenderLine: "90003658",
+    smsMessage: `مشتری گرامی جناب آقای/سرکار خانم ${customerName}؛ موعد سرویس دوره‌ای ${freq} ماهه تجهیزات تهویه مطبوع شما (${equipmentName}) فرا رسیده است. جهت هماهنگی با ۰۲۱-۲۸۴۲۴۱۳۵ تماس حاصل فرمایید. شمرون تاسیسات`,
+    smsSenderLine: "90002842",
     notes: notes ? String(notes).trim() : "",
     createdAt: new Date().toLocaleDateString("fa-IR"),
   };
@@ -1597,7 +1597,10 @@ app.post("/api/orders", (req, res) => {
 });
 
 app.get("/api/orders/:id", (req, res) => {
-  const order = orders.find(o => o.id.toLowerCase() === toEnglishDigits(req.params.id.trim()).toLowerCase());
+  const param = toEnglishDigits(req.params.id.trim()).toLowerCase();
+  const order = orders.find(
+    o => o.id.toLowerCase() === param || ((o as any).orderId && (o as any).orderId.toLowerCase() === param)
+  );
   if (order) return res.json({ success: true, order });
   return res.status(404).json({ success: false, error: "سفارشی پیدا نشد." });
 });
@@ -1615,7 +1618,7 @@ app.get("/api/track-all/:phone", (req, res) => {
 // ADMIN MANAGEMENT ENDPOINTS
 // ============================================================================
 const adminUsers = [
-  { uid: "usr-01", email: "admin@shemron-tasisat.ir", displayName: "مهندس شمرونی (مدیر ارشد)", role: "admin", phoneNumber: "02133003658" },
+  { uid: "usr-01", email: "admin@shemron-tasisat.ir", displayName: "مهندس شمرونی (مدیر ارشد)", role: "admin", phoneNumber: "02128424135" },
   { uid: "usr-02", email: "supervisor@shemron-tasisat.ir", displayName: "مهندس علوی (ناظر فنی)", role: "supervisor", phoneNumber: "09121112233" },
   { uid: "usr-03", email: "tech1@shemron-tasisat.ir", displayName: "تکنسین کاظمی (گروه اعزام ۱)", role: "engineer", phoneNumber: "09123334455" },
   { uid: "usr-04", email: "client@gmail.com", displayName: "حمید کاویانی (مشتری حقوقی)", role: "client", phoneNumber: "09125556677" },
@@ -1640,7 +1643,7 @@ let serverProducts = [
       { label: "سطح صدا", value: "فوق‌العاده کم‌صدا (۳۸ دسی‌بل)" }
     ],
     features: ["عملکرد بی‌صدا", "ترموستات لمسی"],
-    image: "mini-chiller",
+    image: "/src/assets/images/mini_chiller_residential_1793017115813.jpg",
     inStock: true
   },
   {
@@ -1660,7 +1663,7 @@ let serverProducts = [
       { label: "ظرفیت حرارتی", value: "۳۲, کیلوکالری بر ساعت" }
     ],
     features: ["پمپ سیرکولاتور هوشمند", "صفحه لمسی"],
-    image: "package",
+    image: "/src/assets/images/wall_condensing_boiler_1793017116591.jpg",
     inStock: true
   },
   {
@@ -1680,7 +1683,7 @@ let serverProducts = [
       { label: "ارتفاع بدنه", value: "تنها ۱۸ سانتی‌متر" }
     ],
     features: ["بی‌صدا", "عایق بدنه"],
-    image: "fancoil",
+    image: "/src/assets/images/slim_fancoil_unit_1793017117223.jpg",
     inStock: true
   },
   {

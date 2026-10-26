@@ -551,11 +551,11 @@ export default function SupervisorView() {
               </div>
             </div>
             <a
-              href="tel:02133003658"
+              href="tel:02128424135"
               className="bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold px-5 py-3 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md transition-all"
             >
               <Phone className="w-4 h-4" />
-              <span>خط مستقیم هماهنگی نصاب‌ها و انبار: ۰۲۱-۳۳۰۰۳۶۵۸</span>
+              <span>خط مستقیم هماهنگی نصاب‌ها و انبار: ۰۲۱-۲۸۴۲۴۱۳۵</span>
             </a>
           </div>
         </div>

@@ -4,6 +4,10 @@ const zentHorizontalImg = "/src/assets/images/arun_zent_horizontal_1789981155787
 const zentVerticalImg = "/src/assets/images/arun_zent_vertical_1789981168226.jpg";
 const zentThermostatImg = "/src/assets/images/arun_smart_thermostat_1789981180115.jpg";
 const cellulosePadImg = "/src/assets/images/arun_cellulose_pad_1789981191538.jpg";
+const miniChillerImg = "/src/assets/images/mini_chiller_residential_1793017115813.jpg";
+const condensingBoilerImg = "/src/assets/images/wall_condensing_boiler_1793017116591.jpg";
+const slimFancoilImg = "/src/assets/images/slim_fancoil_unit_1793017117223.jpg";
+const ductSplitImg = "/src/assets/images/inverter_duct_split_1793017117054.jpg";
 const doultonCandleImg = "/src/assets/images/doulton_filter_candle_1790169807990.jpg";
 const dupontFilmtecImg = "/src/assets/images/dupont_filmtec_membrane_1790169831222.jpg";
 const anmaxRoSystemImg = "/src/assets/images/anmax_ro_system_1790169852889.jpg";
@@ -166,7 +170,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "دارای پمپ سیرکولاتور یکپارچه و منبع انبساط داخلی",
       "صرفه‌جویی عالی در مصرف برق با گرید انرژی A++"
     ],
-    image: "mini-chiller"
+    image: miniChillerImg
   },
   {
     id: "condensing-boiler-32",
@@ -194,7 +198,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "سیستم ایمنی ضد یخ‌زدگی و ضد قفل شدن پمپ در تعطیلات",
       "نویز کارکرد بسیار پایین مناسب نصب داخل آشپزخانه"
     ],
-    image: "package"
+    image: condensingBoilerImg
   },
   {
     id: "fancoil-concealed-600",
@@ -222,7 +226,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "فیلتر نانو قابل شستشوی آسان بدون نیاز به ابزار",
       "سازگار با انواع ترموستات‌های دیواری لمسی و وای‌فای"
     ],
-    image: "fancoil"
+    image: slimFancoilImg
   },
   {
     id: "smart-thermostat-wifi",
@@ -250,7 +254,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "حالت خروج از منزل (Away Mode) خودکار جهت صرفه‌جویی",
       "طراحی دکوراتیو لوکس در دو رنگ مشکی پیانویی و سفید صدفی"
     ],
-    image: "fancoil"
+    image: zentThermostatImg
   },
   {
     id: "home-water-purifier-uv",
@@ -277,7 +281,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "آب نرم و مطبوع برای شستشو، پوست و مو",
       "تعویض فیلتر بسیار ساده و طول عمر بالای رزین"
     ],
-    image: "boiler"
+    image: anmaxRoSystemImg
   },
   {
     id: "silent-booster-pump-home",
@@ -304,7 +308,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "بدون نیاز به منبع انبساط بزرگ و قطعات پر استهلاک",
       "حجم بسیار کم و قابلیت نصب در فضاهای کوچک"
     ],
-    image: "package"
+    image: aquaeRoPurifierImg
   },
   {
     id: "floor-heating-system-kit",
@@ -331,7 +335,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "صرفه‌جویی ۲۵ درصدی در مصرف سوخت سوخت پکیج یا موتورخانه",
       "طول عمر بالای ۵۰ سال بدون استهلاک و خرابی"
     ],
-    image: "boiler"
+    image: condensingBoilerImg
   },
   {
     id: "vrf-residential-multi",
@@ -358,7 +362,7 @@ export const HVAC_PRODUCTS: Product[] = [
       "مصرف انرژی بسیار پایین با کمپرسور اینورتر دوگانه",
       "عملکرد سرمایشی تا دمای ۵۲ درجه سانتی‌گراد"
     ],
-    image: "vrf"
+    image: ductSplitImg
   },
   {
     id: "doulton-ceramic-candle-filters",

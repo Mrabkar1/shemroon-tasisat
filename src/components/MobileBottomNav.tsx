@@ -421,11 +421,11 @@ export default function MobileBottomNav({
             {/* Emergency Hotline & Theme Switcher */}
             <div className="pt-2 border-t border-[#88A5B7]/20 flex items-center justify-between gap-3">
               <a
-                href="tel:02133003658"
+                href="tel:02128424135"
                 className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-[#E0680E] to-[#c6580a] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-transform active:scale-95"
               >
                 <Phone className="w-4 h-4 text-[#F4B044] animate-pulse" />
-                <span>تماس فوری کارشناسی: ۰۲۱-۳۳۰۰۳۶۵۸</span>
+                <span>تماس فوری کارشناسی: ۰۲۱-۲۸۴۲۴۱۳۵</span>
               </a>
 
               <button

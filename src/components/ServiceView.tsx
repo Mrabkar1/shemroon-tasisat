@@ -1013,10 +1013,10 @@ export default function ServiceView() {
                     ثبت درخواست بازدید جدید
                   </button>
                   <a
-                    href="tel:02133003658"
+                    href="tel:02128424135"
                     className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all"
                   >
-                    تماس فوری پشتیبانی
+                    تماس فوری پشتیبانی (۰۲۱-۲۸۴۲۴۱۳۵)
                   </a>
                 </div>
               </div>

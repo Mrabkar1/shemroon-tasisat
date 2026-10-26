@@ -209,7 +209,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
           {filteredProducts.map((product) => (
             <div
               key={product.id}
-              className="bg-white rounded-2xl border border-slate-100 hover:border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+              className="bg-white dark:bg-[#0e1e29] rounded-2xl border border-slate-150 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/40 hover:dark:border-[#E0680E]/60 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden"
             >
               
               {/* Image & Badges area */}
@@ -244,6 +244,9 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                       alt={product.persianName}
                       className="max-h-44 max-w-full object-contain p-2 hover:scale-105 transition-transform duration-300 rounded-lg"
                       loading="lazy"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = "/src/assets/images/arun_zent_horizontal_1789981155787.jpg";
+                      }}
                     />
                   </div>
                 ) : (
@@ -308,7 +311,12 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
 
                 {/* Specs overview (first 2) */}
                 <div className="grid grid-cols-2 gap-2 py-3 border-y border-slate-50 dark:border-[#88A5B7]/15 text-[10px] text-slate-500 dark:text-[#88A5B7]">
-                  {product.specs.slice(0, 2).map((s, i) => (
+                  {(Array.isArray(product.specs)
+                    ? product.specs.slice(0, 2)
+                    : product.specs && typeof product.specs === "object"
+                    ? Object.entries(product.specs).slice(0, 2).map(([k, v]) => ({ label: k, value: String(v) }))
+                    : []
+                  ).map((s, i) => (
                     <div key={i} className="text-right">
                       <span className="text-slate-400 dark:text-[#88A5B7]/70 block">{s.label}:</span>
                       <span className="font-semibold text-slate-800 dark:text-slate-200">{s.value}</span>
@@ -415,12 +423,22 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
               <div className="space-y-3">
                 <h4 className="text-xs font-bold text-slate-800 border-r-2 border-blue-600 pr-2">جدول مشخصات مهندسی:</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-4 rounded-xl border border-slate-200/50">
-                  {selectedProduct.specs.map((spec, index) => (
-                    <div key={index} className="flex justify-between items-center text-xs py-1.5 border-b border-slate-100 last:border-0">
-                      <span className="text-slate-400">{spec.label}</span>
-                      <span className="font-semibold text-slate-800 font-sans text-left">{spec.value}</span>
-                    </div>
-                  ))}
+                  {(() => {
+                    const specsList: { label: string; value: string }[] = Array.isArray(selectedProduct.specs)
+                      ? selectedProduct.specs
+                      : typeof selectedProduct.specs === "object" && selectedProduct.specs !== null
+                      ? Object.entries(selectedProduct.specs).map(([label, value]) => ({ label, value: String(value) }))
+                      : [];
+                    if (specsList.length === 0) {
+                      return <span className="text-xs text-slate-400 col-span-2">مشخصات مهندسی استاندارد کارخانه شمرون تاسیسات</span>;
+                    }
+                    return specsList.map((spec, index) => (
+                      <div key={index} className="flex justify-between items-center text-xs py-1.5 border-b border-slate-100 last:border-0">
+                        <span className="text-slate-400">{spec.label}</span>
+                        <span className="font-semibold text-slate-800 font-sans text-left">{spec.value}</span>
+                      </div>
+                    ));
+                  })()}
                 </div>
               </div>
 
@@ -428,12 +446,22 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
               <div className="space-y-3">
                 <h4 className="text-xs font-bold text-slate-800 border-r-2 border-cyan-500 pr-2">ویژگی‌ها و تجهیزات جانبی:</h4>
                 <ul className="space-y-2 text-xs text-slate-500 font-light">
-                  {selectedProduct.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-start space-x-reverse space-x-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0 mt-2"></span>
-                      <span>{feature}</span>
-                    </li>
-                  ))}
+                  {(() => {
+                    const featuresList: string[] = Array.isArray(selectedProduct.features)
+                      ? selectedProduct.features
+                      : typeof selectedProduct.features === "string"
+                      ? [selectedProduct.features]
+                      : [];
+                    if (featuresList.length === 0) {
+                      return <li className="text-xs text-slate-400">دارای گارانتی رسمی ۲۴ ماهه و قطعات فابریک شرکتی</li>;
+                    }
+                    return featuresList.map((feature, idx) => (
+                      <li key={idx} className="flex items-start space-x-reverse space-x-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0 mt-2"></span>
+                        <span>{feature}</span>
+                      </li>
+                    ));
+                  })()}
                 </ul>
               </div>
 

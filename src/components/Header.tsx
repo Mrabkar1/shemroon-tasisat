@@ -98,9 +98,9 @@ export default function Header({
           {/* Mobile Right Controls: Call, Theme, User & Drawer Toggle */}
           <div className="order-2 flex md:hidden items-center gap-1.5 shrink-0">
             <a
-              href="tel:02133003658"
+              href="tel:02128424135"
               className="w-9 h-9 rounded-xl bg-[#183142] text-[#F4B044] border border-[#88A5B7]/25 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
-              title="تماس مستقیم با خط ویژه شمرون تاسیسات"
+              title="تماس مستقیم با خط ویژه شمرون تاسیسات: ۰۲۱-۲۸۴۲۴۱۳۵"
             >
               <Phone className="w-4 h-4" />
             </a>
@@ -233,14 +233,14 @@ export default function Header({
           <div className="order-2 md:order-3 hidden md:flex items-center justify-end gap-2 shrink-0">
             {/* Quick Consultation Call */}
             <a
-              href="tel:02133003658"
-              title="خط ویژه مشاوره: 021-33003658"
+              href="tel:02128424135"
+              title="خط ویژه مشاوره و مهندسی: 021-28424135"
               className="h-10 px-3 lg:px-3.5 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 hover:text-white rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer shrink-0"
             >
               <Phone className="w-4 h-4 text-[#F4B044] shrink-0" />
               <div className="text-right hidden lg:block">
                 <span className="text-[9px] text-[#88A5B7] block leading-tight">خط ویژه مشاوره</span>
-                <span className="font-mono text-xs font-bold text-slate-200 block tracking-wider">021-33003658</span>
+                <span className="font-mono text-xs font-bold text-slate-200 block tracking-wider">021-28424135</span>
               </div>
             </a>
 

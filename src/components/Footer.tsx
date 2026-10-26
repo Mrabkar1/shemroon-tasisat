@@ -100,7 +100,7 @@ export default function Footer({ setCurrentTab }: FooterProps) {
               </li>
               <li className="flex items-center space-x-reverse space-x-2.5">
                 <Phone className="w-4.5 h-4.5 text-[#F4B044] shrink-0" />
-                <span className="font-mono text-slate-200">021-33003658 (10 خط مستقیم)</span>
+                <a href="tel:02128424135" className="font-mono text-slate-200 hover:text-[#F4B044] transition-colors">021-28424135 (۱۰ خط ویژه مستقیم)</a>
               </li>
               <li className="flex items-center space-x-reverse space-x-2.5">
                 <Mail className="w-4.5 h-4.5 text-[#F4B044] shrink-0" />

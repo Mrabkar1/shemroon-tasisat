@@ -254,7 +254,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
 
       const data = await response.json();
       if (data.success && data.order) {
-        setOrderCode(data.order.id);
+        setOrderCode(data.order.orderId || data.order.id || data.order.order_id || `BF-ORD-${Math.floor(10000 + Math.random() * 90000)}`);
         setIsInvoiceGenerated(true);
       } else {
         setCartError(data.error || "خطایی در صدور پیش‌فاکتور رخ داد.");
@@ -883,7 +883,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                 <p><span className="text-slate-500">نام حقیقی/حقوقی:</span> <span className="font-semibold text-slate-800">مجموعه شمرون تاسیسات</span></p>
                 <p><span className="text-slate-500">شماره ثبت / شناسه ملی:</span> <span className="font-mono text-slate-800">482319 / 1010483729</span></p>
                 <p><span className="text-slate-500">نشانی پستی:</span> <span className="text-slate-800">تهران، بلوار جردن، بالاتر از خیابان دستگردی، پلاک 19</span></p>
-                <p><span className="text-slate-500">تلفن تماس:</span> <span className="font-mono text-slate-800">021-33003658</span></p>
+                <p><span className="text-slate-500">تلفن تماس:</span> <span className="font-mono text-slate-800">021-28424135</span></p>
               </div>
 
               {/* Buyer details */}
@@ -1073,7 +1073,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
           </div>
 
           <div className="text-center text-[10px] text-slate-400 pt-16 border-t border-slate-200">
-            تهران، بلوار جردن، بالاتر از خیابان دستگردی، پلاک 19 • تلفن تماس: 021-33003658 • وب‌سایت رسمی مجموعه شمرون تاسیسات
+            تهران، بلوار جردن، بالاتر از خیابان دستگردی، پلاک 19 • تلفن تماس: 021-28424135 • وب‌سایت رسمی مجموعه شمرون تاسیسات
           </div>
 
         </div>

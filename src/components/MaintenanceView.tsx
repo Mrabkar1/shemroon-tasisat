@@ -378,17 +378,17 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
 
           <div className="relative z-10 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E0680E]/20 border border-[#E0680E]/40 text-[#F4B044] text-xs font-bold">
-                <Wrench className="w-4 h-4 text-[#F4B044]" />
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F4B044]">
+                <Wrench className="w-4 h-4 text-[#E0680E]" />
                 <span>مرکز تخصصی تعمیرات، اورهال و نگهداری پیشگیرانه (PM)</span>
               </div>
               <div className="flex items-center gap-2">
                 <a
-                  href="tel:02133003658"
+                  href="tel:02128424135"
                   className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold transition-all shadow-md flex items-center gap-2"
                 >
                   <Phone className="w-4 h-4" />
-                  <span>خط اعزام فوری: ۰۲۱-۳۳۰۰۳۶۵۸</span>
+                  <span>خط اعزام فوری: ۰۲۱-۲۸۴۲۴۱۳۵</span>
                 </a>
               </div>
             </div>
@@ -852,11 +852,11 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
                 </p>
                 <div className="pt-2">
                   <a
-                    href="tel:02133003658"
+                    href="tel:02128424135"
                     className="w-full py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold transition-all flex items-center justify-center gap-2"
                   >
                     <Phone className="w-4 h-4" />
-                    <span>تماس اضطراری: ۰۲۱-۳۳۰۰۳۶۵۸</span>
+                    <span>تماس اضطراری: ۰۲۱-۲۸۴۲۴۱۳۵</span>
                   </a>
                 </div>
               </div>

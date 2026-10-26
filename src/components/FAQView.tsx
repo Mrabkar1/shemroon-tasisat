@@ -685,11 +685,11 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
               </button>
             )}
             <a
-              href="tel:02133003658"
+              href="tel:02128424135"
               className="px-5 py-3 bg-[#F4B044] hover:bg-[#e09a30] text-[#112532] rounded-2xl text-xs font-extrabold flex items-center gap-2 shadow-lg transition-all"
             >
               <PhoneCall className="w-4 h-4" />
-              <span>تماس مستقیم: ۰۲۱-۳۳۰۰۳۶۵۸</span>
+              <span>تماس مستقیم: ۰۲۱-۲۸۴۲۴۱۳۵</span>
             </a>
           </div>
         </div>

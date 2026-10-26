@@ -20,6 +20,7 @@ interface TrackedBooking {
 
 interface TrackedOrder {
   id: string;
+  orderId?: string;
   buyerName: string;
   nationalId: string;
   phone: string;
@@ -136,9 +137,11 @@ export default function TrackView() {
       
       {/* Title Header */}
       <div className="text-center mb-10 space-y-3">
-        <div className="inline-flex items-center gap-2 bg-blue-500/10 dark:bg-blue-500/20 px-4 py-1.5 rounded-full text-blue-600 dark:text-blue-400 text-xs font-bold border border-blue-500/10">
-          <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+        <div className="inline-flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400">
+          <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
           <span>سامانه متمرکز رهگیری شمرون تاسیسات</span>
+          <span className="text-slate-400 dark:text-slate-600">·</span>
+          <span className="font-mono text-[11px] text-slate-500">Live Logistics & Service Engine</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
           پیگیری سفارش خرید و نوبت سرویسکار
@@ -444,7 +447,7 @@ export default function TrackView() {
                   <div className="text-right sm:text-left">
                     <span className="text-[10px] text-slate-400 block">شماره پیش‌فاکتور رسمی</span>
                     <span className="font-mono text-sm font-black text-blue-600 dark:text-blue-400 tracking-wider">
-                      {foundOrder.id}
+                      {foundOrder.orderId || foundOrder.id}
                     </span>
                   </div>
                 </div>
