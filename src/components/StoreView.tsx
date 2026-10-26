@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Search, Filter, ShoppingBag, Eye, CheckCircle, HelpCircle, X, Shield, RefreshCw, ThumbsUp, Flame, Clock } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 import { HVAC_PRODUCTS } from "../data";
 import { Product } from "../types";
 import { TimedProductDiscount } from "./AdminDiscountsManager";
@@ -132,23 +133,31 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 animate-fade-in">
       
       {/* Toast notification */}
-      {showNotification && (
-        <div className="fixed bottom-6 left-6 z-50 bg-[#112532] border border-[#F4B044]/30 text-white rounded-2xl shadow-xl p-4 flex items-center space-x-reverse space-x-3 animate-slide-up max-w-sm">
-          <div className="w-8 h-8 rounded-full bg-[#F4B044]/15 text-[#F4B044] flex items-center justify-center shrink-0">
-            <CheckCircle className="w-5 h-5" />
-          </div>
-          <div className="text-right">
-            <span className="text-xs text-[#F4B044] block font-semibold">تجهیز با موفقیت اضافه شد</span>
-            <span className="text-[11px] text-[#88A5B7] block leading-tight">{notifiedProductName} به پیش‌فاکتور افزوده شد.</span>
-          </div>
-          <button
-            onClick={() => setCurrentTab("cart")}
-            className="text-[11px] text-[#F4B044] hover:text-[#E0680E] font-bold shrink-0 pr-2 border-r border-[#88A5B7]/20"
+      <AnimatePresence>
+        {showNotification && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.9 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed bottom-6 left-6 z-50 bg-[#112532] border border-[#F4B044]/30 text-white rounded-2xl shadow-xl p-4 flex items-center space-x-reverse space-x-3 max-w-sm"
           >
-            مشاهده پیش‌فاکتور
-          </button>
-        </div>
-      )}
+            <div className="w-8 h-8 rounded-full bg-[#F4B044]/15 text-[#F4B044] flex items-center justify-center shrink-0">
+              <CheckCircle className="w-5 h-5" />
+            </div>
+            <div className="text-right">
+              <span className="text-xs text-[#F4B044] block font-semibold">تجهیز با موفقیت اضافه شد</span>
+              <span className="text-[11px] text-[#88A5B7] block leading-tight">{notifiedProductName} به پیش‌فاکتور افزوده شد.</span>
+            </div>
+            <button
+              onClick={() => setCurrentTab("cart")}
+              className="text-[11px] text-[#F4B044] hover:text-[#E0680E] font-bold shrink-0 pr-2 border-r border-[#88A5B7]/20"
+            >
+              مشاهده پیش‌فاکتور
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Title Header */}
       <div className="text-right space-y-2">
@@ -176,8 +185,10 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
         {/* Category Chips (6 columns) */}
         <div className="lg:col-span-6 flex overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap gap-2 justify-start sm:justify-end">
           {categories.map((cat) => (
-            <button
+            <motion.button
               key={cat.id}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.95 }}
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 selectedCategory === cat.id
@@ -186,7 +197,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
               }`}
             >
               {cat.label}
-            </button>
+            </motion.button>
           ))}
         </div>
 
@@ -205,12 +216,19 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-          {filteredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="bg-white dark:bg-[#0e1e29] rounded-2xl border border-slate-150 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/40 hover:dark:border-[#E0680E]/60 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden"
-            >
+        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
+          <AnimatePresence mode="popLayout">
+            {filteredProducts.map((product) => (
+              <motion.div
+                key={product.id}
+                layout
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -6 }}
+                className="bg-white dark:bg-[#0e1e29] rounded-2xl border border-slate-150 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/40 hover:dark:border-[#E0680E]/60 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden"
+              >
               
               {/* Image & Badges area */}
               <div className="relative bg-slate-50 dark:bg-[#112532] h-52 flex items-center justify-center p-6 border-b border-slate-100 dark:border-[#88A5B7]/20">
@@ -353,49 +371,69 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
                   </div>
 
                   <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <button
+                    <motion.button
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.94 }}
                       type="button"
                       onClick={() => setSelectedProduct(product)}
-                      className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-600 dark:text-[#88A5B7] transition-all cursor-pointer shrink-0"
+                      className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-600 dark:text-[#88A5B7] transition-colors cursor-pointer shrink-0"
                       title="مشخصات فنی دستگاه"
                     >
                       <Eye className="w-4 h-4" />
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => handleAddToCart(product)}
-                      className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs transition-all shadow-sm cursor-pointer text-center"
+                      className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs transition-colors shadow-sm cursor-pointer text-center"
                     >
                       {product.price > 100000000 ? "استعلام قیمت" : "افزودن به پیش‌فاکتور"}
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
               </div>
 
-            </div>
+            </motion.div>
           ))}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       )}
 
-      {/* 6. Technical Details Modal */}
-      {selectedProduct && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-100 overflow-hidden shadow-2xl animate-scale-up text-slate-900 flex flex-col">
-            
-            {/* Modal Header */}
-            <div className="bg-slate-900 text-white p-6 flex justify-between items-center border-b border-slate-800">
-              <div className="text-right space-y-1">
-                <span className="text-[10px] text-cyan-400 font-bold tracking-wider uppercase font-mono">{selectedProduct.brand}</span>
-                <h3 className="text-base font-bold">{selectedProduct.persianName}</h3>
+      {/* 6. Technical Details Modal with fluid spring animation */}
+      <AnimatePresence>
+        {selectedProduct && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+            onClick={() => setSelectedProduct(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 16 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-[#0e1e29] rounded-3xl max-w-2xl w-full border border-slate-100 dark:border-[#88A5B7]/25 overflow-hidden shadow-2xl text-slate-900 dark:text-white flex flex-col"
+            >
+              
+              {/* Modal Header */}
+              <div className="bg-[#112532] text-white p-6 flex justify-between items-center border-b border-[#88A5B7]/20">
+                <div className="text-right space-y-1">
+                  <span className="text-[10px] text-[#F4B044] font-bold tracking-wider uppercase font-mono">{selectedProduct.brand}</span>
+                  <h3 className="text-base font-bold">{selectedProduct.persianName}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProduct(null)}
+                  className="p-2 rounded-xl bg-[#183142] text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                onClick={() => setSelectedProduct(null)}
-                className="p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
             {/* Modal Content */}
             <div className="p-6 overflow-y-auto max-h-[460px] space-y-6">
@@ -514,9 +552,10 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
               </div>
             </div>
 
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Home,
   ShoppingBag,
@@ -227,15 +228,24 @@ export default function MobileBottomNav({
       </nav>
 
       {/* Mobile Drawer Overlay Sheet */}
-      {isDrawerOpen && (
-        <div
-          className="fixed inset-0 z-50 md:hidden bg-black/65 backdrop-blur-xs flex flex-col justify-end animate-fade-in"
-          onClick={() => setIsDrawerOpen(false)}
-        >
-          <div
-            className="bg-[#0e1e29] text-white rounded-t-3xl border-t border-[#88A5B7]/30 p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {isDrawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 md:hidden bg-black/65 backdrop-blur-xs flex flex-col justify-end"
+            onClick={() => setIsDrawerOpen(false)}
           >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 30, stiffness: 300 }}
+              className="bg-[#0e1e29] text-white rounded-t-3xl border-t border-[#88A5B7]/30 p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Drawer Handle */}
             <div className="w-12 h-1.5 bg-slate-600 rounded-full mx-auto -mt-2 mb-2" />
 
@@ -438,72 +448,82 @@ export default function MobileBottomNav({
               </button>
             </div>
 
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* iOS Safari PWA Installation Guidance Modal */}
-      {showIosInstallModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4 animate-fade-in text-right"
-          onClick={() => setShowIosInstallModal(false)}
-        >
-          <div
-            className="w-full max-w-sm bg-[#0e1e29] border border-[#F4B044]/40 rounded-3xl p-5 sm:p-6 text-white space-y-4 shadow-2xl animate-scale-up"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {showIosInstallModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4 text-right"
+            onClick={() => setShowIosInstallModal(false)}
           >
-            <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/20 text-[#F4B044] flex items-center justify-center">
-                  <Smartphone className="w-5 h-5" />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 16 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-w-sm bg-[#0e1e29] border border-[#F4B044]/40 rounded-3xl p-5 sm:p-6 text-white space-y-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/20 text-[#F4B044] flex items-center justify-center">
+                    <Smartphone className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black text-white">نصب وب‌اپلیکیشن روی آیفون (iOS)</h4>
+                    <span className="text-[10px] text-[#88A5B7]">مرورگر سافاری (Safari)</span>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-sm font-black text-white">نصب وب‌اپلیکیشن روی آیفون (iOS)</h4>
-                  <span className="text-[10px] text-[#88A5B7]">مرورگر سافاری (Safari)</span>
+                <button
+                  type="button"
+                  onClick={() => setShowIosInstallModal(false)}
+                  className="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs leading-relaxed text-slate-200">
+                <div className="flex items-start gap-2.5 bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/15">
+                  <span className="w-6 h-6 rounded-full bg-[#E0680E] text-white font-black text-xs flex items-center justify-center shrink-0">
+                    ۱
+                  </span>
+                  <p>در نوار پایین مرورگر سافاری روی دکمه اشتراک‌گذاری <strong>(Share / آیکون فلش به بالا)</strong> بزنید.</p>
+                </div>
+
+                <div className="flex items-start gap-2.5 bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/15">
+                  <span className="w-6 h-6 rounded-full bg-[#F4B044] text-[#112532] font-black text-xs flex items-center justify-center shrink-0">
+                    ۲
+                  </span>
+                  <p>منو را کمی بالا بکشید و گزینه <strong>«Add to Home Screen»</strong> (افزودن به صفحه اصلی) را انتخاب کنید.</p>
+                </div>
+
+                <div className="flex items-start gap-2.5 bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/15">
+                  <span className="w-6 h-6 rounded-full bg-emerald-500 text-white font-black text-xs flex items-center justify-center shrink-0">
+                    ۳
+                  </span>
+                  <p>در گوشه بالا سمت راست دکمه <strong>«Add»</strong> را لمس کنید تا آیکون شمرون تاسیسات به صفحه گوشی اضافه شود.</p>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setShowIosInstallModal(false)}
-                className="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer"
+                className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E0680E] to-[#F4B044] text-[#112532] font-black text-xs flex items-center justify-center cursor-pointer shadow-md"
               >
-                <X className="w-4 h-4" />
+                متوجه شدم
               </button>
-            </div>
-
-            <div className="space-y-3 text-xs leading-relaxed text-slate-200">
-              <div className="flex items-start gap-2.5 bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/15">
-                <span className="w-6 h-6 rounded-full bg-[#E0680E] text-white font-black text-xs flex items-center justify-center shrink-0">
-                  ۱
-                </span>
-                <p>در نوار پایین مرورگر سافاری روی دکمه اشتراک‌گذاری <strong>(Share / آیکون فلش به بالا)</strong> بزنید.</p>
-              </div>
-
-              <div className="flex items-start gap-2.5 bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/15">
-                <span className="w-6 h-6 rounded-full bg-[#F4B044] text-[#112532] font-black text-xs flex items-center justify-center shrink-0">
-                  ۲
-                </span>
-                <p>منو را کمی بالا بکشید و گزینه <strong>«Add to Home Screen»</strong> (افزودن به صفحه اصلی) را انتخاب کنید.</p>
-              </div>
-
-              <div className="flex items-start gap-2.5 bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/15">
-                <span className="w-6 h-6 rounded-full bg-emerald-500 text-white font-black text-xs flex items-center justify-center shrink-0">
-                  ۳
-                </span>
-                <p>در گوشه بالا سمت راست دکمه <strong>«Add»</strong> را لمس کنید تا آیکون شمرون تاسیسات به صفحه گوشی اضافه شود.</p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowIosInstallModal(false)}
-              className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E0680E] to-[#F4B044] text-[#112532] font-black text-xs flex items-center justify-center cursor-pointer shadow-md"
-            >
-              متوجه شدم
-            </button>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

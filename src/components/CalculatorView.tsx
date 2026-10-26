@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Cpu, RefreshCw, Layers, CheckCircle, Flame, Snowflake, Sparkles, ShieldAlert, ArrowLeft, BookOpen, BarChart2 } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 import { IRANIAN_CITIES } from "../data";
 import { HvacCalculationResult } from "../types";
 
@@ -201,10 +202,17 @@ export default function CalculatorView() {
 
         {/* Left Column: Calculation Output Dashboard (7 cols) */}
         <div className="lg:col-span-7 flex flex-col justify-center">
-          
+          <AnimatePresence mode="wait">
           {/* A. Idle State Display */}
           {!loading && !result && !error && (
-            <div className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-8 text-center space-y-6 shadow-xl relative overflow-hidden py-16">
+            <motion.div
+              key="idle"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.3 }}
+              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-8 text-center space-y-6 shadow-xl relative overflow-hidden py-16"
+            >
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#F4B044]/10 rounded-full blur-3xl bg-pulse-radial"></div>
               
               <div className="relative space-y-4">
@@ -216,12 +224,19 @@ export default function CalculatorView() {
                   لطفاً ویژگی‌های ساختمانی ملک خود را در فرم روبرو وارد کنید تا موتور شبیه‌ساز مهندسی شمرون تاسیسات، محاسبات ترمودینامیکی بار سرمایشی و گرمایشی را برای شما استخراج نماید.
                 </p>
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* B. Loading Screen */}
           {loading && (
-            <div className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-8 text-center space-y-8 shadow-xl relative overflow-hidden py-20">
+            <motion.div
+              key="loading"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.3 }}
+              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-8 text-center space-y-8 shadow-xl relative overflow-hidden py-20"
+            >
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#E0680E]/10 rounded-full blur-3xl"></div>
               
               <div className="relative space-y-6">
@@ -243,21 +258,34 @@ export default function CalculatorView() {
                   ></div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* C. Error Panel */}
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-3xl p-6 text-center space-y-4 shadow-sm">
+            <motion.div
+              key="error"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-red-50 border border-red-200 rounded-3xl p-6 text-center space-y-4 shadow-sm"
+            >
               <ShieldAlert className="w-12 h-12 text-red-500 mx-auto" />
               <h4 className="font-bold text-red-800 text-sm">خطا در فرآیند محاسباتی</h4>
               <p className="text-xs text-red-600 leading-relaxed">{error}</p>
-            </div>
+            </motion.div>
           )}
 
           {/* D. Elegant Calculation Result Dashboard */}
           {result && !loading && (
-            <div className="space-y-6 animate-scale-up">
+            <motion.div
+              key="result"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-6"
+            >
               
               {/* Core load numbers (Cooling / Heating) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -346,9 +374,9 @@ export default function CalculatorView() {
                 </ul>
               </div>
 
-            </div>
+            </motion.div>
           )}
-
+          </AnimatePresence>
         </div>
 
       </div>

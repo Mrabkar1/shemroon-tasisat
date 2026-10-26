@@ -235,9 +235,12 @@ export default function Header({
             <a
               href="tel:02128424135"
               title="خط ویژه مشاوره و مهندسی: 021-28424135"
-              className="h-10 px-3 lg:px-3.5 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 hover:text-white rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-150 cursor-pointer shrink-0"
+              className="h-10 px-3 lg:px-3.5 flex items-center gap-2 bg-[#183142] hover:bg-[#234358] text-slate-200 hover:text-white rounded-xl text-xs border border-[#88A5B7]/25 transition-all duration-200 cursor-pointer shrink-0 group shadow-sm hover:border-[#F4B044]/40"
             >
-              <Phone className="w-4 h-4 text-[#F4B044] shrink-0" />
+              <div className="relative flex items-center justify-center w-5 h-5">
+                <span className="animate-ping absolute inline-flex h-3.5 w-3.5 rounded-full bg-[#F4B044] opacity-50"></span>
+                <Phone className="w-4 h-4 text-[#F4B044] shrink-0 relative z-10 group-hover:scale-110 transition-transform" />
+              </div>
               <div className="text-right hidden lg:block">
                 <span className="text-[9px] text-[#88A5B7] block leading-tight">خط ویژه مشاوره</span>
                 <span className="font-mono text-xs font-bold text-slate-200 block tracking-wider">021-28424135</span>

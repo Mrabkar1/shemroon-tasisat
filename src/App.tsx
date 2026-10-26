@@ -23,6 +23,8 @@ import TouchInterceptorProvider from "./components/common/TouchInterceptorProvid
 import { CartItem, Product, User } from "./types";
 import { ArrowUp } from "lucide-react";
 
+import { AnimatePresence, motion } from "motion/react";
+
 export default function App() {
   const [currentTab, setCurrentTab] = useState<string>("home");
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -277,52 +279,63 @@ export default function App() {
       />
 
       {/* Main Viewport Content - pb-28 gives comfortable breathing room above the fixed mobile dock on phones */}
-      <main className="flex-grow pb-28 md:pb-0">
-        {currentTab === "home" && <HomeView setCurrentTab={handleSetCurrentTab} />}
-        {currentTab === "store" && <StoreView addToCart={addToCart} setCurrentTab={handleSetCurrentTab} />}
-        {currentTab === "maintenance" && (
-          <MaintenanceView onNavigateTab={handleSetCurrentTab} onAddToCart={addToCart} />
-        )}
-        {currentTab === "services" && <ServiceView />}
-        {currentTab === "calculator" && <CalculatorView />}
-        {currentTab === "track" && <TrackView />}
-        {currentTab === "faq" && <FAQView setCurrentTab={handleSetCurrentTab} />}
-        {currentTab === "supervisor" && <SupervisorView />}
-        {currentTab === "customer" && (
-          <CustomerDashboard
-            user={user}
-            setCurrentTab={handleSetCurrentTab}
-            onLogout={handleLogout}
-            addToCart={addToCart}
-          />
-        )}
-        {(currentTab === "admin" || currentTab === "seo_panel") && (
-          <AdminView
-            user={user}
-            panelMode={currentTab === "seo_panel" ? "seo" : "admin"}
-            onNavigateSiteTab={handleSetCurrentTab}
-            onOpenAuth={() => setIsAuthModalOpen(true)}
-            onRedirectToCustomer={() => {
-              handleSetCurrentTab("customer");
-              addToast("info", "شما به پنل کاربری خود هدایت شدید.");
-            }}
-            onLoginAsAdmin={(adminUser) => {
-              if (adminUser) {
-                setUser(adminUser);
-                localStorage.setItem("behafarin_user", JSON.stringify(adminUser));
-                addToast("success", "ورود موفق به عنوان مدیر سیستم");
-              }
-            }}
-          />
-        )}
-        {currentTab === "cart" && (
-          <CartView
-            cartItems={cartItems}
-            updateCartQty={updateCartQty}
-            removeFromCart={removeFromCart}
-            clearCart={clearCart}
-          />
-        )}
+      <main className="flex-grow pb-28 md:pb-0 relative">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentTab}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full"
+          >
+            {currentTab === "home" && <HomeView setCurrentTab={handleSetCurrentTab} />}
+            {currentTab === "store" && <StoreView addToCart={addToCart} setCurrentTab={handleSetCurrentTab} />}
+            {currentTab === "maintenance" && (
+              <MaintenanceView onNavigateTab={handleSetCurrentTab} onAddToCart={addToCart} />
+            )}
+            {currentTab === "services" && <ServiceView />}
+            {currentTab === "calculator" && <CalculatorView />}
+            {currentTab === "track" && <TrackView />}
+            {currentTab === "faq" && <FAQView setCurrentTab={handleSetCurrentTab} />}
+            {currentTab === "supervisor" && <SupervisorView />}
+            {currentTab === "customer" && (
+              <CustomerDashboard
+                user={user}
+                setCurrentTab={handleSetCurrentTab}
+                onLogout={handleLogout}
+                addToCart={addToCart}
+              />
+            )}
+            {(currentTab === "admin" || currentTab === "seo_panel") && (
+              <AdminView
+                user={user}
+                panelMode={currentTab === "seo_panel" ? "seo" : "admin"}
+                onNavigateSiteTab={handleSetCurrentTab}
+                onOpenAuth={() => setIsAuthModalOpen(true)}
+                onRedirectToCustomer={() => {
+                  handleSetCurrentTab("customer");
+                  addToast("info", "شما به پنل کاربری خود هدایت شدید.");
+                }}
+                onLoginAsAdmin={(adminUser) => {
+                  if (adminUser) {
+                    setUser(adminUser);
+                    localStorage.setItem("behafarin_user", JSON.stringify(adminUser));
+                    addToast("success", "ورود موفق به عنوان مدیر سیستم");
+                  }
+                }}
+              />
+            )}
+            {currentTab === "cart" && (
+              <CartView
+                cartItems={cartItems}
+                updateCartQty={updateCartQty}
+                removeFromCart={removeFromCart}
+                clearCart={clearCart}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Persistent Footer */}
