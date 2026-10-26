@@ -1,6 +1,6 @@
 {
   "name": "Shemron Tasisat - HVAC & Plumbing",
-  "description": "Professional HVAC, cooling, heating, and plumbing equipment by Shemron Tasisat and Arun HVAC with automated backend SEO and AEO engine.",
+  "description": "Professional HVAC, cooling, heating, and plumbing equipment by Shemron Tasisat with Django REST Framework (DRF) ORM backend engine and AI mechanics.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

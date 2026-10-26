@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  django_backend:
+    build:
+      context: ./backend/django_app
+      dockerfile: Dockerfile
+    container_name: shemron_django_api
+    restart: always
+    environment:
+      - DJANGO_DEBUG=False
+      - DJANGO_SECRET_KEY=shemron-production-ultra-secure-key-2026
+      - DATABASE_URL=postgres://shemron_user:shemron_pass@db:5432/shemron_db
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+
+  db:
+    image: postgres:16-alpine
+    container_name: shemron_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: shemron_db
+      POSTGRES_USER: shemron_user
+      POSTGRES_PASSWORD: shemron_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    container_name: shemron_redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  frontend_web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: shemron_frontend_web
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - django_backend
+
+volumes:
+  postgres_data:

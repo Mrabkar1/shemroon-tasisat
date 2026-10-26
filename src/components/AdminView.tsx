@@ -69,6 +69,7 @@ import AdminNotificationCenter, { SystemNotificationEvent } from "./AdminNotific
 import AdminSiteSupportControlCenter from "./AdminSiteSupportControlCenter";
 import CustomerSupportCenter from "./CustomerSupportCenter";
 import McpAndGenAiHub from "./McpAndGenAiHub";
+import DjangoBackendCenter from "./DjangoBackendCenter";
 import InfrastructureHealthMonitor from "./InfrastructureHealthMonitor";
 import ProtectedRoute from "./ProtectedRoute";
 import { downloadSalesAndInventoryCsv, downloadSalesReportCsv, downloadInventoryReportCsv } from "../utils/csvExport";
@@ -156,7 +157,7 @@ function AdminDashboardContent({
   const isSeoAdminExclusive = panelMode === "seo";
 
   const [activeSubTab, setActiveSubTab] = useState<
-    "overview" | "site_support" | "customer_support" | "ai_mcp_hub" | "notifications" | "demand_forecast" | "sales_reports" | "maintenance_analytics" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
+    "overview" | "site_support" | "customer_support" | "ai_mcp_hub" | "django_backend" | "notifications" | "demand_forecast" | "sales_reports" | "maintenance_analytics" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
   >(isSeoAdminExclusive ? "seo" : "overview");
 
   // Independent Admin Dashboard Theme State (stored separately from global behafarin_dark_mode)
@@ -1371,6 +1372,19 @@ function AdminDashboardContent({
           </button>
 
           <button
+            onClick={() => setActiveSubTab("django_backend")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "django_backend"
+                ? "bg-gradient-to-r from-emerald-600 via-teal-700 to-slate-900 text-white shadow-lg shadow-emerald-600/30 ring-2 ring-emerald-400"
+                : "bg-white dark:bg-[#112532] text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <Database className="w-4 h-4 text-emerald-400" />
+            <span>مدیریت بک‌اند جنگو (Django 5.2 ORM)</span>
+            <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 font-bold">DRF</span>
+          </button>
+
+          <button
             onClick={() => setActiveSubTab("notifications")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubTab === "notifications"
@@ -2360,6 +2374,13 @@ function AdminDashboardContent({
         {activeSubTab === "ai_mcp_hub" && (
           <div className="space-y-8 animate-fade-in">
             <McpAndGenAiHub onSiteDataMutated={fetchAllAdminData} />
+          </div>
+        )}
+
+        {/* TAB 1.19: DJANGO 5.2 & DRF ORM BACKEND HUB */}
+        {activeSubTab === "django_backend" && (
+          <div className="space-y-8 animate-fade-in">
+            <DjangoBackendCenter />
           </div>
         )}
 
