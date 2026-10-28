@@ -47,7 +47,8 @@ export default function SupportChat() {
   const syncConversationFromServer = async () => {
     try {
       const res = await fetch(`/api/support-chat/conversations/${conversationId}`);
-      if (!res.ok) return;
+      const contentType = res.headers.get("content-type") || "";
+      if (!res.ok || !contentType.includes("application/json")) return;
       const data = await res.json();
       if (data.success && data.conversation && Array.isArray(data.conversation.messages)) {
         const serverMsgs: Message[] = data.conversation.messages.map((m: any) => ({

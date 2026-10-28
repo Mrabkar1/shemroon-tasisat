@@ -6399,6 +6399,15 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   });
 });
 
+// Ensure any unhandled /api/* route ALWAYS returns a clean JSON 404 instead of falling through to Vite's HTML index.html fallback
+app.all("/api/*", (req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    error: `مسیر API یافت نشد: ${req.method} ${req.path}`,
+    statusCode: 404,
+  });
+});
+
 // Configure Vite or Static files depending on Environment
 async function setupServer() {
   const publicDir = path.join(process.cwd(), "public");

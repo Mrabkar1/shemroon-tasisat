@@ -127,12 +127,13 @@ export default function InfrastructureHealthMonitor({
       const res = await fetch("/api/system/infrastructure-health");
       const rtt = Math.max(4, Math.round((performance.now() - t0) * 10) / 10);
       setClientRttMs(rtt);
-      if (res.ok) {
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("application/json")) {
         const data = await res.json();
         setHealthData(data);
       }
     } catch (err) {
-      console.error("Failed to fetch infrastructure health:", err);
+      console.warn("Failed to fetch infrastructure health:", err);
     } finally {
       setIsLoading(false);
     }
@@ -156,7 +157,8 @@ export default function InfrastructureHealthMonitor({
       const res = await fetch("/api/system/infrastructure-health/ping", {
         method: "POST",
       });
-      if (res.ok) {
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("application/json")) {
         const data = await res.json();
         await fetchInfrastructureHealth();
         setPingToast(
@@ -165,7 +167,7 @@ export default function InfrastructureHealthMonitor({
         setTimeout(() => setPingToast(null), 4000);
       }
     } catch (err) {
-      console.error("Ping error:", err);
+      console.warn("Ping error:", err);
     } finally {
       setIsPinging(false);
     }

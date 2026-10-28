@@ -172,7 +172,8 @@ export default function CustomerSupportCenter({
     if (!silent) setIsLoading(true);
     try {
       const res = await fetch("/api/support-chat/conversations");
-      if (res.ok) {
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("application/json")) {
         const data = await res.json();
         if (Array.isArray(data.conversations)) {
           setConversations(data.conversations);
@@ -183,7 +184,7 @@ export default function CustomerSupportCenter({
         }
       }
     } catch (err) {
-      console.error("Error fetching support chat conversations:", err);
+      console.warn("Error fetching support chat conversations:", err);
     } finally {
       if (!silent) setIsLoading(false);
     }
