@@ -17,13 +17,109 @@ import {
   Snowflake,
   Volume2,
   Activity,
-  Gauge
+  Gauge,
+  Zap,
+  Check
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { SERVICE_TYPES } from "../data";
 
 // Retrieve the generated image path
 const HERO_IMAGE_PATH = "/src/assets/images/chiller_banner_1782567481885.jpg";
+
+interface ShowcaseEquipment {
+  id: "mini_chiller" | "boiler" | "duct_split" | "fancoil";
+  tabLabel: string;
+  category: string;
+  title: string;
+  badge: string;
+  image: string;
+  specs: {
+    label: string;
+    value: string;
+    sub: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[];
+  highlight: string;
+  accentColor: string;
+  glowColor: string;
+  tag: string;
+}
+
+const SHOWCASE_EQUIPMENT: ShowcaseEquipment[] = [
+  {
+    id: "mini_chiller",
+    tabLabel: "مینی‌چیلر اینورتر",
+    category: "سرمایش و گرمایش هیدرونیک مسکونی",
+    title: "مینی‌چیلر مسکونی فول‌اینورتر سایلنت",
+    badge: "تراز صدا: ۳۴ dB (فوق بی‌صدا)",
+    image: "/src/assets/images/mini_chiller_residential_1793017115813.jpg",
+    specs: [
+      { label: "راندمان فصلی", value: "COP 4.85", sub: "رده مصرف انرژی A+++", icon: Sparkles },
+      { label: "سطح نویز", value: "۳۴ dB(A)", sub: "سایلنت مناسب بالکن و بام", icon: Volume2 },
+      { label: "پمپ و هیدرونیک", value: "Wilo آلمان", sub: "مبدل صفحه‌ای استیل ۳۱۶", icon: Gauge },
+      { label: "گارانتی طلایی", value: "۲۴ ماهه", sub: "تعویض کامل بدون قید و شرط", icon: ShieldCheck },
+    ],
+    highlight: "طراحی شده برای پنت‌هاوس‌ها و ویلاهای لواسان و شمیرانات با قابلیت اتصال به هوشمندسازی ساختمان (BMS).",
+    accentColor: "#38bdf8",
+    glowColor: "rgba(56, 189, 248, 0.22)",
+    tag: "تجهیز منتخب آپارتمان‌های لوکس",
+  },
+  {
+    id: "boiler",
+    tabLabel: "پکیج چگالشی",
+    category: "گرمایش هوشمند و آبگرم دائم",
+    title: "پکیج دیواری تمام چگالشی هوشمند",
+    badge: "راندمان حرارتی: ۱۰۸٪ فصلی",
+    image: "/src/assets/images/wall_condensing_boiler_1793017116591.jpg",
+    specs: [
+      { label: "راندمان حرارتی", value: "۱۰۸٪", sub: "کاهش ۳۵٪ مصرف گاز ماهانه", icon: Flame },
+      { label: "دبی آبگرم دائم", value: "۱۶.۵ L/min", sub: "بدون نوسان در چند دوش همزمان", icon: Activity },
+      { label: "سیستم کنترل", value: "WiFi هوشمند", sub: "نمایشگر لمسی و اپلیکیشن موبایل", icon: Cpu },
+      { label: "گارانتی طلایی", value: "۲۴ ماهه", sub: "همراه با فیلتر مغناطیسی رایگان", icon: ShieldCheck },
+    ],
+    highlight: "بهترین انتخاب برای گرمایش از کف و رادیاتورهای دکوراتیو با مبدل استنلس استیل یکپارچه ضد رسوب.",
+    accentColor: "#F4B044",
+    glowColor: "rgba(244, 176, 68, 0.22)",
+    tag: "فناوری روز اروپا در پکیج خانگی",
+  },
+  {
+    id: "duct_split",
+    tabLabel: "داکت‌اسپلیت تروپیکال",
+    category: "تهویه مطبوع مستقل و پرقدرت",
+    title: "داکت‌اسپلیت Full DC اینورتر حاره‌ای",
+    badge: "مبرد R410a | کمپرسور ژاپنی",
+    image: "/src/assets/images/inverter_duct_split_1793017117054.jpg",
+    specs: [
+      { label: "کاهش مصرف برق", value: "۴۰٪ کمتر", sub: "تکنولوژی اینورتر دوگانه Twin", icon: Zap },
+      { label: "تحمل حرارتی", value: "تا +۵۵°C", sub: "کارکرد پایدار در اوج گرمای تابستان", icon: Sun },
+      { label: "توزیع هوا", value: "کانال‌کشی آکوستیک", sub: "جریان هوای ملایم بدون باد تند", icon: Wind },
+      { label: "گارانتی موتور", value: "۳۶ ماهه", sub: "۱۰ سال تأمین رسمی قطعات یدکی", icon: ShieldCheck },
+    ],
+    highlight: "یونیت خارجی فوق فشرده مناسب تراس با ترموستات دیواری تمام رنگی لمسی و فیلترهای آنتی‌باکتریال.",
+    accentColor: "#34d399",
+    glowColor: "rgba(52, 211, 153, 0.22)",
+    tag: "سرمایش بی‌وقفه تابستان شمیران",
+  },
+  {
+    id: "fancoil",
+    tabLabel: "فن‌کویل اولترااسلیم",
+    category: "پایانه حرارتی دکوراتیو سقف کاذب",
+    title: "فن‌کویل سقفی توکار فوق‌باریک ۱۹cm",
+    badge: "موتور BLDC براش‌لس بی‌صدا",
+    image: "/src/assets/images/slim_fancoil_unit_1793017117223.jpg",
+    specs: [
+      { label: "ارتفاع سقف", value: "فقط ۱۹ سانتی‌متر", sub: "بدون نیاز به کوتاه کردن سقف کاذب", icon: Home },
+      { label: "صدای کارکرد", value: "۲۶ dB(A)", sub: "حالت خواب شبانه Whisper Quiet", icon: Volume2 },
+      { label: "کویل هیدرولیک", value: "مس بدون درز", sub: "فین‌های آلومینیومی هیدروفیلی", icon: Thermometer },
+      { label: "گارانتی طلایی", value: "۲۴ ماهه", sub: "پشتیبانی نصب و بالانس مهندسی", icon: ShieldCheck },
+    ],
+    highlight: "دارای تشت درین یکپارچه ضد تعریق با پمپ تخلیه کمکی و فیلتر پلی‌پروپیلن قابل شستشوی سریع.",
+    accentColor: "#a78bfa",
+    glowColor: "rgba(167, 139, 250, 0.22)",
+    tag: "محبوب معماران و طراحان دکوراسیون",
+  },
+];
 
 interface HomeViewProps {
   setCurrentTab: (tab: string) => void;
@@ -32,44 +128,9 @@ interface HomeViewProps {
 export default function HomeView({ setCurrentTab }: HomeViewProps) {
   const [activeFaqId, setActiveFaqId] = useState<string | null>(null);
 
-  // Interactive Airflow / Climate simulation state
-  const [climateMode, setClimateMode] = useState<"cooling" | "heating" | "purify">("cooling");
-  const [fanSpeed, setFanSpeed] = useState<1 | 2 | 3>(2);
-
-  const climatePresets = {
-    cooling: {
-      title: "سرمایش آرام و مینی‌چیلر اینورتر",
-      targetTemp: "۲۱.۵°C",
-      airPurity: "۹۹.۴٪",
-      noiseLevel: "۲۲ dB",
-      flowColor: "#38bdf8", // Sky blue
-      flowGlow: "rgba(56, 189, 248, 0.25)",
-      fanRpm: fanSpeed === 1 ? "۶۵۰ RPM" : fanSpeed === 2 ? "۹۲۰ RPM" : "۱۲۵۰ RPM",
-      statusText: "جریان هوای مطبوع و خنک‌سازی بدون کوران باد مستقیم",
-    },
-    heating: {
-      title: "گرمایش هوشمند و پکیج چگالشی",
-      targetTemp: "۲۳.۸°C",
-      airPurity: "۹۹.۲٪",
-      noiseLevel: "۲۴ dB",
-      flowColor: "#F4B044", // Warm gold
-      flowGlow: "rgba(244, 176, 68, 0.28)",
-      fanRpm: fanSpeed === 1 ? "۵۸۰ RPM" : fanSpeed === 2 ? "۸۵۰ RPM" : "۱۱۵۰ RPM",
-      statusText: "توزیع حرارت یکنواخت از کف و رادیاتورهای کم‌مصرف",
-    },
-    purify: {
-      title: "تهویه مطبوع و تصفیه هوای تازه (Fresh Air)",
-      targetTemp: "۲۲.۰°C",
-      airPurity: "۹۹.۹٪",
-      noiseLevel: "۱۹ dB",
-      flowColor: "#34d399", // Emerald green
-      flowGlow: "rgba(52, 211, 153, 0.25)",
-      fanRpm: fanSpeed === 1 ? "۵۰۰ RPM" : fanSpeed === 2 ? "۷۸۰ RPM" : "۱۰۵۰ RPM",
-      statusText: "تصفیه چندمرحله‌ای ذرات معلق، حذف آلرژن‌ها و بوی نامطبوع",
-    },
-  };
-
-  const activePreset = climatePresets[climateMode];
+  // Selected Showcase Equipment
+  const [selectedEquipId, setSelectedEquipId] = useState<"mini_chiller" | "boiler" | "duct_split" | "fancoil">("mini_chiller");
+  const currentEquip = SHOWCASE_EQUIPMENT.find((item) => item.id === selectedEquipId) || SHOWCASE_EQUIPMENT[0];
 
   return (
     <div className="space-y-16 pb-20">
@@ -88,10 +149,10 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-[#112532] via-transparent to-transparent"></div>
         </div>
 
-        {/* Dynamic ambient air glow in hero background based on active climate mode */}
+        {/* Dynamic ambient air glow in hero background based on active equipment */}
         <div
           className="absolute -top-24 -left-24 w-96 h-96 rounded-full blur-3xl pointer-events-none transition-all duration-700 opacity-40"
-          style={{ background: activePreset.flowGlow }}
+          style={{ background: currentEquip.glowColor }}
         />
 
         {/* Hero Top Grid: Content on Right + Interactive Airflow Simulator on Left */}
@@ -145,176 +206,141 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
             </div>
           </motion.div>
 
-          {/* Interactive HVAC Airflow & Climate Simulation Interactive Widget (Col 8-12) */}
+          {/* Interactive Luxury Engineering Showcase (Col 8-12) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
+            initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5 bg-[#0e1e29]/90 backdrop-blur-md rounded-2xl border border-[#88A5B7]/25 p-4 sm:p-5 shadow-2xl relative overflow-hidden space-y-4"
+            className="lg:col-span-5 bg-[#0e1e29]/95 backdrop-blur-xl rounded-3xl border border-[#88A5B7]/25 p-4 sm:p-5 shadow-2xl relative overflow-hidden flex flex-col justify-between space-y-4"
           >
-            {/* Widget Header with live status */}
+            {/* Header with verified badge */}
             <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#183142] flex items-center justify-center text-[#F4B044]">
-                  <Activity className="w-4 h-4 animate-pulse" />
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#183142] flex items-center justify-center text-[#F4B044] shadow-inner">
+                  <Sparkles className="w-4 h-4 text-[#F4B044]" />
                 </div>
                 <div>
-                  <span className="text-xs font-bold text-white block">شبیه‌ساز جریان هوای هوشمند</span>
-                  <span className="text-[10px] text-[#88A5B7]">سیستم تنظیم آسایش اقلیمی واحد مسکونی</span>
+                  <span className="text-xs font-black text-white block">ویترین مهندسی تجهیزات منتخب</span>
+                  <span className="text-[10px] text-[#88A5B7]">استاندارد پروژه‌های مدرن و ویلاهای شمیران</span>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-md bg-[#183142] text-[10px] font-mono font-semibold text-[#88A5B7] border border-[#88A5B7]/20">
-                LIVE HVAC
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#183142] text-[10px] font-bold text-emerald-400 border border-emerald-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>تأییدیه مهندسی</span>
               </span>
             </div>
 
-            {/* Climate Mode Selector Tabs */}
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#112532] rounded-xl border border-[#88A5B7]/20">
-              <button
-                type="button"
-                onClick={() => setClimateMode("cooling")}
-                className={`py-2 px-1 rounded-lg text-[11px] font-bold flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                  climateMode === "cooling"
-                    ? "bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-sm"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <Snowflake className="w-3.5 h-3.5" />
-                <span>سرمایش</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setClimateMode("heating")}
-                className={`py-2 px-1 rounded-lg text-[11px] font-bold flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                  climateMode === "heating"
-                    ? "bg-[#E0680E]/20 text-[#F4B044] border border-[#E0680E]/40 shadow-sm"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <Flame className="w-3.5 h-3.5" />
-                <span>گرمایش</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setClimateMode("purify")}
-                className={`py-2 px-1 rounded-lg text-[11px] font-bold flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                  climateMode === "purify"
-                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shadow-sm"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <Wind className="w-3.5 h-3.5" />
-                <span>تهویه پاک</span>
-              </button>
-            </div>
-
-            {/* Visual Air Stream & Impeller Fan Chamber */}
-            <div className="relative h-36 bg-[#112532]/90 rounded-xl border border-[#88A5B7]/20 p-3 overflow-hidden flex items-center justify-between">
-              
-              {/* Rotating Impeller / Blower Wheel */}
-              <div className="relative flex flex-col items-center justify-center shrink-0 w-24">
-                <div className="relative w-20 h-20 rounded-full border-2 border-dashed border-[#88A5B7]/30 flex items-center justify-center bg-[#183142]/80">
-                  <Wind
-                    className={`w-10 h-10 transition-colors duration-500 ${
-                      fanSpeed === 3
-                        ? "animate-fan-spin-fast"
-                        : "animate-fan-spin"
-                    }`}
-                    style={{ color: activePreset.flowColor }}
-                  />
-                  {/* Center hub */}
-                  <div className="absolute w-3.5 h-3.5 rounded-full bg-[#112532] border border-[#88A5B7]/40"></div>
-                </div>
-                <span className="text-[10px] font-mono text-[#88A5B7] mt-1">
-                  {activePreset.fanRpm}
-                </span>
-              </div>
-
-              {/* Dynamic Animated Air Stream Vector Graphic */}
-              <div className="flex-1 h-full relative overflow-hidden pr-2">
-                <svg className="w-full h-full" viewBox="0 0 200 100" fill="none" preserveAspectRatio="none">
-                  {/* Air Stream Line 1 */}
-                  <path
-                    d="M 10 25 C 60 10, 120 40, 190 20"
-                    stroke={activePreset.flowColor}
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    className="animate-flow-air opacity-85"
-                  />
-                  {/* Air Stream Line 2 (Middle) */}
-                  <path
-                    d="M 5 50 C 70 35, 110 65, 195 50"
-                    stroke={activePreset.flowColor}
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    className="animate-flow-air opacity-95"
-                    style={{ animationDuration: fanSpeed === 3 ? "1.2s" : "2s" }}
-                  />
-                  {/* Air Stream Line 3 */}
-                  <path
-                    d="M 15 75 C 55 90, 130 60, 190 80"
-                    stroke={activePreset.flowColor}
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className="animate-flow-air opacity-75"
-                    style={{ animationDuration: "2.4s" }}
-                  />
-                </svg>
-
-                {/* Floating micro-particles */}
-                <div
-                  className="absolute top-4 left-6 w-1.5 h-1.5 rounded-full animate-float-gentle opacity-75"
-                  style={{ background: activePreset.flowColor }}
-                />
-                <div
-                  className="absolute bottom-6 left-16 w-2 h-2 rounded-full animate-float-gentle opacity-60"
-                  style={{ background: activePreset.flowColor, animationDelay: "1.5s" }}
-                />
-              </div>
-
-            </div>
-
-            {/* Live Telemetry Gauges Strip */}
-            <div className="grid grid-cols-3 gap-2 text-center text-white">
-              <div className="bg-[#183142]/70 p-2 rounded-xl border border-[#88A5B7]/15">
-                <span className="text-[10px] text-[#88A5B7] block">دمای مطلوب</span>
-                <span className="text-xs font-mono font-bold text-white" style={{ color: activePreset.flowColor }}>
-                  {activePreset.targetTemp}
-                </span>
-              </div>
-              <div className="bg-[#183142]/70 p-2 rounded-xl border border-[#88A5B7]/15">
-                <span className="text-[10px] text-[#88A5B7] block">شاخص فیلتراسیون</span>
-                <span className="text-xs font-mono font-bold text-white">
-                  {activePreset.airPurity}
-                </span>
-              </div>
-              <div className="bg-[#183142]/70 p-2 rounded-xl border border-[#88A5B7]/15">
-                <span className="text-[10px] text-[#88A5B7] block">سطح صدا</span>
-                <span className="text-xs font-mono font-bold text-white flex items-center justify-center gap-0.5">
-                  <Volume2 className="w-3 h-3 text-emerald-400" />
-                  {activePreset.noiseLevel}
-                </span>
-              </div>
-            </div>
-
-            {/* Fan speed interactive switch */}
-            <div className="flex items-center justify-between pt-1 text-[11px] text-[#88A5B7]">
-              <span>شدت گردش فن اینورتر:</span>
-              <div className="flex items-center gap-1">
-                {([1, 2, 3] as const).map((spd) => (
+            {/* Equipment Selection Tabs */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[#112532] rounded-xl border border-[#88A5B7]/20">
+              {SHOWCASE_EQUIPMENT.map((item) => {
+                const isSelected = selectedEquipId === item.id;
+                return (
                   <button
-                    key={spd}
+                    key={item.id}
                     type="button"
-                    onClick={() => setFanSpeed(spd)}
-                    className={`w-6 h-6 rounded-md font-mono text-[10px] font-bold transition-all cursor-pointer ${
-                      fanSpeed === spd
-                        ? "bg-[#E0680E] text-white shadow-sm"
-                        : "bg-[#183142] text-slate-300 hover:bg-[#234358]"
+                    onClick={() => setSelectedEquipId(item.id)}
+                    className={`py-2 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex flex-col items-center gap-1 ${
+                      isSelected
+                        ? "bg-[#183142] text-white shadow-md border border-[#F4B044]/40"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-[#183142]/40"
                     }`}
                   >
-                    {spd}
+                    <span className="truncate">{item.tabLabel}</span>
                   </button>
-                ))}
+                );
+              })}
+            </div>
+
+            {/* Showcase Image Display with dynamic animated change */}
+            <div className="relative rounded-2xl overflow-hidden border border-[#88A5B7]/25 aspect-[16/10] bg-[#112532] shadow-inner group">
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={currentEquip.id}
+                  src={currentEquip.image}
+                  alt={currentEquip.title}
+                  initial={{ opacity: 0, scale: 1.04 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.35 }}
+                  className="w-full h-full object-cover object-center"
+                />
+              </AnimatePresence>
+
+              {/* Gradient Scrim */}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0e1e29] via-[#0e1e29]/25 to-transparent pointer-events-none" />
+
+              {/* Floating Badge Top-Right */}
+              <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#0e1e29]/80 backdrop-blur-md border border-white/10 text-[10px] font-bold text-white shadow-lg flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: currentEquip.accentColor }} />
+                <span>{currentEquip.tag}</span>
+              </div>
+
+              {/* Floating Badge Top-Left */}
+              <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#0e1e29]/80 backdrop-blur-md border border-white/10 text-[10px] font-mono font-bold text-[#F4B044] shadow-lg">
+                {currentEquip.badge}
+              </div>
+
+              {/* Title Overlay at bottom of image */}
+              <div className="absolute bottom-2.5 right-3 left-3 text-right">
+                <span className="text-[10px] text-slate-300 block">{currentEquip.category}</span>
+                <span className="text-xs sm:text-sm font-extrabold text-white block drop-shadow-md">
+                  {currentEquip.title}
+                </span>
+              </div>
+            </div>
+
+            {/* 4 Micro-Specs Grid */}
+            <div className="grid grid-cols-2 gap-2 text-right">
+              {currentEquip.specs.map((sp, idx) => {
+                const IconComponent = sp.icon;
+                return (
+                  <div
+                    key={idx}
+                    className="bg-[#112532]/90 rounded-xl p-2.5 border border-[#88A5B7]/15 hover:border-[#88A5B7]/30 transition-all flex items-start gap-2"
+                  >
+                    <div className="w-7 h-7 rounded-lg bg-[#183142] flex items-center justify-center shrink-0 text-[#F4B044] mt-0.5">
+                      <IconComponent className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] text-[#88A5B7] leading-none mb-1">{sp.label}</div>
+                      <div className="text-xs font-bold font-mono text-white leading-tight truncate">
+                        {sp.value}
+                      </div>
+                      <div className="text-[9px] text-slate-400 font-light truncate mt-0.5">{sp.sub}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Highlight quote */}
+            <div className="p-2.5 rounded-xl bg-[#112532]/60 border border-[#88A5B7]/15 text-[11px] text-slate-300 text-right leading-relaxed flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span className="line-clamp-2">{currentEquip.highlight}</span>
+            </div>
+
+            {/* Quick Action Footer */}
+            <div className="pt-2 border-t border-[#88A5B7]/15 flex items-center justify-between gap-2">
+              <span className="text-[10px] text-[#88A5B7] hidden sm:inline truncate">
+                نصب استاندارد با لوله‌کشی ایزوله و وکیوم صنعتی
+              </span>
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab("calculator")}
+                  className="px-3 py-2 rounded-xl bg-[#183142] hover:bg-[#234358] border border-[#88A5B7]/30 text-white font-bold text-[11px] transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Thermometer className="w-3.5 h-3.5 text-[#F4B044]" />
+                  <span>محاسبه بار برودتی</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab("store")}
+                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#E0680E] to-[#c6580a] hover:from-[#c6580a] hover:to-[#a94805] text-white font-bold text-[11px] transition-all flex items-center gap-1.5 shadow-md shadow-[#E0680E]/20 cursor-pointer"
+                >
+                  <span>مدل‌های فروشگاه</span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 

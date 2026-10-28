@@ -23,7 +23,8 @@ import {
   Flame,
   CheckCircle2,
   Smartphone,
-  ChevronLeft
+  ChevronLeft,
+  GraduationCap
 } from "lucide-react";
 import { User } from "../types";
 
@@ -358,6 +359,20 @@ export default function MobileBottomNav({
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-[#F4B044] text-[#112532] text-[10px] font-black">
                     SMS
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNavClick("education")}
+                  className="col-span-2 p-3 rounded-2xl bg-gradient-to-r from-[#183142] to-[#1a384d] border border-[#38bdf8]/35 text-xs font-bold flex items-center justify-between text-right cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <GraduationCap className="w-4 h-4 text-[#38bdf8] shrink-0" />
+                    <span>آکادمی و آموزش‌های فنی (عیب‌یابی پکیج و چیلر)</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#38bdf8]/20 text-[#38bdf8] text-[10px] font-black border border-[#38bdf8]/30">
+                    آموزش
                   </span>
                 </button>
 

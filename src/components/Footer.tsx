@@ -44,6 +44,11 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 </button>
               </li>
               <li>
+                <button onClick={() => setCurrentTab("education")} className="hover:text-[#F4B044] transition-colors">
+                  آموزش و آکادمی تخصصی
+                </button>
+              </li>
+              <li>
                 <button onClick={() => setCurrentTab("store")} className="hover:text-[#F4B044] transition-colors">
                   فروشگاه تجهیزات خانگی
                 </button>

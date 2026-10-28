@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import HomeView from "./components/HomeView";
+import EducationView from "./components/EducationView";
 import StoreView from "./components/StoreView";
 import ServiceView from "./components/ServiceView";
 import MaintenanceView from "./components/MaintenanceView";
@@ -290,6 +291,7 @@ export default function App() {
             className="w-full"
           >
             {currentTab === "home" && <HomeView setCurrentTab={handleSetCurrentTab} />}
+            {currentTab === "education" && <EducationView onNavigateTab={handleSetCurrentTab} />}
             {currentTab === "store" && <StoreView addToCart={addToCart} setCurrentTab={handleSetCurrentTab} />}
             {currentTab === "maintenance" && (
               <MaintenanceView onNavigateTab={handleSetCurrentTab} onAddToCart={addToCart} />

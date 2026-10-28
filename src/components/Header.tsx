@@ -55,6 +55,7 @@ export default function Header({
 
   const navItems = [
     { id: "home", label: "صفحه اصلی" },
+    { id: "education", label: "آموزش" },
     { id: "store", label: "فروشگاه تجهیزات خانگی" },
     { id: "maintenance", label: "تعمیر و نگهداری" },
     { id: "services", label: "خدمات تاسیسات منزل" },

@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, Home, Sparkles, Building2, Calculator, ShoppingBag, Wrench, Search, ShieldCheck, HelpCircle } from "lucide-react";
+import { ChevronLeft, Home, Sparkles, Building2, Calculator, ShoppingBag, Wrench, Search, ShieldCheck, HelpCircle, GraduationCap } from "lucide-react";
 
 interface BreadcrumbsProps {
   currentTab: string;
@@ -9,6 +9,7 @@ interface BreadcrumbsProps {
 
 const TAB_META: Record<string, { label: string; icon: React.ElementType; subtitle: string }> = {
   home: { label: "صفحه اصلی", icon: Home, subtitle: "سامانه جامع شمرون تاسیسات" },
+  education: { label: "آموزش و آکادمی تخصصی", icon: GraduationCap, subtitle: "راهنمای گام‌به‌گام عیب‌یابی خانگی، مقالات نگهداری پکیج و چیلر و نکات صرفه‌جویی انرژی" },
   store: { label: "فروشگاه چیلر و تجهیزات", icon: ShoppingBag, subtitle: "تامین مستقیم چیلرهای تراکمی، جذبی و فن‌کویل با گارانتی" },
   maintenance: { label: "تعمیر و نگهداری تخصصی", icon: Wrench, subtitle: "سرویس دوره‌ای زنت، چیلر، اورهال موتورخانه و پایش پیشگیرانه PM با قطعات فابریک" },
   services: { label: "خدمات فنی و اعزام کارشناس", icon: Wrench, subtitle: "ثبت درخواست سرویس، نگهداری دوره‌ای و راه‌اندازی موتورخانه" },
