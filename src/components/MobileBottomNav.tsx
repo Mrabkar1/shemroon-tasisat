@@ -244,23 +244,23 @@ export default function MobileBottomNav({
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="bg-[#0e1e29] text-white rounded-t-3xl border-t border-[#88A5B7]/30 p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl"
+              className="bg-[#0e1e29] text-white rounded-t-3xl border-t border-[#88A5B7]/30 p-4 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
             {/* Drawer Handle */}
             <div className="w-12 h-1.5 bg-slate-600 rounded-full mx-auto -mt-2 mb-2" />
 
             {/* Header & User Profile Info */}
-            <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#E0680E] to-[#F4B044] text-white font-black flex items-center justify-center text-sm shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#88A5B7]/20 pb-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#E0680E] to-[#F4B044] text-white font-black flex items-center justify-center text-sm shadow-md shrink-0">
                   {user ? user.displayName.slice(0, 1).toUpperCase() : <UserIcon className="w-5 h-5" />}
                 </div>
-                <div>
-                  <span className="text-xs font-black text-white block">
+                <div className="min-w-0">
+                  <span className="text-xs font-black text-white block truncate">
                     {user ? user.displayName : "کاربر مهمان"}
                   </span>
-                  <span className="text-[10px] text-[#88A5B7] block font-mono">
+                  <span className="text-[10px] text-[#88A5B7] block font-mono truncate">
                     {user ? user.email : "برای مشاهده فاکتورها و سوابق سرویس وارد شوید"}
                   </span>
                 </div>
@@ -269,7 +269,7 @@ export default function MobileBottomNav({
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer"
+                className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -277,8 +277,8 @@ export default function MobileBottomNav({
 
             {/* PWA Mobile App Install Card */}
             {!isInstalledSuccess && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#183142] to-[#112532] border border-[#F4B044]/30 flex items-center justify-between gap-3 shadow-md">
-                <div className="flex items-center gap-2.5">
+              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#183142] to-[#112532] border border-[#F4B044]/30 flex flex-wrap items-center justify-between gap-3 shadow-md">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div className="w-9 h-9 rounded-xl bg-[#E0680E]/20 text-[#F4B044] flex items-center justify-center shrink-0">
                     <Smartphone className="w-5 h-5" />
                   </div>
@@ -444,12 +444,12 @@ export default function MobileBottomNav({
             </div>
 
             {/* Emergency Hotline & Theme Switcher */}
-            <div className="pt-2 border-t border-[#88A5B7]/20 flex items-center justify-between gap-3">
+            <div className="pt-2 border-t border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
               <a
                 href="tel:02128424135"
-                className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-[#E0680E] to-[#c6580a] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-transform active:scale-95"
+                className="flex-1 min-w-[200px] py-3 px-4 rounded-2xl bg-gradient-to-r from-[#E0680E] to-[#c6580a] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-transform active:scale-95"
               >
-                <Phone className="w-4 h-4 text-[#F4B044] animate-pulse" />
+                <Phone className="w-4 h-4 text-[#F4B044] animate-pulse shrink-0" />
                 <span>تماس فوری کارشناسی: ۰۲۱-۲۸۴۲۴۱۳۵</span>
               </a>
 
@@ -483,7 +483,7 @@ export default function MobileBottomNav({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 16 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-sm bg-[#0e1e29] border border-[#F4B044]/40 rounded-3xl p-5 sm:p-6 text-white space-y-4 shadow-2xl"
+              className="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-[#0e1e29] border border-[#F4B044]/40 rounded-3xl p-5 sm:p-6 text-white space-y-4 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-3">

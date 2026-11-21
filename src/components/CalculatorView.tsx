@@ -82,25 +82,25 @@ export default function CalculatorView() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 animate-fade-in text-slate-900">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-12 animate-fade-in text-slate-900 min-w-0">
       
       {/* Title Header */}
-      <div className="text-right space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center justify-end gap-2.5">
+      <div className="text-right space-y-2 min-w-0">
+        <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-bold text-slate-900 dark:text-white flex flex-wrap items-center justify-end gap-2.5 leading-snug">
           <span className="bg-gradient-to-r from-[#E0680E] to-[#F4B044] bg-clip-text text-transparent font-black">هوش مصنوعی شمرون تاسیسات</span>
-          محاسبه‌گر ظرفیت پکیج، مینی‌چیلر و سیستم‌های خانگی
-          <Cpu className="w-8 h-8 text-[#E0680E]" />
+          <span>محاسبه‌گر ظرفیت پکیج، مینی‌چیلر و سیستم‌های خانگی</span>
+          <Cpu className="w-7 h-7 sm:w-8 sm:h-8 text-[#E0680E] shrink-0" />
         </h1>
         <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
           با همکاری هوش مصنوعی، متراژ و مشخصات منزل یا ویلای خود را مشخص کنید تا ظرفیت دقیق پکیج دیواری، مینی‌چیلر و تعداد فن‌کویل‌های مورد نیاز محاسبه شود.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 min-w-0">
         
         {/* Right Column: Parameters Input Form (5 cols) */}
-        <div className="lg:col-span-5">
-          <div className="bg-white dark:bg-[#0e1e29] p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
+        <div className="lg:col-span-5 min-w-0">
+          <div className="bg-white dark:bg-[#0e1e29] p-4 sm:p-6 lg:p-8 rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
             <div className="text-right border-b border-slate-150 dark:border-[#88A5B7]/20 pb-4">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">پارامترهای ساختمانی پروژه</h3>
               <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]">اطلاعات را با دقت وارد کنید تا محاسبات به بارهای واقعی ساختمان نزدیک‌تر باشد.</p>
@@ -201,7 +201,7 @@ export default function CalculatorView() {
         </div>
 
         {/* Left Column: Calculation Output Dashboard (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col justify-center">
+        <div className="lg:col-span-7 min-w-0 flex flex-col justify-center">
           <AnimatePresence mode="wait">
           {/* A. Idle State Display */}
           {!loading && !result && !error && (
@@ -211,9 +211,9 @@ export default function CalculatorView() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.3 }}
-              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-8 text-center space-y-6 shadow-xl relative overflow-hidden py-16"
+              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-6 sm:p-8 text-center space-y-6 shadow-xl relative overflow-hidden py-12 sm:py-16"
             >
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#F4B044]/10 rounded-full blur-3xl bg-pulse-radial"></div>
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#F4B044]/10 rounded-full blur-3xl bg-pulse-radial pointer-events-none"></div>
               
               <div className="relative space-y-4">
                 <div className="w-16 h-16 bg-[#183142] rounded-2xl flex items-center justify-center mx-auto border border-[#88A5B7]/20">
@@ -235,9 +235,9 @@ export default function CalculatorView() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.3 }}
-              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-8 text-center space-y-8 shadow-xl relative overflow-hidden py-20"
+              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-6 sm:p-8 text-center space-y-8 shadow-xl relative overflow-hidden py-14 sm:py-20"
             >
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#E0680E]/10 rounded-full blur-3xl"></div>
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none"></div>
               
               <div className="relative space-y-6">
                 <div className="relative w-16 h-16 mx-auto">
@@ -251,7 +251,7 @@ export default function CalculatorView() {
                   <p className="text-xs text-[#F4B044] font-medium font-sans animate-pulse">{loadingMessages[loadingStep]}</p>
                 </div>
 
-                <div className="w-48 bg-[#183142] h-1.5 rounded-full mx-auto overflow-hidden">
+                <div className="w-48 max-w-full bg-[#183142] h-1.5 rounded-full mx-auto overflow-hidden">
                   <div
                     className="bg-gradient-to-r from-[#E0680E] to-[#F4B044] h-full rounded-full transition-all duration-1000"
                     style={{ width: `${((loadingStep + 1) / loadingMessages.length) * 100}%` }}
@@ -326,8 +326,8 @@ export default function CalculatorView() {
               </div>
 
               {/* AI Expert analysis text */}
-              <div className="bg-white dark:bg-[#0e1e29] p-6 rounded-3xl border border-slate-150 dark:border-[#88A5B7]/20 shadow-sm text-right space-y-2.5 relative overflow-hidden">
-                <div className="absolute top-0 left-0 bg-[#E0680E] text-white text-[9px] font-black px-3 py-1 rounded-bl-xl tracking-wider uppercase flex items-center gap-1">
+              <div className="bg-white dark:bg-[#0e1e29] p-5 sm:p-6 rounded-3xl border border-slate-150 dark:border-[#88A5B7]/20 shadow-sm text-right space-y-2.5 relative overflow-hidden">
+                <div className="inline-flex sm:absolute sm:top-0 sm:left-0 bg-[#E0680E] text-white text-[9px] font-black px-3 py-1 rounded-lg sm:rounded-none sm:rounded-bl-xl tracking-wider uppercase items-center gap-1 mb-2 sm:mb-0">
                   <Sparkles className="w-3.5 h-3.5" />
                   AI Mechanical Advisor
                 </div>

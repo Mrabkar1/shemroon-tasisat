@@ -235,7 +235,7 @@ export default function SupportChat() {
   return (
     <>
       {/* 1. Floating Action Button (FAB) */}
-      <div className="fixed bottom-[74px] md:bottom-6 left-3.5 sm:left-4 md:left-6 z-30 no-print">
+      <div className="fixed bottom-[82px] md:bottom-6 left-3 sm:left-4 md:left-6 z-30 no-print">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
@@ -261,7 +261,7 @@ export default function SupportChat() {
 
           {/* Tooltip on hover (desktop only) */}
           {!isOpen && (
-            <span className="hidden md:flex absolute right-16 bg-[#0e1e29] text-white text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-[#88A5B7]/30 items-center gap-1.5">
+            <span className="hidden md:flex absolute left-16 bg-[#0e1e29] text-white text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none border border-[#88A5B7]/30 items-center gap-1.5">
               <Sparkles className="w-3 h-3 text-[#F4B044] animate-pulse" />
               پشتیبانی و مشاوره آنلاین شمرون تاسیسات
             </span>
@@ -273,7 +273,7 @@ export default function SupportChat() {
       {isOpen && (
         <div
           id="support-chat-modal"
-          className="fixed bottom-20 md:bottom-24 left-3 right-3 sm:left-6 sm:right-auto z-50 w-auto sm:w-[400px] max-w-[calc(100vw-1.5rem)] h-[520px] max-h-[76vh] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right direction-rtl"
+          className="fixed bottom-22 md:bottom-24 left-3 right-3 sm:left-6 sm:right-auto z-50 w-auto sm:w-[min(400px,calc(100vw-3rem))] max-w-[calc(100vw-1.5rem)] h-[min(520px,74dvh)] max-h-[calc(100dvh-7rem)] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right direction-rtl"
         >
           {/* Header */}
           <div className="bg-[#112532] p-4 border-b border-slate-800 flex justify-between items-center text-white">
@@ -449,7 +449,7 @@ export default function SupportChat() {
 
                 {!callbackSubmitted ? (
                   <form onSubmit={handleCallbackSubmit} className="space-y-2">
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div className="relative">
                         <User className="absolute right-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input

@@ -190,14 +190,14 @@ export default function InfrastructureHealthMonitor({
       : logs.filter((l) => l.subsystem === selectedSubsystemFilter);
 
   return (
-    <div className="bg-white dark:bg-[#112532] rounded-3xl border-2 border-cyan-500/30 dark:border-cyan-500/35 shadow-xl overflow-hidden text-right dir-rtl">
+    <div className="bg-white dark:bg-[#112532] rounded-3xl border-2 border-cyan-500/30 dark:border-cyan-500/35 shadow-xl overflow-hidden text-right dir-rtl min-w-0">
       {/* Top Header Banner */}
-      <div className="bg-gradient-to-l from-[#0e2230] via-[#132c3d] to-[#0b1a24] text-white p-6 sm:p-7 border-b border-[#88A5B7]/20 relative overflow-hidden">
-        <div className="absolute -top-16 -left-16 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 right-1/4 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-l from-[#0e2230] via-[#132c3d] to-[#0b1a24] text-white p-4 sm:p-7 border-b border-[#88A5B7]/20 relative overflow-hidden">
+        <div className="absolute -top-16 -left-16 w-52 sm:w-64 h-52 sm:h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 right-1/4 w-52 sm:w-64 h-52 sm:h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
                 <Activity className="w-3.5 h-3.5 animate-pulse" />
@@ -284,11 +284,11 @@ export default function InfrastructureHealthMonitor({
         </div>
       )}
 
-      <div className="p-6 sm:p-7 space-y-6">
+      <div className="p-4 sm:p-7 space-y-6">
         {/* ===================================================================
             ROW 1: REAL-TIME KPI CARDS (SERVER LATENCY, AGENTIC AI, DB UPTIME)
         =================================================================== */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 min-w-0">
           {/* Card 1: Real-Time Server Response Time */}
           <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#0d1d28] border border-slate-200 dark:border-[#88A5B7]/20 space-y-2">
             <div className="flex items-center justify-between">
@@ -394,20 +394,20 @@ export default function InfrastructureHealthMonitor({
         {/* ===================================================================
             ROW 2: REAL-TIME SERVER RESPONSE CHART + AGENTIC AI API STATUS
         =================================================================== */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
           {/* Left 7 Cols: Real-Time Server Response Times Chart */}
-          <div className="lg:col-span-7 p-5 rounded-2xl bg-slate-50 dark:bg-[#0d1d28] border border-slate-200 dark:border-[#88A5B7]/20 space-y-4">
+          <div className="lg:col-span-7 min-w-0 p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#0d1d28] border border-slate-200 dark:border-[#88A5B7]/20 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-cyan-400" />
+                  <Activity className="w-4 h-4 text-cyan-400 shrink-0" />
                   <span>نمودار بلادرنگ زمان پاسخ‌دهی سرور، دیتابیس و درگاه Agentic AI (ms)</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
                   مقایسه لحظه‌ای تأخیر پاسخ HTTP سرور، زمان اجرای کوئری دیتابیس و پینگ درگاه هوش مصنوعی
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-[10px] font-bold">
+              <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold">
                 <span className="flex items-center gap-1 text-cyan-400">
                   <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block" />
                   پاسخ سرور (HTTP)
@@ -423,11 +423,11 @@ export default function InfrastructureHealthMonitor({
               </div>
             </div>
 
-            <div className="h-60 w-full dir-ltr">
+            <div className="h-[clamp(210px,28dvh,280px)] w-full min-w-0 dir-ltr">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={healthData?.serverResponse.history || []}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  margin={{ top: 10, right: 10, left: -12, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient id="colorServerLatency" x1="0" y1="0" x2="0" y2="1">
@@ -484,9 +484,9 @@ export default function InfrastructureHealthMonitor({
           </div>
 
           {/* Right 5 Cols: Agentic AI API Connection & Endpoints Status */}
-          <div className="lg:col-span-5 p-5 rounded-2xl bg-slate-50 dark:bg-[#0d1d28] border border-slate-200 dark:border-[#88A5B7]/20 flex flex-col justify-between space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#88A5B7]/20 pb-3">
+          <div className="lg:col-span-5 min-w-0 p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#0d1d28] border border-slate-200 dark:border-[#88A5B7]/20 flex flex-col justify-between space-y-4">
+            <div className="space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-3">
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <Wifi className="w-4 h-4 text-emerald-400" />
@@ -590,7 +590,7 @@ export default function InfrastructureHealthMonitor({
           </div>
 
           {/* Uptime Log Entries */}
-          <div className="space-y-2 max-h-72 overflow-y-auto">
+          <div className="space-y-2 max-h-[min(288px,45dvh)] overflow-y-auto">
             {filteredLogs.map((log) => (
               <div
                 key={log.id}

@@ -503,11 +503,11 @@ export default function CustomerSupportCenter({
   return (
     <div
       id="customer-support-center"
-      className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border-2 border-[#E0680E]/40 shadow-xl space-y-6 text-right dir-rtl"
+      className="bg-white dark:bg-[#112532] p-4 sm:p-8 rounded-3xl border-2 border-[#E0680E]/40 shadow-xl space-y-6 text-right dir-rtl min-w-0"
     >
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5">
-        <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5 min-w-0">
+        <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-[#E0680E]/15 text-[#E0680E] border border-[#E0680E]/30">
               <Headphones className="w-3.5 h-3.5" />
@@ -565,9 +565,9 @@ export default function CustomerSupportCenter({
       )}
 
       {/* KPI Metrics Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between">
-          <div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between gap-3 min-w-0">
+          <div className="min-w-0">
             <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] block">
               کل گفتگوهای چت (SupportChat)
             </span>
@@ -575,17 +575,17 @@ export default function CustomerSupportCenter({
               {conversations.length} پرونده
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center shrink-0">
             <MessageSquare className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between">
-          <div>
+        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between gap-3 min-w-0">
+          <div className="min-w-0">
             <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] block">
               باز و منتظر پاسخ (Open)
             </span>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex flex-wrap items-center gap-2 mt-1">
               <span className="text-2xl font-black text-amber-500 font-mono">
                 {conversations.filter((c) => c.resolutionStatus === "open").length}
               </span>
@@ -596,13 +596,13 @@ export default function CustomerSupportCenter({
               )}
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
             <AlertCircle className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between">
-          <div>
+        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between gap-3 min-w-0">
+          <div className="min-w-0">
             <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] block">
               در حال پیگیری (In Progress)
             </span>
@@ -617,17 +617,17 @@ export default function CustomerSupportCenter({
               مورد
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
             <Clock className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between">
-          <div>
+        <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between gap-3 min-w-0">
+          <div className="min-w-0">
             <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] block">
               حل‌شده و مختومه (Resolved)
             </span>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex flex-wrap items-center gap-2 mt-1">
               <span className="text-2xl font-black text-emerald-500 font-mono">
                 {conversations.filter((c) => c.resolutionStatus === "resolved").length}
               </span>
@@ -644,7 +644,7 @@ export default function CustomerSupportCenter({
               </span>
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
@@ -666,7 +666,7 @@ export default function CustomerSupportCenter({
           </div>
 
           {/* Resolution Status Filter */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
               { id: "all", label: "همه وضعیت‌ها" },
               { id: "open", label: "باز (Open)" },
@@ -691,7 +691,7 @@ export default function CustomerSupportCenter({
         </div>
 
         {/* Topic Tag Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pt-1">
+        <div className="flex items-center gap-2 overflow-x-auto pt-1 scrollbar-none">
           <span className="text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] flex items-center gap-1 shrink-0">
             <Filter className="w-3.5 h-3.5 text-[#F4B044]" />
             <span>فیلتر بر اساس تگ موضوعی:</span>
@@ -734,12 +734,12 @@ export default function CustomerSupportCenter({
       </div>
 
       {/* Main Split-Pane Support Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
         {/* Right Column (5 cols): Aggregated Conversations Inbox */}
-        <div className="lg:col-span-5 flex flex-col bg-slate-50 dark:bg-[#183142]/60 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 overflow-hidden max-h-[680px]">
-          <div className="p-3.5 bg-slate-100/80 dark:bg-[#183142] border-b border-slate-200 dark:border-[#88A5B7]/20 flex items-center justify-between">
+        <div className="lg:col-span-5 flex flex-col bg-slate-50 dark:bg-[#183142]/60 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 overflow-hidden max-h-[min(680px,68dvh)] min-w-0">
+          <div className="p-3.5 bg-slate-100/80 dark:bg-[#183142] border-b border-slate-200 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#E0680E]" />
+              <MessageSquare className="w-4 h-4 text-[#E0680E] shrink-0" />
               <span>صندوق پیام‌های دریافتی از چت ({filteredConversations.length})</span>
             </span>
             <span className="text-[10px] text-slate-500 dark:text-[#88A5B7]">
@@ -774,8 +774,8 @@ export default function CustomerSupportCenter({
                         : "hover:bg-white dark:hover:bg-[#183142]"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[10px] font-black px-2 py-0.5 rounded bg-[#112532] text-[#F4B044]">
                           {conv.ticketCode}
                         </span>
@@ -801,7 +801,7 @@ export default function CustomerSupportCenter({
                       <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
                         {conv.customerName}
                       </h4>
-                      <div className="flex items-center gap-3 text-[10px] text-slate-500 dark:text-[#88A5B7] mt-0.5 font-mono">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-slate-500 dark:text-[#88A5B7] mt-0.5 font-mono">
                         <span>📞 {conv.customerPhone}</span>
                         <span>•</span>
                         <span>بروزرسانی: {conv.updatedAt}</span>
@@ -846,14 +846,14 @@ export default function CustomerSupportCenter({
         </div>
 
         {/* Left Column (7 cols): Active Conversation Thread, Topic Tagging & Admin Responder */}
-        <div className="lg:col-span-7 flex flex-col bg-slate-50 dark:bg-[#183142]/60 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 overflow-hidden">
+        <div className="lg:col-span-7 flex flex-col bg-slate-50 dark:bg-[#183142]/60 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 overflow-hidden min-w-0">
           {activeConversation ? (
             <>
               {/* Conversation Header & Resolution Status Controller */}
-              <div className="p-4 bg-white dark:bg-[#183142] border-b border-slate-200 dark:border-[#88A5B7]/20 space-y-3">
+              <div className="p-4 bg-white dark:bg-[#183142] border-b border-slate-200 dark:border-[#88A5B7]/20 space-y-3 min-w-0">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-lg bg-[#E0680E] text-white">
                         {activeConversation.ticketCode}
                       </span>
@@ -945,17 +945,17 @@ export default function CustomerSupportCenter({
                       <span>تگ‌گذاری موضوعی گفتگو (Topic Tags — کلیک برای افزودن/حذف):</span>
                     </span>
 
-                    <form onSubmit={handleAddCustomTag} className="flex items-center gap-1">
+                    <form onSubmit={handleAddCustomTag} className="flex items-center gap-1 w-full sm:w-auto min-w-0">
                       <input
                         type="text"
                         value={customTagInput}
                         onChange={(e) => setCustomTagInput(e.target.value)}
                         placeholder="+ تگ سفارشی..."
-                        className="bg-slate-100 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-lg px-2.5 py-1 text-[10px] text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E] w-28"
+                        className="bg-slate-100 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-lg px-2.5 py-1 text-[10px] text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E] flex-1 sm:w-28 min-w-0"
                       />
                       <button
                         type="submit"
-                        className="px-2 py-1 bg-[#112532] hover:bg-[#E0680E] text-white rounded-lg text-[10px] font-bold cursor-pointer"
+                        className="px-2 py-1 bg-[#112532] hover:bg-[#E0680E] text-white rounded-lg text-[10px] font-bold cursor-pointer shrink-0"
                       >
                         افزودن
                       </button>
@@ -1011,7 +1011,7 @@ export default function CustomerSupportCenter({
               </div>
 
               {/* Chat Message Thread Area */}
-              <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[310px] bg-slate-100/60 dark:bg-[#0d1c26]">
+              <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[min(340px,46dvh)] bg-slate-100/60 dark:bg-[#0d1c26]">
                 {activeConversation.messages.map((msg) => {
                   const isCustomer = msg.sender === "user";
                   const isAdmin = msg.sender === "admin";
@@ -1057,7 +1057,7 @@ export default function CustomerSupportCenter({
               {/* Canned Quick Replies + Admin Response Composer */}
               <div className="p-4 bg-white dark:bg-[#183142] border-t border-slate-200 dark:border-[#88A5B7]/20 space-y-3">
                 {/* Quick Canned Replies */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                   <span className="text-[10px] font-bold text-slate-400 shrink-0 flex items-center gap-1">
                     <Sparkles className="w-3 h-3 text-[#F4B044]" />
                     <span>پاسخ آماده سریع:</span>
@@ -1129,7 +1129,7 @@ export default function CustomerSupportCenter({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateInquiry}
-            className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-md space-y-4 text-right dir-rtl shadow-2xl"
+            className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-4 sm:p-6 w-full max-w-md max-h-[90dvh] overflow-y-auto space-y-4 text-right dir-rtl shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -1163,7 +1163,7 @@ export default function CustomerSupportCenter({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] mb-1">
                   شماره تماس:

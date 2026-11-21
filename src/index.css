@@ -34,29 +34,25 @@
   background: #E0680E;
 }
 
-/* Mobile Viewport & Typography Optimization */
+/* Mobile, Desktop, 2K/4K Viewport & Zoom-Resilient Fluid Typography */
 html {
-  font-size: 16px;
-}
-
-@media (min-width: 640px) {
-  html {
-    font-size: 16.5px;
-  }
-}
-
-@media (min-width: 1024px) {
-  html {
-    font-size: 17.5px;
-  }
+  font-size: clamp(14.75px, calc(14.1px + 0.14vw), 18.25px);
 }
 
 html,
 body {
-  overflow-x: hidden;
-  max-width: 100vw;
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100%;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 html,
@@ -137,32 +133,32 @@ textarea::placeholder {
   font-weight: 500 !important;
 }
 
-/* Boost small text utilities across the site for comfortable Persian legibility */
+/* Fluidly scaled small text utilities maintaining strict hierarchy across 50%-200% zoom */
 .text-\[8px\],
 .text-\[9px\] {
-  font-size: 11.5px !important;
-  line-height: 1.5 !important;
+  font-size: clamp(0.64rem, 0.62rem + 0.08vw, 0.72rem) !important;
+  line-height: 1.48 !important;
 }
 
 .text-\[10px\] {
-  font-size: 12.5px !important;
-  line-height: 1.55 !important;
+  font-size: clamp(0.7rem, 0.68rem + 0.1vw, 0.78rem) !important;
+  line-height: 1.52 !important;
 }
 
 .text-\[11px\] {
-  font-size: 13.5px !important;
-  line-height: 1.6 !important;
+  font-size: clamp(0.76rem, 0.74rem + 0.1vw, 0.84rem) !important;
+  line-height: 1.58 !important;
 }
 
 .text-\[12px\],
 .text-xs {
-  font-size: 0.84rem !important;
+  font-size: clamp(0.81rem, 0.79rem + 0.1vw, 0.88rem) !important;
   line-height: 1.65 !important;
 }
 
 .text-\[13px\],
 .text-sm {
-  font-size: 0.95rem !important;
+  font-size: clamp(0.9rem, 0.87rem + 0.12vw, 0.98rem) !important;
   line-height: 1.7 !important;
 }
 
@@ -170,10 +166,46 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 800;
   line-height: 1.45;
   letter-spacing: 0 !important;
+  overflow-wrap: break-word;
 }
 
 p {
   line-height: 1.85;
+  overflow-wrap: break-word;
+}
+
+/* Responsive Media, Charts, Tables & Code Safeguards */
+img, video, canvas, iframe {
+  max-width: 100%;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.recharts-responsive-container {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wide 2K / 4K & 50%-Zoom Container Balance */
+@media (min-width: 2100px) {
+  .max-w-7xl {
+    max-width: min(92rem, 88vw);
+  }
+  .max-w-6xl {
+    max-width: min(82rem, 84vw);
+  }
 }
 
 /* Subtle warm ambient lighting glow for cozy residential atmosphere */
@@ -181,9 +213,9 @@ body::before {
   content: "";
   position: fixed;
   top: 0;
-  right: 10%;
-  width: 650px;
-  height: 650px;
+  right: 8%;
+  width: min(650px, 85vw);
+  height: min(650px, 85vw);
   background: radial-gradient(circle, rgba(224, 104, 14, 0.05) 0%, transparent 70%);
   pointer-events: none;
   z-index: -1;
@@ -194,8 +226,8 @@ body::after {
   position: fixed;
   bottom: 0;
   left: 5%;
-  width: 600px;
-  height: 600px;
+  width: min(600px, 85vw);
+  height: min(600px, 85vw);
   background: radial-gradient(circle, rgba(244, 176, 68, 0.06) 0%, transparent 75%);
   pointer-events: none;
   z-index: -1;

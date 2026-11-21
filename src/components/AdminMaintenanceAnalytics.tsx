@@ -166,7 +166,7 @@ export default function AdminMaintenanceAnalytics({
   };
 
   return (
-    <div className="space-y-8 animate-fade-in text-slate-900 dark:text-white">
+    <div className="space-y-8 min-w-0 animate-fade-in text-slate-900 dark:text-white">
       
       {/* Top Banner Alert Notice */}
       {actionNotice && (
@@ -186,7 +186,7 @@ export default function AdminMaintenanceAnalytics({
       )}
 
       {/* Header Overview Card */}
-      <div className="bg-gradient-to-br from-[#112532] via-[#183142] to-[#0e1e29] rounded-3xl p-6 sm:p-8 text-white border border-[#88A5B7]/25 shadow-xl relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#112532] via-[#183142] to-[#0e1e29] rounded-3xl p-4 sm:p-8 text-white border border-[#88A5B7]/25 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-80 h-80 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -225,7 +225,7 @@ export default function AdminMaintenanceAnalytics({
         </div>
 
         {/* Top KPI Metrics Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-6 mt-6 border-t border-[#88A5B7]/20 text-xs text-right">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-6 mt-6 border-t border-[#88A5B7]/20 text-xs text-right">
           <div className="bg-white/5 rounded-2xl p-3.5 border border-white/10">
             <span className="text-[#88A5B7] block text-[11px]">کل تجهیزات تحت پایش:</span>
             <strong className="text-lg font-black text-white mt-0.5 block">{summary.totalMonitoredEquipments} دستگاه</strong>
@@ -260,43 +260,43 @@ export default function AdminMaintenanceAnalytics({
 
       {/* Chart View Switcher Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-2">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 w-full overflow-x-auto pb-1 scrollbar-none">
           <button
             type="button"
             onClick={() => setSelectedView("equipment")}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border ${
+            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border whitespace-nowrap shrink-0 ${
               selectedView === "equipment"
                 ? "bg-[#E0680E] text-white border-[#E0680E] shadow-md shadow-[#E0680E]/20"
                 : "bg-white dark:bg-[#112532] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/40"
             }`}
           >
-            <Layers className="w-4 h-4" />
+            <Layers className="w-4 h-4 shrink-0" />
             <span>۱. نمودار میله‌ای تفکیک وضعیت بر حسب نوع تجهیزات</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedView("monthly")}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border ${
+            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border whitespace-nowrap shrink-0 ${
               selectedView === "monthly"
                 ? "bg-[#E0680E] text-white border-[#E0680E] shadow-md shadow-[#E0680E]/20"
                 : "bg-white dark:bg-[#112532] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/40"
             }`}
           >
-            <Calendar className="w-4 h-4" />
+            <Calendar className="w-4 h-4 shrink-0" />
             <span>۲. نمودار میله‌ای تقویم سررسید سرویس‌های آتی در ۱۲ ماه سال</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedView("cycles")}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border ${
+            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border whitespace-nowrap shrink-0 ${
               selectedView === "cycles"
                 ? "bg-[#E0680E] text-white border-[#E0680E] shadow-md shadow-[#E0680E]/20"
                 : "bg-white dark:bg-[#112532] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/40"
             }`}
           >
-            <TrendingUp className="w-4 h-4" />
+            <TrendingUp className="w-4 h-4 shrink-0" />
             <span>۳. نمودار میله‌ای دوره‌های سرویس و بازدهی اعلان‌ها</span>
           </button>
         </div>
@@ -309,11 +309,11 @@ export default function AdminMaintenanceAnalytics({
 
       {/* CHART SECTION 1: EQUIPMENT STATUS BREAKDOWN */}
       {selectedView === "equipment" && (
-        <div className="bg-white dark:bg-[#112532] rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6">
+        <div className="bg-white dark:bg-[#112532] rounded-3xl p-4 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="space-y-1">
               <h3 className="text-base font-black flex items-center gap-2">
-                <Layers className="w-5 h-5 text-[#E0680E]" />
+                <Layers className="w-5 h-5 text-[#E0680E] shrink-0" />
                 <span>نمودار میله‌ای چندگانه توزیع سلامت تجهیزات بر اساس گروه‌های کالا</span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
@@ -322,7 +322,7 @@ export default function AdminMaintenanceAnalytics({
             </div>
 
             {/* Legend summary pills */}
-            <div className="flex items-center gap-3 text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-md bg-emerald-500" />
                 <span>عادی</span>
@@ -338,18 +338,19 @@ export default function AdminMaintenanceAnalytics({
             </div>
           </div>
 
-          <div className="h-80 w-full" dir="ltr">
+          <div className="h-[clamp(230px,32dvh,340px)] w-full min-w-0" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={equipmentData}
-                margin={{ top: 20, right: 30, left: 10, bottom: 25 }}
+                margin={{ top: 15, right: 12, left: 0, bottom: 20 }}
                 barGap={6}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#88A5B7" opacity={0.15} />
                 <XAxis
                   dataKey="category"
-                  tick={{ fill: "#94a3b8", fontSize: 12, fontFamily: "Vazirmatn" }}
-                  interval={0}
+                  tick={{ fill: "#94a3b8", fontSize: 11, fontFamily: "Vazirmatn" }}
+                  interval="preserveStartEnd"
+                  minTickGap={6}
                 />
                 <YAxis
                   tick={{ fill: "#94a3b8", fontSize: 12, fontFamily: "Vazirmatn" }}
@@ -382,7 +383,7 @@ export default function AdminMaintenanceAnalytics({
           </div>
 
           {/* Quick analysis table strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
             {equipmentData.map((item, idx) => (
               <div key={idx} className="p-3 rounded-2xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-100 dark:border-slate-800 space-y-1">
                 <strong className="block text-slate-800 dark:text-slate-200">{item.category}</strong>
@@ -402,11 +403,11 @@ export default function AdminMaintenanceAnalytics({
 
       {/* CHART SECTION 2: MONTHLY DUE FORECAST */}
       {selectedView === "monthly" && (
-        <div className="bg-white dark:bg-[#112532] rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6">
+        <div className="bg-white dark:bg-[#112532] rounded-3xl p-4 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="space-y-1">
               <h3 className="text-base font-black flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#E0680E]" />
+                <Calendar className="w-5 h-5 text-[#E0680E] shrink-0" />
                 <span>نمودار میله‌ای توزیع تاریخ سررسید سرویس‌های آتی در ماه‌های سال</span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
@@ -414,7 +415,7 @@ export default function AdminMaintenanceAnalytics({
               </p>
             </div>
 
-            <div className="flex items-center gap-3 text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-md bg-blue-500" />
                 <span>سرویس عادی دوره‌ای</span>
@@ -426,17 +427,18 @@ export default function AdminMaintenanceAnalytics({
             </div>
           </div>
 
-          <div className="h-80 w-full" dir="ltr">
+          <div className="h-[clamp(230px,32dvh,340px)] w-full min-w-0" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={monthlyData}
-                margin={{ top: 20, right: 30, left: 10, bottom: 25 }}
+                margin={{ top: 15, right: 12, left: 0, bottom: 20 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#88A5B7" opacity={0.15} />
                 <XAxis
                   dataKey="month"
                   tick={{ fill: "#94a3b8", fontSize: 11, fontFamily: "Vazirmatn" }}
-                  interval={0}
+                  interval="preserveStartEnd"
+                  minTickGap={6}
                 />
                 <YAxis
                   tick={{ fill: "#94a3b8", fontSize: 12, fontFamily: "Vazirmatn" }}
@@ -483,11 +485,11 @@ export default function AdminMaintenanceAnalytics({
 
       {/* CHART SECTION 3: MAINTENANCE CYCLES & SMS DISPATCH EFFICIENCY */}
       {selectedView === "cycles" && (
-        <div className="bg-white dark:bg-[#112532] rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6">
+        <div className="bg-white dark:bg-[#112532] rounded-3xl p-4 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="space-y-1">
               <h3 className="text-base font-black flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-[#E0680E]" />
+                <TrendingUp className="w-5 h-5 text-[#E0680E] shrink-0" />
                 <span>نمودار میله‌ای دوره‌های زمانی سرویس و بازدهی انجام به‌موقع</span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
@@ -496,17 +498,18 @@ export default function AdminMaintenanceAnalytics({
             </div>
           </div>
 
-          <div className="h-80 w-full" dir="ltr">
+          <div className="h-[clamp(230px,32dvh,340px)] w-full min-w-0" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={cyclesData}
-                margin={{ top: 20, right: 30, left: 10, bottom: 25 }}
+                margin={{ top: 15, right: 12, left: 0, bottom: 20 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#88A5B7" opacity={0.15} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fill: "#94a3b8", fontSize: 12, fontFamily: "Vazirmatn" }}
-                  interval={0}
+                  tick={{ fill: "#94a3b8", fontSize: 11, fontFamily: "Vazirmatn" }}
+                  interval="preserveStartEnd"
+                  minTickGap={6}
                 />
                 <YAxis
                   tick={{ fill: "#94a3b8", fontSize: 12, fontFamily: "Vazirmatn" }}
@@ -555,11 +558,11 @@ export default function AdminMaintenanceAnalytics({
       )}
 
       {/* FILTERABLE CUSTOMER EQUIPMENTS & UPCOMING DUE APPOINTMENTS TABLE */}
-      <div className="bg-white dark:bg-[#112532] rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-5">
+      <div className="bg-white dark:bg-[#112532] rounded-3xl p-4 sm:p-7 border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-5 min-w-0">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h3 className="text-base font-black flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#E0680E]" />
+              <ShieldCheck className="w-5 h-5 text-[#E0680E] shrink-0" />
               <span>فهرست تفصیلی تجهیزات مشتریان و سررسید نوبت‌ها ({filteredReminders.length} دستگاه)</span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
@@ -568,14 +571,14 @@ export default function AdminMaintenanceAnalytics({
           </div>
 
           {/* Status filter pills & Search */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <div className="relative flex-1 sm:flex-initial min-w-0">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجوی نام مشتری، موبایل یا مدل..."
-                className="w-52 sm:w-64 px-3.5 py-2 pl-8 rounded-xl border border-slate-300 dark:border-[#88A5B7]/30 bg-slate-50 dark:bg-[#0e1e29] text-xs outline-none focus:ring-2 focus:ring-[#E0680E]"
+                className="w-full sm:w-64 px-3.5 py-2 pl-8 rounded-xl border border-slate-300 dark:border-[#88A5B7]/30 bg-slate-50 dark:bg-[#0e1e29] text-xs outline-none focus:ring-2 focus:ring-[#E0680E]"
               />
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-3" />
             </div>
@@ -595,7 +598,7 @@ export default function AdminMaintenanceAnalytics({
 
         {/* Table representation */}
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
+          <table className="w-full min-w-[820px] text-right text-xs">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 text-[11px]">
                 <th className="py-3 px-3">مشتری و تلفن</th>

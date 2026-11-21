@@ -231,20 +231,20 @@ export default function EducationView({ onNavigateTab }: EducationViewProps) {
   const activeArticle = ARTICLES.find((a) => a.id === activeArticleId);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12 dir-rtl">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 sm:space-y-12 min-w-0 dir-rtl">
       
       {/* 1. Header Banner */}
-      <div className="relative rounded-3xl bg-gradient-to-r from-[#112532] via-[#183142] to-[#112532] p-8 sm:p-12 border border-[#88A5B7]/25 shadow-2xl overflow-hidden text-right">
-        <div className="absolute top-0 left-0 w-96 h-96 bg-[#F4B044]/10 rounded-full blur-3xl -translate-x-20 -translate-y-20 pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#E0680E]/10 rounded-full blur-3xl translate-x-20 translate-y-20 pointer-events-none" />
+      <div className="relative rounded-3xl bg-gradient-to-r from-[#112532] via-[#183142] to-[#112532] p-5 sm:p-10 border border-[#88A5B7]/25 shadow-2xl overflow-hidden text-right">
+        <div className="absolute top-0 left-0 w-64 sm:w-96 h-64 sm:h-96 bg-[#F4B044]/10 rounded-full blur-3xl -translate-x-20 -translate-y-20 pointer-events-none" />
+        <div className="absolute bottom-0 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-[#E0680E]/10 rounded-full blur-3xl translate-x-20 translate-y-20 pointer-events-none" />
         
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#183142] text-xs font-bold text-[#F4B044] border border-[#F4B044]/30 shadow-inner">
-            <GraduationCap className="w-4 h-4" />
+            <GraduationCap className="w-4 h-4 shrink-0" />
             <span>آکادمی و دانش‌نامه فنی شمرون تاسیسات</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+          <h1 className="text-[clamp(1.25rem,1.05rem+1.15vw,2.25rem)] font-extrabold text-white tracking-tight leading-tight">
             آموزش‌های تخصصی تاسیسات خانگی و ویلایی
           </h1>
 
@@ -360,8 +360,8 @@ export default function EducationView({ onNavigateTab }: EducationViewProps) {
       )}
 
       {/* 4. Troubleshooting FAQ Quick Accordion */}
-      <div className="bg-white dark:bg-[#0e1e29] rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm text-right space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#88A5B7]/20 pb-4">
+      <div className="bg-white dark:bg-[#0e1e29] rounded-3xl p-4 sm:p-8 border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm text-right space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#88A5B7]/20 pb-4">
           <div>
             <h2 className="text-lg font-black text-slate-900 dark:text-white">
               عیب‌یابی سریع متداول‌ترین ارورها و مشکلات منزل
@@ -413,7 +413,7 @@ export default function EducationView({ onNavigateTab }: EducationViewProps) {
       </div>
 
       {/* 5. Callout Banner to Emergency Services / Calculator */}
-      <div className="bg-gradient-to-r from-[#183142] to-[#112532] rounded-3xl p-8 border border-[#F4B044]/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 text-right">
+      <div className="bg-gradient-to-r from-[#183142] to-[#112532] rounded-3xl p-5 sm:p-8 border border-[#F4B044]/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 text-right">
         <div className="space-y-2">
           <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#F4B044]" />
@@ -451,7 +451,7 @@ export default function EducationView({ onNavigateTab }: EducationViewProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
             onClick={() => setActiveArticleId(null)}
           >
             <motion.div
@@ -459,10 +459,10 @@ export default function EducationView({ onNavigateTab }: EducationViewProps) {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 15 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#0e1e29] text-slate-900 dark:text-white rounded-3xl border border-slate-200 dark:border-[#88A5B7]/30 w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6 text-right"
+              className="bg-white dark:bg-[#0e1e29] text-slate-900 dark:text-white rounded-3xl border border-slate-200 dark:border-[#88A5B7]/30 w-full max-w-3xl max-h-[90dvh] overflow-y-auto p-4 sm:p-8 shadow-2xl space-y-6 text-right"
             >
               {/* Modal Header */}
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#88A5B7]/20 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-[#88A5B7]/20 pb-4">
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#183142] text-[10px] font-bold text-[#E0680E] dark:text-[#F4B044]">
                     {activeArticle.categoryLabel}
@@ -541,7 +541,7 @@ export default function EducationView({ onNavigateTab }: EducationViewProps) {
               )}
 
               {/* Footer CTA */}
-              <div className="pt-4 border-t border-slate-100 dark:border-[#88A5B7]/20 flex items-center justify-between">
+              <div className="pt-4 border-t border-slate-100 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
                   آکادمی فنی تاسیسات شمرون
                 </span>

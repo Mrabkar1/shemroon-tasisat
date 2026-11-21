@@ -130,7 +130,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 animate-fade-in">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-10 animate-fade-in min-w-0">
       
       {/* Toast notification */}
       <AnimatePresence>
@@ -140,18 +140,18 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-6 left-6 z-50 bg-[#112532] border border-[#F4B044]/30 text-white rounded-2xl shadow-xl p-4 flex items-center space-x-reverse space-x-3 max-w-sm"
+            className="fixed bottom-24 md:bottom-6 left-3 right-3 sm:right-auto sm:left-6 z-50 bg-[#112532] border border-[#F4B044]/30 text-white rounded-2xl shadow-xl p-3.5 sm:p-4 flex items-center space-x-reverse space-x-3 max-w-[calc(100vw-1.5rem)] sm:max-w-sm"
           >
             <div className="w-8 h-8 rounded-full bg-[#F4B044]/15 text-[#F4B044] flex items-center justify-center shrink-0">
               <CheckCircle className="w-5 h-5" />
             </div>
-            <div className="text-right">
+            <div className="text-right min-w-0 flex-1">
               <span className="text-xs text-[#F4B044] block font-semibold">تجهیز با موفقیت اضافه شد</span>
-              <span className="text-[11px] text-[#88A5B7] block leading-tight">{notifiedProductName} به پیش‌فاکتور افزوده شد.</span>
+              <span className="text-[11px] text-[#88A5B7] block leading-tight truncate">{notifiedProductName} به پیش‌فاکتور افزوده شد.</span>
             </div>
             <button
               onClick={() => setCurrentTab("cart")}
-              className="text-[11px] text-[#F4B044] hover:text-[#E0680E] font-bold shrink-0 pr-2 border-r border-[#88A5B7]/20"
+              className="text-[11px] text-[#F4B044] hover:text-[#E0680E] font-bold shrink-0 pr-2 border-r border-[#88A5B7]/20 cursor-pointer"
             >
               مشاهده پیش‌فاکتور
             </button>
@@ -160,18 +160,18 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
       </AnimatePresence>
 
       {/* Title Header */}
-      <div className="text-right space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">فروشگاه تجهیزات سرمایشی، گرمایشی و تصفیه آب خانگی</h1>
+      <div className="text-right space-y-2 min-w-0">
+        <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-bold text-slate-900 dark:text-white leading-snug">فروشگاه تجهیزات سرمایشی، گرمایشی و تصفیه آب خانگی</h1>
         <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
           تامین مستقیم انواع مینی‌چیلر، پکیج چگالشی، ترموستات هوشمند و پمپ‌های بی‌صدا با گارانتی معتبر شمرون تاسیسات.
         </p>
       </div>
 
       {/* Advanced Filter and Search Bar */}
-      <div className="bg-white dark:bg-[#0e1e29] p-5 rounded-2xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div className="bg-white dark:bg-[#0e1e29] p-4 sm:p-5 rounded-2xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-center min-w-0">
         
         {/* Search Input (7 columns) */}
-        <div className="lg:col-span-6 relative">
+        <div className="lg:col-span-6 relative min-w-0">
           <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#88A5B7] w-5 h-5" />
           <input
             type="text"
@@ -183,7 +183,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
         </div>
 
         {/* Category Chips (6 columns) */}
-        <div className="lg:col-span-6 flex overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap gap-2 justify-start sm:justify-end">
+        <div className="lg:col-span-6 min-w-0 max-w-full flex overflow-x-auto scrollbar-none pb-1.5 sm:pb-0 sm:flex-wrap gap-2 justify-start sm:justify-end">
           {categories.map((cat) => (
             <motion.button
               key={cat.id}
@@ -408,7 +408,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
             onClick={() => setSelectedProduct(null)}
           >
             <motion.div
@@ -417,26 +417,26 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
               exit={{ opacity: 0, scale: 0.92, y: 16 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#0e1e29] rounded-3xl max-w-2xl w-full border border-slate-100 dark:border-[#88A5B7]/25 overflow-hidden shadow-2xl text-slate-900 dark:text-white flex flex-col"
+              className="bg-white dark:bg-[#0e1e29] rounded-3xl max-w-2xl w-full max-h-[92dvh] border border-slate-100 dark:border-[#88A5B7]/25 overflow-hidden shadow-2xl text-slate-900 dark:text-white flex flex-col"
             >
               
               {/* Modal Header */}
-              <div className="bg-[#112532] text-white p-6 flex justify-between items-center border-b border-[#88A5B7]/20">
-                <div className="text-right space-y-1">
-                  <span className="text-[10px] text-[#F4B044] font-bold tracking-wider uppercase font-mono">{selectedProduct.brand}</span>
-                  <h3 className="text-base font-bold">{selectedProduct.persianName}</h3>
+              <div className="bg-[#112532] text-white p-4 sm:p-6 flex justify-between items-center gap-3 border-b border-[#88A5B7]/20 shrink-0">
+                <div className="text-right space-y-1 min-w-0">
+                  <span className="text-[10px] text-[#F4B044] font-bold tracking-wider uppercase font-mono block truncate">{selectedProduct.brand}</span>
+                  <h3 className="text-sm sm:text-base font-bold leading-snug">{selectedProduct.persianName}</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedProduct(null)}
-                  className="p-2 rounded-xl bg-[#183142] text-slate-300 hover:text-white transition-colors cursor-pointer"
+                  className="p-2 rounded-xl bg-[#183142] text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto max-h-[460px] space-y-6">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-5">
               
               {/* Image banner if available */}
               {selectedProduct.image && (selectedProduct.image.startsWith("/") || selectedProduct.image.startsWith("data:") || selectedProduct.image.startsWith("http://") || selectedProduct.image.startsWith("https://") || selectedProduct.image.includes("assets") || /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(selectedProduct.image)) && (
@@ -504,16 +504,16 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
               </div>
 
               {/* Service & Guarantee callouts */}
-              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-100 text-[10px] text-slate-500">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-4 border-t border-slate-100 text-[10px] text-slate-500">
                 <div className="flex items-center space-x-reverse space-x-2 bg-blue-50/50 p-3 rounded-xl border border-blue-100/30">
-                  <Shield className="w-6 h-6 text-blue-600" />
+                  <Shield className="w-6 h-6 text-blue-600 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">ضمانت اصالت</span>
                     <span>100٪ ساخت ارجینال با فاکتور معتبر</span>
                   </div>
                 </div>
                 <div className="flex items-center space-x-reverse space-x-2 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100/30">
-                  <ThumbsUp className="w-6 h-6 text-emerald-600" />
+                  <ThumbsUp className="w-6 h-6 text-emerald-600 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">خدمات و گارانتی کتبی</span>
                     <span>24 ماه گارانتی شمرون تاسیسات</span>
@@ -524,7 +524,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
             </div>
 
             {/* Modal Footer CTA */}
-            <div className="bg-slate-50 dark:bg-[#112532] p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-slate-100 dark:border-[#88A5B7]/20">
+            <div className="bg-slate-50 dark:bg-[#112532] p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-slate-100 dark:border-[#88A5B7]/20 shrink-0">
               <div className="text-center sm:text-right w-full sm:w-auto">
                 <span className="text-[10px] text-slate-400 dark:text-[#88A5B7] block">قیمت نهایی کالا:</span>
                 <span className="text-sm font-bold text-slate-900 dark:text-white block font-mono">

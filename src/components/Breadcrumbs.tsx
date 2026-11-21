@@ -33,7 +33,7 @@ export default function Breadcrumbs({ currentTab, setCurrentTab, cartCount = 0 }
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         
         {/* Left/Right RTL pathing */}
-        <div className="flex items-center gap-2 text-xs font-medium">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium min-w-0">
           <button
             type="button"
             onClick={() => setCurrentTab("home")}

@@ -810,7 +810,7 @@ export default function AuthModal({
             exit={{ opacity: 0, scale: 0.94, y: 16 }}
             transition={{ type: "spring", stiffness: 360, damping: 28, mass: 0.9 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md max-h-[92vh] overflow-y-auto bg-white dark:bg-[#0e1e29] border border-slate-200/90 dark:border-[#88A5B7]/30 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5 overflow-x-hidden"
+            className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0e1e29] border border-slate-200/90 dark:border-[#88A5B7]/30 rounded-3xl shadow-2xl p-4 sm:p-6 md:p-7 space-y-5 overflow-x-hidden"
           >
             {/* Ambient decorative top glow */}
             <div className="pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full bg-gradient-to-br from-[#E0680E]/20 to-[#F4B044]/10 blur-3xl" />
@@ -875,7 +875,7 @@ export default function AuthModal({
             </div>
 
             {/* Animated 3-Tab Switcher with layoutId pill */}
-            <div className="grid grid-cols-3 p-1 bg-slate-100 dark:bg-[#112532] rounded-2xl text-xs font-bold gap-1 border border-slate-200/70 dark:border-[#88A5B7]/20 relative">
+            <div className="grid grid-cols-3 p-1 bg-slate-100 dark:bg-[#112532] rounded-2xl text-[11px] sm:text-xs font-bold gap-1 border border-slate-200/70 dark:border-[#88A5B7]/20 relative">
               {(
                 [
                   { id: "login", label: "ورود به حساب" },
@@ -889,7 +889,7 @@ export default function AuthModal({
                     key={tab.id}
                     type="button"
                     onClick={() => switchMode(tab.id)}
-                    className={`relative py-2.5 rounded-xl transition-colors cursor-pointer z-10 ${
+                    className={`relative py-2.5 px-1 rounded-xl transition-colors cursor-pointer z-10 truncate ${
                       isActive
                         ? "text-white"
                         : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
@@ -1193,21 +1193,21 @@ export default function AuthModal({
                   className="space-y-4"
                 >
                   {/* Login Method Sub-Switcher: Password vs. One-Time Password (OTP) */}
-                  <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-50 dark:bg-[#183142]/70 border border-slate-200/80 dark:border-[#88A5B7]/20 text-[11px] font-bold">
+                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2 p-1 rounded-xl bg-slate-50 dark:bg-[#183142]/70 border border-slate-200/80 dark:border-[#88A5B7]/20 text-[10px] sm:text-[11px] font-bold">
                     <button
                       type="button"
                       onClick={() => {
                         setLoginMethod("password");
                         setError(null);
                       }}
-                      className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`py-2 px-1.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer min-w-0 ${
                         loginMethod === "password"
                           ? "bg-white dark:bg-[#112532] text-[#E0680E] dark:text-[#F4B044] shadow-sm border border-slate-200/70 dark:border-[#88A5B7]/30"
                           : "text-slate-500 dark:text-[#88A5B7] hover:text-slate-800 dark:hover:text-white"
                       }`}
                     >
-                      <Lock className="w-3.5 h-3.5" />
-                      <span>ورود با رمز عبور</span>
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">ورود با رمز عبور</span>
                     </button>
                     <button
                       type="button"
@@ -1215,7 +1215,7 @@ export default function AuthModal({
                         setLoginMethod("otp");
                         setError(null);
                       }}
-                      className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`py-2 px-1.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer min-w-0 ${
                         loginMethod === "otp"
                           ? "bg-white dark:bg-[#112532] text-[#E0680E] dark:text-[#F4B044] shadow-sm border border-slate-200/70 dark:border-[#88A5B7]/30"
                           : "text-slate-500 dark:text-[#88A5B7] hover:text-slate-800 dark:hover:text-white"
@@ -1382,7 +1382,7 @@ export default function AuthModal({
                       </div>
 
                       {/* Remember Me */}
-                      <div className="flex items-center justify-between pt-0.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                         <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                           <input
                             type="checkbox"
@@ -1474,12 +1474,12 @@ export default function AuthModal({
                         </form>
                       ) : (
                         <form onSubmit={handleVerifyOtp} className="space-y-4" noValidate>
-                          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/25 flex items-center justify-between text-xs">
-                            <div>
+                          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="min-w-0">
                               <span className="text-slate-500 dark:text-[#88A5B7] block text-[10px]">
                                 ارسال شده به:
                               </span>
-                              <span className="font-mono font-bold text-slate-900 dark:text-white">
+                              <span className="font-mono font-bold text-slate-900 dark:text-white break-all">
                                 {otpIdentifier}
                               </span>
                             </div>
@@ -1489,14 +1489,14 @@ export default function AuthModal({
                                 setOtpStep("request");
                                 setOtpCode("");
                               }}
-                              className="text-[11px] font-bold text-[#E0680E] hover:underline cursor-pointer"
+                              className="text-[11px] font-bold text-[#E0680E] hover:underline cursor-pointer shrink-0"
                             >
                               ویرایش شماره/ایمیل
                             </button>
                           </div>
 
                           {demoOtpReceived && (
-                            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs">
+                            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
                               <div className="text-amber-700 dark:text-amber-300">
                                 <span>کد تایید صادرشده: </span>
                                 <span className="font-mono font-black text-sm tracking-widest">
@@ -1531,7 +1531,7 @@ export default function AuthModal({
                               }
                               placeholder="• • • • •"
                               dir="ltr"
-                              className="w-full py-3 px-4 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl text-center font-mono text-lg font-black tracking-[0.5em] focus:outline-none focus:border-[#E0680E] text-slate-900 dark:text-white"
+                              className="w-full py-3 px-4 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl text-center font-mono text-lg font-black tracking-[0.28em] sm:tracking-[0.5em] focus:outline-none focus:border-[#E0680E] text-slate-900 dark:text-white"
                               required
                             />
                           </div>
@@ -1580,44 +1580,44 @@ export default function AuthModal({
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
                       نوع حساب کاربری:
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                       <button
                         type="button"
                         onClick={() => setAccountType("individual")}
-                        className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 ${
+                        className={`p-2 sm:p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 min-w-0 ${
                           accountType === "individual"
                             ? "border-[#E0680E] bg-[#E0680E]/10 text-[#E0680E] dark:text-[#F4B044] font-bold shadow-sm"
                             : "border-slate-200 dark:border-[#88A5B7]/25 bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7]"
                         }`}
                       >
-                        <UserIcon className="w-4 h-4" />
-                        <span className="text-[11px]">مشتری حقیقی</span>
+                        <UserIcon className="w-4 h-4 shrink-0" />
+                        <span className="text-[10px] sm:text-[11px] leading-tight">مشتری حقیقی</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setAccountType("corporate")}
-                        className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 ${
+                        className={`p-2 sm:p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 min-w-0 ${
                           accountType === "corporate"
                             ? "border-[#E0680E] bg-[#E0680E]/10 text-[#E0680E] dark:text-[#F4B044] font-bold shadow-sm"
                             : "border-slate-200 dark:border-[#88A5B7]/25 bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7]"
                         }`}
                       >
-                        <Building2 className="w-4 h-4" />
-                        <span className="text-[11px]">شرکت / پروژه</span>
+                        <Building2 className="w-4 h-4 shrink-0" />
+                        <span className="text-[10px] sm:text-[11px] leading-tight">شرکت / پروژه</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setAccountType("partner")}
-                        className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 ${
+                        className={`p-2 sm:p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 min-w-0 ${
                           accountType === "partner"
                             ? "border-[#E0680E] bg-[#E0680E]/10 text-[#E0680E] dark:text-[#F4B044] font-bold shadow-sm"
                             : "border-slate-200 dark:border-[#88A5B7]/25 bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7]"
                         }`}
                       >
-                        <Wrench className="w-4 h-4" />
-                        <span className="text-[11px]">مهندس / همکار</span>
+                        <Wrench className="w-4 h-4 shrink-0" />
+                        <span className="text-[10px] sm:text-[11px] leading-tight">مهندس / همکار</span>
                       </button>
                     </div>
                   </div>

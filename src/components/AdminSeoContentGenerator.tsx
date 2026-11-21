@@ -272,22 +272,22 @@ export default function AdminSeoContentGenerator() {
   };
 
   return (
-    <div id="gemini-seo-generator-root" className="space-y-6">
+    <div id="gemini-seo-generator-root" className="space-y-6 min-w-0">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm flex items-center gap-2 animate-fade-in">
-          <Check className="w-4 h-4 text-emerald-400" />
+        <div className="fixed bottom-24 md:bottom-6 left-3 right-3 sm:right-auto sm:left-6 z-50 max-w-[calc(100vw-1.5rem)] sm:max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm flex items-center gap-2 animate-fade-in">
+          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-6 shadow-xl border border-blue-900/50">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
+      <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-4 sm:p-6 shadow-xl border border-blue-900/50 min-w-0">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 min-w-0">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="bg-blue-600/30 text-blue-300 text-xs px-2.5 py-1 rounded-full border border-blue-500/40 flex items-center gap-1.5 font-medium">
-                <Cpu className="w-3.5 h-3.5 text-blue-400" />
+                <Cpu className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                 پردازش انحصاری در بک‌اند (Server-Side Gemini 3.8 Flash)
               </span>
               <span className="bg-emerald-950/60 text-emerald-300 text-xs px-2 py-0.5 rounded-full border border-emerald-500/30">
@@ -295,8 +295,8 @@ export default function AdminSeoContentGenerator() {
               </span>
             </div>
             <h2 className="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
-              <Sparkles className="w-6 h-6 text-amber-400 fill-amber-400" />
-              تولیدکننده هوشمند سئو و مقالات وبلاگ شمرون تاسیسات
+              <Sparkles className="w-6 h-6 text-amber-400 fill-amber-400 shrink-0" />
+              <span>تولیدکننده هوشمند سئو و مقالات وبلاگ شمرون تاسیسات</span>
             </h2>
             <p className="text-slate-300 text-sm mt-1.5 max-w-3xl leading-relaxed">
               تولید خودکار توضیحات فنی سئو، اسکیما مارک‌آپ (JSON-LD)، مزیت‌های رقابتی کوپل مستقیم، و مقالات عمیق مهندسی بر پایه مشخصات واقعی دستگاه‌های زنت و تجهیزات تهویه مطبوع.
@@ -304,30 +304,30 @@ export default function AdminSeoContentGenerator() {
           </div>
 
           {/* Workflow Tabs */}
-          <div className="flex bg-slate-800/80 p-1.5 rounded-xl border border-slate-700 self-start md:self-auto">
+          <div className="flex flex-wrap sm:flex-nowrap bg-slate-800/80 p-1.5 rounded-xl border border-slate-700 self-stretch md:self-auto w-full md:w-auto shrink-0">
             <button
               id="tab-product-seo-btn"
               onClick={() => setActiveTab("product")}
-              className={`px-4 py-2 rounded-lg text-xs md:text-sm font-semibold transition-all flex items-center gap-2 ${
+              className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs md:text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
                 activeTab === "product"
                   ? "bg-blue-600 text-white shadow-md shadow-blue-900/40"
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              <FileText className="w-4 h-4" />
-              تولید توضیحات سئو محصول
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>تولید توضیحات سئو محصول</span>
             </button>
             <button
               id="tab-blog-seo-btn"
               onClick={() => setActiveTab("blog")}
-              className={`px-4 py-2 rounded-lg text-xs md:text-sm font-semibold transition-all flex items-center gap-2 ${
+              className={`flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs md:text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
                 activeTab === "blog"
                   ? "bg-blue-600 text-white shadow-md shadow-blue-900/40"
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              <BookOpen className="w-4 h-4" />
-              پیش‌نویس مقاله وبلاگ (AEO)
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>پیش‌نویس مقاله وبلاگ (AEO)</span>
             </button>
           </div>
         </div>
@@ -360,14 +360,14 @@ export default function AdminSeoContentGenerator() {
       {/* 1. PRODUCT SEO GENERATOR VIEW */}
       {/* ========================================================================= */}
       {activeTab === "product" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
           {/* Left Form (Inputs) */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="lg:col-span-5 space-y-4 min-w-0">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-blue-600" />
-                  مشخصات فنی و پارامترهای ورودی محصول
+                  <Wrench className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>مشخصات فنی و پارامترهای ورودی محصول</span>
                 </h3>
                 <span className="text-xs text-slate-600">بک‌اند به جمینای منتقل می‌کند</span>
               </div>
@@ -386,7 +386,7 @@ export default function AdminSeoContentGenerator() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block text-slate-700 font-semibold mb-1">برند سازنده:</label>
                     <input
@@ -557,12 +557,12 @@ export default function AdminSeoContentGenerator() {
           </div>
 
           {/* Right Output View */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-4 min-w-0">
             {productResult ? (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-w-0">
                 {/* Result Header & Actions */}
                 <div className="bg-slate-50 border-b border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
                       تولید شد با موفقیت
@@ -575,7 +575,7 @@ export default function AdminSeoContentGenerator() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() =>
                         copyToClipboard(
@@ -609,10 +609,10 @@ export default function AdminSeoContentGenerator() {
                 </div>
 
                 {/* Sub-Tabs for Result */}
-                <div className="border-b border-slate-200 px-4 pt-3 flex gap-4 text-xs font-medium text-slate-600">
+                <div className="border-b border-slate-200 px-4 pt-3 flex gap-4 text-xs font-medium text-slate-600 overflow-x-auto whitespace-nowrap scrollbar-none">
                   <button
                     onClick={() => setPreviewTab("markdown")}
-                    className={`pb-2.5 transition-all ${
+                    className={`pb-2.5 shrink-0 transition-all ${
                       previewTab === "markdown"
                         ? "border-b-2 border-blue-600 text-blue-600 font-bold"
                         : "hover:text-slate-900"
@@ -622,7 +622,7 @@ export default function AdminSeoContentGenerator() {
                   </button>
                   <button
                     onClick={() => setPreviewTab("serp")}
-                    className={`pb-2.5 transition-all ${
+                    className={`pb-2.5 shrink-0 transition-all ${
                       previewTab === "serp"
                         ? "border-b-2 border-blue-600 text-blue-600 font-bold"
                         : "hover:text-slate-900"
@@ -632,7 +632,7 @@ export default function AdminSeoContentGenerator() {
                   </button>
                   <button
                     onClick={() => setPreviewTab("faq")}
-                    className={`pb-2.5 transition-all ${
+                    className={`pb-2.5 shrink-0 transition-all ${
                       previewTab === "faq"
                         ? "border-b-2 border-blue-600 text-blue-600 font-bold"
                         : "hover:text-slate-900"
@@ -642,7 +642,7 @@ export default function AdminSeoContentGenerator() {
                   </button>
                   <button
                     onClick={() => setPreviewTab("schema")}
-                    className={`pb-2.5 transition-all ${
+                    className={`pb-2.5 shrink-0 transition-all ${
                       previewTab === "schema"
                         ? "border-b-2 border-blue-600 text-blue-600 font-bold"
                         : "hover:text-slate-900"
@@ -682,8 +682,8 @@ export default function AdminSeoContentGenerator() {
                     </div>
 
                     {/* Full Markdown Text Area */}
-                    <div className="pt-3 border-t border-slate-100">
-                      <div className="flex items-center justify-between mb-2">
+                    <div className="pt-3 border-t border-slate-100 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <span className="text-xs font-bold text-slate-800">
                           محتوای جامع صفحه محصول (Markdown):
                         </span>
@@ -691,7 +691,7 @@ export default function AdminSeoContentGenerator() {
                           شامل معرفی، جداول مقایسه، استراکچر و گارانتی
                         </span>
                       </div>
-                      <div className="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono leading-relaxed max-h-[500px] overflow-y-auto whitespace-pre-wrap selection:bg-blue-600">
+                      <div className="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono leading-relaxed max-h-[min(500px,62dvh)] max-w-full overflow-auto whitespace-pre-wrap break-words selection:bg-blue-600">
                         {productResult.fullDescriptionMarkdown}
                       </div>
                     </div>
@@ -776,8 +776,8 @@ export default function AdminSeoContentGenerator() {
 
                 {/* Tab 4: Schema JSON-LD */}
                 {previewTab === "schema" && (
-                  <div className="p-5 space-y-3">
-                    <div className="flex items-center justify-between">
+                  <div className="p-4 sm:p-5 space-y-3 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-800">
                         کد اسکیما ساختاریافته Schema.org (Product):
                       </span>
@@ -795,7 +795,7 @@ export default function AdminSeoContentGenerator() {
                         کپی JSON-LD
                       </button>
                     </div>
-                    <pre className="bg-slate-900 text-emerald-400 p-4 rounded-xl text-xs font-mono max-h-[400px] overflow-auto whitespace-pre-wrap">
+                    <pre className="bg-slate-900 text-emerald-400 p-4 rounded-xl text-xs font-mono max-h-[min(400px,58dvh)] max-w-full overflow-auto whitespace-pre-wrap break-words">
                       {JSON.stringify(productResult.schemaProductJson, null, 2)}
                     </pre>
                   </div>
@@ -822,14 +822,14 @@ export default function AdminSeoContentGenerator() {
       {/* 2. BLOG POST DRAFT GENERATOR VIEW */}
       {/* ========================================================================= */}
       {activeTab === "blog" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
           {/* Left Form */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="lg:col-span-5 space-y-4 min-w-0">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-blue-600" />
-                  تنظیمات پیش‌نویس مقاله وبلاگ و AEO
+                  <BookOpen className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>تنظیمات پیش‌نویس مقاله وبلاگ و AEO</span>
                 </h3>
                 <span className="text-xs text-slate-600">پوشش موتورهای هوش مصنوعی</span>
               </div>
@@ -873,7 +873,7 @@ export default function AdminSeoContentGenerator() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block text-slate-700 font-semibold mb-1">
                       مخاطب هدف مقاله:
@@ -940,12 +940,12 @@ export default function AdminSeoContentGenerator() {
           </div>
 
           {/* Right Blog Output View */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-4 min-w-0">
             {blogResult ? (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-w-0">
                 {/* Header */}
                 <div className="bg-slate-50 border-b border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="bg-blue-100 text-blue-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
                       <BookOpen className="w-3.5 h-3.5" />
                       پیش‌نویس وبلاگ آماده است
@@ -955,7 +955,7 @@ export default function AdminSeoContentGenerator() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() =>
                         copyToClipboard(
@@ -1018,11 +1018,11 @@ export default function AdminSeoContentGenerator() {
                   </div>
 
                   {/* Blog Markdown Content */}
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-xs font-bold text-slate-800 block mb-2">
                       متن کامل پیش‌نویس مقاله (مارک‌داون مهندسی):
                     </span>
-                    <div className="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono leading-relaxed max-h-[500px] overflow-y-auto whitespace-pre-wrap selection:bg-blue-600">
+                    <div className="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono leading-relaxed max-h-[min(500px,62dvh)] max-w-full overflow-auto whitespace-pre-wrap break-words selection:bg-blue-600">
                       {blogResult.blogMarkdown}
                     </div>
                   </div>
@@ -1045,8 +1045,8 @@ export default function AdminSeoContentGenerator() {
                   )}
 
                   {/* Schema Article JSON */}
-                  <div className="pt-2 border-t border-slate-100">
-                    <div className="flex items-center justify-between mb-1.5">
+                  <div className="pt-2 border-t border-slate-100 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <span className="text-xs font-bold text-slate-800">
                         کد اسکیما ساختاریافته وبلاگ (Schema.org BlogPosting):
                       </span>
@@ -1064,7 +1064,7 @@ export default function AdminSeoContentGenerator() {
                         کپی JSON-LD
                       </button>
                     </div>
-                    <pre className="bg-slate-900 text-emerald-400 p-3 rounded-xl text-xs font-mono max-h-[200px] overflow-auto whitespace-pre-wrap">
+                    <pre className="bg-slate-900 text-emerald-400 p-3 rounded-xl text-xs font-mono max-h-[min(200px,36dvh)] max-w-full overflow-auto whitespace-pre-wrap break-words">
                       {JSON.stringify(blogResult.schemaArticleJson, null, 2)}
                     </pre>
                   </div>

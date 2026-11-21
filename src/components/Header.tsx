@@ -77,8 +77,8 @@ export default function Header({
         <div className="flex flex-wrap items-center justify-between py-2.5 gap-x-3 gap-y-2.5">
           
           {/* Logo Section */}
-          <div className="order-1 flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setCurrentTab("home")}>
-            <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-2xl overflow-hidden shadow-md shadow-[#E0680E]/25 border border-[#F4B044]/30 bg-[#112532] shrink-0">
+          <div className="order-1 flex items-center gap-2.5 sm:gap-3 cursor-pointer shrink-0 min-w-0" onClick={() => setCurrentTab("home")}>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-2xl overflow-hidden shadow-md shadow-[#E0680E]/25 border border-[#F4B044]/30 bg-[#112532] shrink-0">
               <img 
                 src="/src/assets/images/behafarin_hvac_logo_1786451713445.jpg" 
                 alt="لوگوی شمرون تاسیسات" 
@@ -86,8 +86,8 @@ export default function Header({
                 referrerPolicy="no-referrer"
               />
             </div>
-            <div className="space-y-0.5">
-              <span className="text-base sm:text-lg lg:text-xl font-extrabold tracking-tight text-white block whitespace-nowrap">
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-sm sm:text-base lg:text-xl font-extrabold tracking-tight text-white block whitespace-nowrap">
                 مجموعه <span className="text-[#F4B044] font-black">شمرون تاسیسات</span>
               </span>
               <span className="hidden xl:block text-[11px] text-[#88A5B7] font-medium">
@@ -149,7 +149,7 @@ export default function Header({
           </div>
 
           {/* Smart Search Bar in Top Header */}
-          <div className="order-3 md:order-2 w-full md:w-60 lg:w-72 shrink-0">
+          <div className="order-3 md:order-2 w-full md:w-52 lg:w-64 xl:w-72 shrink-0 min-w-0">
             <TopSmartSearch setCurrentTab={setCurrentTab} addToCart={addToCart} />
           </div>
 
@@ -290,7 +290,7 @@ export default function Header({
                 </button>
 
                 {showUserMenu && (
-                  <div className="absolute left-0 mt-2 w-56 bg-[#0e1e29] border border-[#88A5B7]/30 rounded-2xl shadow-xl p-3 z-50 text-right animate-fade-in space-y-2">
+                  <div className="absolute left-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-[#0e1e29] border border-[#88A5B7]/30 rounded-2xl shadow-xl p-3 z-50 text-right animate-fade-in space-y-2">
                     <div className="pb-2 border-b border-[#88A5B7]/20">
                       <p className="font-bold text-xs text-white truncate">{user.displayName}</p>
                       <p className="text-[10px] text-[#88A5B7] font-mono truncate">{user.email}</p>

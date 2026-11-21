@@ -213,15 +213,15 @@ export default function AdminAdvancedSalesReports({
   }, [seasonalData, categoryData]);
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-8">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-8 min-w-0">
       {/* Section Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#E0680E] to-[#F4B044] text-white flex items-center justify-center shadow-lg shadow-[#E0680E]/25 shrink-0">
             <PieChartIcon className="w-6 h-6" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white">
                 گزارشات فروش پیشرفته و تحلیل درآمدهای فصلی
               </h2>
@@ -257,7 +257,7 @@ export default function AdminAdvancedSalesReports({
             <span>دانلود جامع فروش و موجودی (CSV)</span>
           </button>
 
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
           <button
             type="button"
             onClick={() => setPieMetric("revenue")}
@@ -343,12 +343,12 @@ export default function AdminAdvancedSalesReports({
       </div>
 
       {/* Main Two-Column Charts Grid: 1) PieChart Categories + 2) Seasonal Revenue Comparison */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch min-w-0">
         {/* Left/Right Col 1: Pie Chart of Top-Selling Product Categories (5 cols) */}
-        <div className="lg:col-span-5 p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 min-w-0 p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 flex flex-col justify-between space-y-4">
           <div className="space-y-1">
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <PieChartIcon className="w-4 h-4 text-[#E0680E]" />
+              <PieChartIcon className="w-4 h-4 text-[#E0680E] shrink-0" />
               <span>نمودار دایره‌ای دسته‌بندی محصولات پرفروش</span>
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
@@ -357,7 +357,7 @@ export default function AdminAdvancedSalesReports({
           </div>
 
           {/* Recharts PieChart */}
-          <div className="w-full h-64" dir="ltr">
+          <div className="w-full min-w-0 h-[clamp(220px,30dvh,280px)]" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -366,8 +366,8 @@ export default function AdminAdvancedSalesReports({
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={58}
-                  outerRadius={92}
+                  innerRadius="52%"
+                  outerRadius="82%"
                   paddingAngle={3}
                   stroke="none"
                 >
@@ -436,11 +436,11 @@ export default function AdminAdvancedSalesReports({
         </div>
 
         {/* Col 2: Seasonal Revenue Comparison Chart (7 cols) */}
-        <div className="lg:col-span-7 p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-7 min-w-0 p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 flex flex-col justify-between space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-1">
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <CalendarRange className="w-4 h-4 text-[#F4B044]" />
+                <CalendarRange className="w-4 h-4 text-[#F4B044] shrink-0" />
                 <span>نمودار مقایسه درآمدهای فصلی (بهار، تابستان، پاییز، زمستان)</span>
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
@@ -450,11 +450,11 @@ export default function AdminAdvancedSalesReports({
           </div>
 
           {/* Recharts Seasonal ComposedChart */}
-          <div className="w-full h-72 sm:h-80 pt-2" dir="ltr">
+          <div className="w-full min-w-0 h-[clamp(230px,32dvh,340px)] pt-2" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={seasonalData}
-                margin={{ top: 10, right: 20, left: 10, bottom: 5 }}
+                margin={{ top: 10, right: 10, left: 0, bottom: 5 }}
               >
                 <CartesianGrid
                   strokeDasharray="3 3"

@@ -556,10 +556,10 @@ export default function AdminDemandForecastingWidget({
   };
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 min-w-0">
       {/* Top Header & ML Model Configuration */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5">
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 min-w-0">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center shrink-0">
               <BrainCircuit className="w-5 h-5" />
@@ -617,7 +617,7 @@ export default function AdminDemandForecastingWidget({
       )}
 
       {/* ML Hyperparameters & Filter Controls Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 dark:bg-[#183142]/70 p-4 rounded-2xl border border-slate-200/80 dark:border-[#88A5B7]/20">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 dark:bg-[#183142]/70 p-4 rounded-2xl border border-slate-200/80 dark:border-[#88A5B7]/20 min-w-0">
         {/* 1. ML Model Selector */}
         <div className="space-y-1.5">
           <label className="block text-[11px] font-bold text-slate-600 dark:text-[#88A5B7]">
@@ -658,18 +658,18 @@ export default function AdminDemandForecastingWidget({
         </div>
 
         {/* 3. Product / Category Scope */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 min-w-0">
           <label className="block text-[11px] font-bold text-slate-600 dark:text-[#88A5B7]">
             فیلتر دسته‌بندی یا کالا:
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <select
               value={categoryFilter}
               onChange={(e) => {
                 setCategoryFilter(e.target.value);
                 setSelectedProductId("all");
               }}
-              className="w-1/2 bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+              className="flex-1 min-w-0 bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
             >
               <option value="all">همه دسته‌ها</option>
               <option value="zent">زنت و هوارسان</option>
@@ -681,7 +681,7 @@ export default function AdminDemandForecastingWidget({
             <select
               value={selectedProductId}
               onChange={(e) => setSelectedProductId(e.target.value)}
-              className="w-1/2 bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+              className="flex-1 min-w-0 bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
             >
               <option value="all">تجمیع همه کالاها</option>
               {filteredForecasts.map((f) => (
@@ -771,7 +771,7 @@ export default function AdminDemandForecastingWidget({
       </div>
 
       {/* Historical vs. Forecasted Demand Curve Chart */}
-      <div className="p-5 rounded-2xl bg-slate-50/70 dark:bg-[#0d1f2d] border border-slate-200 dark:border-[#88A5B7]/20 space-y-4">
+      <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-[#0d1f2d] border border-slate-200 dark:border-[#88A5B7]/20 space-y-4 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
@@ -786,9 +786,9 @@ export default function AdminDemandForecastingWidget({
           </div>
         </div>
 
-        <div className="h-72 w-full" dir="ltr">
+        <div className="h-[clamp(230px,32dvh,340px)] w-full min-w-0" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={timelineChartData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+            <ComposedChart data={timelineChartData} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
               <defs>
                 <linearGradient id="mlConfidenceGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#F4B044" stopOpacity={0.32} />
@@ -802,6 +802,8 @@ export default function AdminDemandForecastingWidget({
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(136, 165, 183, 0.18)" />
               <XAxis
                 dataKey="period"
+                interval="preserveStartEnd"
+                minTickGap={6}
                 tick={{ fill: "#88A5B7", fontSize: 11, fontFamily: "Vazirmatn" }}
               />
               <YAxis
@@ -883,7 +885,7 @@ export default function AdminDemandForecastingWidget({
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25">
-          <table className="w-full text-right border-collapse">
+          <table className="w-full min-w-[840px] text-right border-collapse">
             <thead>
               <tr className="bg-slate-100 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7] text-[11px] font-bold border-b border-slate-200 dark:border-[#88A5B7]/20">
                 <th className="py-3 px-4">نام دستگاه و فصل پیک</th>

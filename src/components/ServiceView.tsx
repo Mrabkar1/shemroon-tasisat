@@ -326,32 +326,32 @@ export default function ServiceView() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 animate-fade-in text-slate-900">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-10 animate-fade-in text-slate-900 min-w-0">
       
       {/* Top Circular AI Site Search & Inventory Banner ("دایره هوش مصنوعی") */}
-      <div className="bg-gradient-to-l from-[#0e1e29] via-[#112532] to-[#183142] rounded-3xl p-4 sm:p-5 border border-[#88A5B7]/25 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4 text-right">
-        <div className="flex items-center gap-4">
+      <div className="bg-gradient-to-l from-[#0e1e29] via-[#112532] to-[#183142] rounded-3xl p-4 sm:p-5 border border-[#88A5B7]/25 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4 text-right min-w-0">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full md:w-auto">
           {/* Interactive Circle Button Named "هوش مصنوعی" */}
           <button
             type="button"
             onClick={() =>
               window.dispatchEvent(new CustomEvent("open-public-site-ai"))
             }
-            className="relative group w-20 h-20 rounded-full bg-gradient-to-br from-[#E0680E] via-[#d95d00] to-[#F4B044] p-0.5 shadow-xl hover:scale-105 transition-all cursor-pointer shrink-0"
+            className="relative group w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-[#E0680E] via-[#d95d00] to-[#F4B044] p-0.5 shadow-xl hover:scale-105 transition-all cursor-pointer shrink-0"
             title="باز کردن دایره هوش مصنوعی (جستجوی سایت و موجودی‌ها)"
           >
             <span className="absolute inset-0 rounded-full border-2 border-[#F4B044]/60 animate-ping opacity-30 pointer-events-none" />
             <div className="w-full h-full rounded-full bg-[#0e1e29] group-hover:bg-[#112532] flex flex-col items-center justify-center text-white transition-colors">
-              <Search className="w-5 h-5 text-[#F4B044] mb-1" />
+              <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#F4B044] mb-1" />
               <span className="text-[10px] font-black tracking-tight text-white">
                 هوش مصنوعی
               </span>
             </div>
           </button>
 
-          <div className="space-y-1 text-right">
+          <div className="space-y-1 text-right min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm sm:text-base font-black text-white">
+              <h2 className="text-sm sm:text-base font-black text-white leading-snug">
                 دایره هوش مصنوعی — جستجوی سایت، استعلام موجودی و راهنمای مشتری
               </h2>
             </div>
@@ -361,7 +361,7 @@ export default function ServiceView() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end shrink-0">
           <button
             type="button"
             onClick={() =>
@@ -388,9 +388,9 @@ export default function ServiceView() {
       </div>
 
       {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-5">
-        <div className="text-right space-y-1.5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">رزرو آنلاین بازدید فنی، سرویس دوره‌ای و تعمیرات</h1>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-5 min-w-0">
+        <div className="text-right space-y-1.5 min-w-0">
+          <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-bold text-slate-900 dark:text-white leading-snug">رزرو آنلاین بازدید فنی، سرویس دوره‌ای و تعمیرات</h1>
           <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
             فرم رسمی درخواست اعزام تکنسین، سرویس فصلی دستگاه زنت، چیلر و تصفیه آب با صدور آنی کد پیگیری.
           </p>
@@ -398,11 +398,11 @@ export default function ServiceView() {
 
         {/* Mode Switcher: Quick 1-Page Form vs 3-Step Wizard */}
         {step < 4 && (
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-slate-100 dark:bg-[#112532] p-1.5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 w-full sm:w-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-slate-100 dark:bg-[#112532] p-1.5 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 w-full lg:w-auto max-w-full shrink-0 min-w-0">
             <button
               type="button"
               onClick={() => setBookingMode("quick")}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
+              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                 bookingMode === "quick"
                   ? "bg-[#E0680E] text-white shadow-sm"
                   : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
@@ -416,7 +416,7 @@ export default function ServiceView() {
                 setBookingMode("wizard");
                 setStep(1);
               }}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
+              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                 bookingMode === "wizard"
                   ? "bg-[#E0680E] text-white shadow-sm"
                   : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
@@ -428,12 +428,12 @@ export default function ServiceView() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 min-w-0">
         
         {/* Left Column: Maintenance Booking Form (8 cols) */}
-        <div className="lg:col-span-8 space-y-8">
+        <div className="lg:col-span-8 min-w-0 space-y-8">
           
-          <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-4 sm:p-6 lg:p-8 shadow-sm space-y-6 min-w-0">
             
             {/* QUICK ONE-PAGE MAINTENANCE BOOKING FORM */}
             {bookingMode === "quick" && step < 4 && (
@@ -603,12 +603,12 @@ export default function ServiceView() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 min-w-0">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
                       <span>بازه زمانی حضور *</span>
                     </label>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                       {[
                         { id: "morning", label: "۸ تا ۱۲" },
                         { id: "afternoon", label: "۱۲ تا ۱۶" },
@@ -618,7 +618,7 @@ export default function ServiceView() {
                           key={t.id}
                           type="button"
                           onClick={() => setPreferredTime(t.id)}
-                          className={`py-2.5 px-1 text-[10px] font-bold rounded-xl border text-center transition-all cursor-pointer ${
+                          className={`py-2.5 px-2 text-[10px] font-bold rounded-xl border text-center transition-all cursor-pointer ${
                             preferredTime === t.id
                               ? "bg-blue-600 border-blue-600 text-white"
                               : "bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] border-slate-200 dark:border-[#88A5B7]/30"
@@ -880,12 +880,12 @@ export default function ServiceView() {
                     />
                   </div>
 
-                  <div className="space-y-1 text-right">
+                  <div className="space-y-1 text-right min-w-0">
                     <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
                       ساعت حضور پیشنهادی *
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {[
                         { id: "morning", label: "8 الی 12 (صبح)" },
                         { id: "afternoon", label: "12 الی 16 (ظهر)" },
@@ -895,7 +895,7 @@ export default function ServiceView() {
                           key={t.id}
                           type="button"
                           onClick={() => setPreferredTime(t.id)}
-                          className={`py-2 px-1 text-[10px] font-bold rounded-lg border text-center transition-all ${
+                          className={`py-2 px-2 text-[10px] font-bold rounded-lg border text-center transition-all cursor-pointer ${
                             preferredTime === t.id
                               ? "bg-blue-50 border-blue-500 text-blue-600"
                               : "bg-slate-50 text-slate-600 border-slate-200/50"
@@ -1005,7 +1005,7 @@ export default function ServiceView() {
                   </div>
                 </div>
 
-                <div className="flex gap-3 justify-center pt-4">
+                <div className="flex flex-wrap gap-3 justify-center pt-4">
                   <button
                     onClick={resetForm}
                     className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all cursor-pointer"
@@ -1026,7 +1026,7 @@ export default function ServiceView() {
         </div>
 
         {/* Right Column: Tracking & My Bookings (4 cols) */}
-        <div className="lg:col-span-4 space-y-8">
+        <div className="lg:col-span-4 min-w-0 space-y-8">
           
           {/* Service Photo Display */}
           <div className="bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-sm relative h-52">
@@ -1044,7 +1044,7 @@ export default function ServiceView() {
           </div>
 
           {/* Quick Tracking Widget */}
-          <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-5 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-5 shadow-sm space-y-4 min-w-0">
             <div className="text-right space-y-1">
               <h4 className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-end gap-1.5">
                 رهگیری سریع وضعیت درخواست سرویس
@@ -1053,17 +1053,17 @@ export default function ServiceView() {
               <p className="text-[10px] text-slate-400 leading-relaxed font-light">کد پیگیری دریافت شده (مانند BF-554422) را جهت استعلام وضعیت زنده کارشناس وارد کنید.</p>
             </div>
 
-            <form onSubmit={handleSearchTracking} className="flex gap-2">
+            <form onSubmit={handleSearchTracking} className="flex flex-col sm:flex-row gap-2 min-w-0">
               <input
                 type="text"
                 placeholder="کد پیگیری را وارد کنید..."
                 value={trackingCodeSearch}
                 onChange={(e) => setTrackingCodeSearch(e.target.value)}
-                className="flex-1 px-3 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-center font-mono font-bold uppercase"
+                className="flex-1 min-w-0 px-3 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-center font-mono font-bold uppercase"
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0"
               >
                 بررسی
               </button>
@@ -1156,11 +1156,11 @@ export default function ServiceView() {
       </div>
 
       {/* Service Coverage Areas Section */}
-      <div className="bg-white rounded-3xl border border-slate-100 p-6 sm:p-8 shadow-sm space-y-8 mt-12 text-right">
+      <div className="bg-white rounded-3xl border border-slate-100 p-4 sm:p-6 lg:p-8 shadow-sm space-y-6 sm:space-y-8 mt-10 sm:mt-12 text-right min-w-0">
         <div className="space-y-2">
           <div className="flex items-center justify-end gap-2 text-blue-600 font-bold text-xs">
             <span>گستره خدمات شمرون تاسیسات در استان تهران</span>
-            <Globe className="w-4 h-4 animate-spin" style={{ animationDuration: '15s' }} />
+            <Globe className="w-4 h-4 animate-spin shrink-0" style={{ animationDuration: '15s' }} />
           </div>
           <h2 className="text-lg sm:text-xl font-bold text-slate-900">محدوده پوشش و شعب فعال خدمات فنی در استان تهران</h2>
           <p className="text-xs text-slate-500 leading-relaxed font-light">
@@ -1168,28 +1168,28 @@ export default function ServiceView() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch min-w-0">
           
           {/* Map Side */}
-          <div className="lg:col-span-7 bg-slate-950 rounded-2xl p-6 relative min-h-[380px] sm:min-h-[440px] flex flex-col justify-between overflow-hidden group shadow-inner">
+          <div className="lg:col-span-7 min-w-0 bg-slate-950 rounded-2xl p-4 sm:p-6 relative min-h-[clamp(280px,45dvh,460px)] flex flex-col justify-between overflow-hidden group shadow-inner">
             
             {/* Ambient Background Grid and Glows */}
             <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-35 z-0"></div>
-            <div className="absolute -top-16 -left-16 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl z-0"></div>
-            <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-emerald-600/10 rounded-full blur-3xl z-0"></div>
+            <div className="absolute -top-16 -left-16 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl z-0 pointer-events-none"></div>
+            <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-emerald-600/10 rounded-full blur-3xl z-0 pointer-events-none"></div>
 
-            <div className="relative z-10 flex justify-between items-center bg-slate-900/85 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-800/80 self-start">
-              <span className="text-[10px] text-slate-300 font-bold">نقشه گرافیکی شعب و پایگاه‌های خدمات استان تهران</span>
+            <div className="relative z-10 flex justify-between items-center bg-slate-900/85 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-800/80 self-start max-w-full">
+              <span className="text-[10px] text-slate-300 font-bold truncate">نقشه گرافیکی شعب و پایگاه‌های خدمات استان تهران</span>
             </div>
 
             {/* Map Nodes Layer */}
             <div className="absolute inset-0 z-10">
               
               {/* North Alborz label */}
-              <div className="absolute top-[6%] right-[35%] text-[10px] font-bold text-blue-400/20 select-none tracking-widest">ALBORZ & SHEMIRANAT (دامنه‌های البرز و شمیرانات)</div>
+              <div className="absolute top-[6%] right-[12%] sm:right-[35%] text-[9px] sm:text-[10px] font-bold text-blue-400/20 select-none tracking-widest max-w-[75%] truncate">ALBORZ & SHEMIRANAT (دامنه‌های البرز و شمیرانات)</div>
 
               {/* South Tehran Plain label */}
-              <div className="absolute bottom-[6%] right-[32%] text-[10px] font-bold text-cyan-400/20 select-none tracking-widest">TEHRAN PROVINCE SOUTH (جنوب استان تهران)</div>
+              <div className="absolute bottom-[6%] right-[12%] sm:right-[32%] text-[9px] sm:text-[10px] font-bold text-cyan-400/20 select-none tracking-widest max-w-[75%] truncate">TEHRAN PROVINCE SOUTH (جنوب استان تهران)</div>
 
               {REGIONS_DATA.map((region) => {
                 const isActive = activeRegion === region.id;
@@ -1217,7 +1217,7 @@ export default function ServiceView() {
                       top: region.mapPos.top,
                       right: region.mapPos.right,
                     }}
-                    className="absolute transform translate-x-1/2 -translate-y-1/2 transition-all duration-300 flex flex-col items-center cursor-pointer z-20 focus:outline-none"
+                    className="absolute transform translate-x-1/2 -translate-y-1/2 transition-all duration-300 flex flex-col items-center cursor-pointer z-20 focus:outline-none max-w-[140px]"
                   >
                     {/* Pulsing glow behind active node */}
                     <span className="absolute w-8 h-8 rounded-full -m-2 flex items-center justify-center pointer-events-none">
@@ -1232,10 +1232,10 @@ export default function ServiceView() {
                     </div>
 
                     {/* Small text label under node */}
-                    <div className={`mt-2.5 px-2 py-1 rounded-md text-[9px] font-extrabold whitespace-nowrap transition-all duration-200 shadow-lg border ${
+                    <div className={`mt-2 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-md text-[8px] sm:text-[9px] font-extrabold max-w-[115px] sm:max-w-none truncate transition-all duration-200 shadow-lg border ${
                       isActive
                         ? "bg-slate-900 text-slate-100 border-slate-700 scale-105"
-                        : "bg-slate-950/40 text-slate-500 border-transparent hover:bg-slate-900 hover:text-slate-300"
+                        : "bg-slate-950/60 text-slate-400 border-transparent hover:bg-slate-900 hover:text-slate-200"
                     }`}>
                       {region.title.replace("شعبه ", "")}
                     </div>
@@ -1246,7 +1246,7 @@ export default function ServiceView() {
             </div>
 
             {/* Interactive Map Guideline */}
-            <div className="relative z-10 mt-auto text-right bg-slate-900/60 backdrop-blur-md p-3 rounded-xl border border-slate-800/80 max-w-sm">
+            <div className="relative z-10 mt-auto text-right bg-slate-900/75 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-slate-800/80 max-w-sm">
               <span className="text-[10px] text-slate-300 font-bold block mb-1">💡 راهنمای نقشه تعاملی:</span>
               <p className="text-[9px] text-slate-400 leading-relaxed font-light">
                 روی نقاط نورانی شعب روی نقشه کلیک کنید تا جزئیات شعب بومی، تعداد تکنسین‌های در دسترس و تمرکز خدماتی همان منطقه نمایش داده شود.
@@ -1256,10 +1256,10 @@ export default function ServiceView() {
           </div>
 
           {/* Details Column */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+          <div className="lg:col-span-5 min-w-0 flex flex-col justify-between gap-4">
             
             {/* Horizontal Region Selection Tabs */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {REGIONS_DATA.map((region) => {
                 const isActive = activeRegion === region.id;
                 return (
@@ -1267,7 +1267,7 @@ export default function ServiceView() {
                     key={region.id}
                     type="button"
                     onClick={() => setActiveRegion(region.id)}
-                    className={`py-2 px-1 text-[10px] font-extrabold rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-2 text-[10px] font-extrabold rounded-xl border text-center transition-all cursor-pointer truncate ${
                       isActive
                         ? "bg-slate-900 border-slate-900 text-white shadow-sm"
                         : "bg-slate-50 text-slate-600 border-slate-200/50 hover:bg-slate-100"
@@ -1283,16 +1283,16 @@ export default function ServiceView() {
             {(() => {
               const region = REGIONS_DATA.find((r) => r.id === activeRegion) || REGIONS_DATA[0];
               return (
-                <div className="flex-1 bg-slate-50 border border-slate-200/50 rounded-2xl p-5 flex flex-col justify-between space-y-5 animate-fade-in text-right">
+                <div className="flex-1 bg-slate-50 border border-slate-200/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-5 animate-fade-in text-right min-w-0">
                   
                   <div className="space-y-1.5">
-                    <div className="flex justify-between items-center">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${region.badgeColor}`}>
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${region.badgeColor}`}>
                         Shemron-TEHRAN
                       </span>
                       <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
                         {region.title}
-                        <MapPin className="w-4 h-4 text-blue-600" />
+                        <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
                       </h3>
                     </div>
                     <p className="text-[10px] text-slate-400 leading-relaxed font-light">

@@ -318,20 +318,20 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
   };
 
   return (
-    <div className="min-h-screen py-10 px-4 sm:px-6 lg:px-8 text-right animate-fade-in">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen py-6 sm:py-10 px-3 sm:px-6 lg:px-8 text-right animate-fade-in min-w-0">
+      <div className="max-w-6xl mx-auto space-y-8 min-w-0">
         {/* Hero Header Banner */}
-        <div className="bg-gradient-to-br from-[#112532] via-[#152d3d] to-[#183142] text-white p-7 sm:p-10 rounded-3xl border border-[#88A5B7]/25 shadow-2xl relative overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-80 h-80 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-[#F4B044]/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="bg-gradient-to-br from-[#112532] via-[#152d3d] to-[#183142] text-white p-5 sm:p-10 rounded-3xl border border-[#88A5B7]/25 shadow-2xl relative overflow-hidden">
+          <div className="absolute -top-24 -left-24 w-64 sm:w-80 h-64 sm:h-80 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-56 sm:w-72 h-56 sm:h-72 bg-[#F4B044]/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
+            <div className="space-y-3 max-w-2xl min-w-0">
               <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3.5 py-1.5 rounded-full text-xs font-bold border border-[#E0680E]/30">
-                <HelpCircle className="w-4 h-4" />
+                <HelpCircle className="w-4 h-4 shrink-0" />
                 <span>مرکز راهنمای فنی، نصب، نگهداری و گارانتی شمرون تاسیسات</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-snug">
+              <h1 className="text-[clamp(1.25rem,1.05rem+1.25vw,2.25rem)] font-black tracking-tight leading-snug">
                 سوالات متداول و دانشنامه خدمات مشتریان
               </h1>
               <p className="text-xs sm:text-sm text-[#88A5B7] leading-relaxed font-light">
@@ -340,7 +340,7 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
             </div>
 
             {/* Search Input Box */}
-            <div className="w-full lg:w-96 space-y-2 shrink-0">
+            <div className="w-full lg:w-[min(24rem,100%)] space-y-2 shrink-0 min-w-0">
               <label className="text-xs font-bold text-[#F4B044] block">
                 جستجوی سریع در سوالات فنی:
               </label>
@@ -447,8 +447,8 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
         </div>
 
         {/* Category Filter Tabs & Expand/Collapse Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#112532] p-3.5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#112532] p-3.5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             {CATEGORY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = selectedCategory === tab.id;
@@ -479,7 +479,7 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
             })}
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
               onClick={expandAll}
@@ -538,9 +538,9 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
                     type="button"
                     onClick={() => toggleItem(item.id)}
                     aria-expanded={isOpen}
-                    className="w-full p-5 sm:p-6 text-right flex items-start justify-between gap-4 cursor-pointer"
+                    className="w-full p-4 sm:p-6 text-right flex items-start justify-between gap-3 sm:gap-4 cursor-pointer min-w-0"
                   >
-                    <div className="space-y-2 flex-1">
+                    <div className="space-y-2 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getCategoryBadgeStyle(

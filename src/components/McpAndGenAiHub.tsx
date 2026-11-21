@@ -358,14 +358,14 @@ const result = await response.json();`;
   const activeMcpToolObj = tools.find((t) => t.name === selectedMcpToolName) || tools[0];
 
   return (
-    <div className="bg-[#0d1d28] text-white rounded-3xl border-2 border-emerald-500/35 shadow-2xl overflow-hidden text-right dir-rtl">
+    <div className="bg-[#0d1d28] text-white rounded-3xl border-2 border-emerald-500/35 shadow-2xl overflow-hidden text-right dir-rtl min-w-0">
       {/* Top Banner Header */}
-      <div className="bg-gradient-to-l from-[#112532] via-[#152e3f] to-[#0f2330] p-6 sm:p-7 border-b border-[#88A5B7]/20 relative overflow-hidden">
-        <div className="absolute -top-16 -left-16 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 right-1/3 w-64 h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-l from-[#112532] via-[#152e3f] to-[#0f2330] p-4 sm:p-7 border-b border-[#88A5B7]/20 relative overflow-hidden">
+        <div className="absolute -top-16 -left-16 w-72 max-w-[60vw] h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 right-1/3 w-64 max-w-[60vw] h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
-          <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-4 relative z-10 min-w-0">
+          <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                 <Cpu className="w-3.5 h-3.5" />
@@ -473,9 +473,9 @@ const result = await response.json();`;
           TAB 1: GENERATIVE AI NATURAL LANGUAGE COMMAND CONSOLE
       ===================================================================== */}
       {activeTab === "ai_command" && (
-        <div className="p-6 sm:p-7 space-y-6">
+        <div className="p-4 sm:p-7 space-y-6 min-w-0">
           {/* AI Engine Selection Bar */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {providers.map((prov) => {
               const isSelected = selectedProviderId === prov.id;
               return (
@@ -483,18 +483,18 @@ const result = await response.json();`;
                   key={prov.id}
                   type="button"
                   onClick={() => setSelectedProviderId(prov.id)}
-                  className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                  className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-2 min-w-0 ${
                     isSelected
                       ? "bg-[#183142] border-[#E0680E] shadow-lg shadow-[#E0680E]/15"
                       : "bg-[#112532]/70 border-[#88A5B7]/20 hover:border-[#88A5B7]/45"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-white">
-                      <Bot className={`w-4 h-4 ${isSelected ? "text-[#F4B044]" : "text-emerald-400"}`} />
+                  <div className="flex items-center justify-between gap-2 min-w-0 w-full">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-white min-w-0">
+                      <Bot className={`w-4 h-4 shrink-0 ${isSelected ? "text-[#F4B044]" : "text-emerald-400"}`} />
                       <span className="truncate">{prov.name.split("(")[0]}</span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
                       متصل
                     </span>
                   </div>
@@ -505,10 +505,10 @@ const result = await response.json();`;
           </div>
 
           {/* Command Input Form */}
-          <form onSubmit={(e) => handleExecuteAiCommand(e)} className="bg-[#112532] p-5 rounded-2xl border border-[#88A5B7]/25 space-y-4">
+          <form onSubmit={(e) => handleExecuteAiCommand(e)} className="bg-[#112532] p-4 sm:p-5 rounded-2xl border border-[#88A5B7]/25 space-y-4 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-extrabold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#F4B044]" />
+                <Sparkles className="w-4 h-4 text-[#F4B044] shrink-0" />
                 <span>دستور خود را به زبان طبیعی وارد کنید (هوش مصنوعی مولد ابزارهای MCP سایت را راسا فراخوانی و اجرا می‌کند):</span>
               </label>
               <span className="text-[10px] text-emerald-400 font-mono">
@@ -516,7 +516,7 @@ const result = await response.json();`;
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col sm:flex-row gap-3 min-w-0">
               <textarea
                 rows={2}
                 value={commandInput}
@@ -573,17 +573,17 @@ const result = await response.json();`;
 
           {/* AI Execution Output & Invoked MCP Tools */}
           {lastCommandResult && (
-            <div className="bg-[#112532] rounded-2xl border-2 border-emerald-500/40 p-5 space-y-4 animate-fade-in">
+            <div className="bg-[#112532] rounded-2xl border-2 border-emerald-500/40 p-4 sm:p-5 space-y-4 animate-fade-in min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#88A5B7]/20 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
                     <Bot className="w-5 h-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h4 className="text-xs sm:text-sm font-black text-white">
                       گزارش اجرای دستور توسط «{lastCommandResult.providerName}»
                     </h4>
-                    <p className="text-[10px] text-[#88A5B7]">
+                    <p className="text-[10px] text-[#88A5B7] break-words">
                       دستور اجرا شده: «{lastCommandResult.command}»
                     </p>
                   </div>
@@ -599,28 +599,28 @@ const result = await response.json();`;
               </div>
 
               {/* Invoked MCP Tools Breakdown */}
-              <div className="space-y-2.5">
+              <div className="space-y-2.5 min-w-0">
                 <h5 className="text-xs font-extrabold text-[#F4B044] flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5" />
+                  <Wrench className="w-3.5 h-3.5 shrink-0" />
                   <span>ابزارهای MCP فراخوانی‌شده روی هسته سایت (Executed Tool Calls):</span>
                 </h5>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {lastCommandResult.executedTools.map((t, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 rounded-xl bg-[#183142]/80 border border-emerald-500/30 space-y-2"
+                      className="p-3.5 rounded-xl bg-[#183142]/80 border border-emerald-500/30 space-y-2 min-w-0"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-emerald-300 bg-black/30 px-2.5 py-0.5 rounded-lg">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-emerald-300 bg-black/30 px-2.5 py-0.5 rounded-lg break-all">
                           {t.toolName}()
                         </span>
                         <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           <span>اجرای موفق</span>
                         </span>
                       </div>
                       <p className="text-xs text-white font-semibold leading-relaxed">{t.summary}</p>
-                      <div className="text-[10px] font-mono text-[#88A5B7] bg-[#0b1822] p-2 rounded-lg overflow-x-auto dir-ltr text-left">
+                      <div className="text-[10px] font-mono text-[#88A5B7] bg-[#0b1822] p-2 rounded-lg max-w-full overflow-x-auto dir-ltr text-left">
                         Args: {JSON.stringify(t.args)}
                       </div>
                     </div>
@@ -636,15 +636,15 @@ const result = await response.json();`;
           TAB 2: MODEL CONTEXT PROTOCOL (MCP) SERVER & EXTERNAL AGENT GATEWAY
       ===================================================================== */}
       {activeTab === "mcp_server" && (
-        <div className="p-6 sm:p-7 space-y-6">
+        <div className="p-4 sm:p-7 space-y-6 min-w-0">
           {/* Connection Credentials Bar */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-1.5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 min-w-0">
+            <div className="bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-1.5 min-w-0">
               <span className="text-[10px] text-[#88A5B7] font-bold flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                <Globe className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>آدرس سرور MCP (JSON-RPC 2.0 Endpoint):</span>
               </span>
-              <div className="flex items-center justify-between gap-2 bg-[#0b1822] px-3 py-2 rounded-xl border border-[#88A5B7]/20">
+              <div className="flex items-center justify-between gap-2 bg-[#0b1822] px-3 py-2 rounded-xl border border-[#88A5B7]/20 min-w-0">
                 <code className="text-xs font-mono text-emerald-300 truncate dir-ltr">
                   {originUrl}/api/mcp
                 </code>
@@ -658,12 +658,12 @@ const result = await response.json();`;
               </div>
             </div>
 
-            <div className="bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-1.5">
+            <div className="bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-1.5 min-w-0">
               <span className="text-[10px] text-[#88A5B7] font-bold flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-[#F4B044]" />
+                <KeyRound className="w-3.5 h-3.5 text-[#F4B044] shrink-0" />
                 <span>توکن احراز هویت ایجنت‌ها (MCP Bearer Token):</span>
               </span>
-              <div className="flex items-center justify-between gap-2 bg-[#0b1822] px-3 py-2 rounded-xl border border-[#88A5B7]/20">
+              <div className="flex items-center justify-between gap-2 bg-[#0b1822] px-3 py-2 rounded-xl border border-[#88A5B7]/20 min-w-0">
                 <code className="text-xs font-mono text-[#F4B044] truncate dir-ltr">
                   {mcpToken}
                 </code>
@@ -677,12 +677,12 @@ const result = await response.json();`;
               </div>
             </div>
 
-            <div className="bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-1.5">
+            <div className="bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-1.5 min-w-0">
               <span className="text-[10px] text-[#88A5B7] font-bold flex items-center gap-1.5">
-                <Braces className="w-3.5 h-3.5 text-cyan-400" />
+                <Braces className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>آدرس دیسکاوری خودکار (MCP Discovery Manifest):</span>
               </span>
-              <div className="flex items-center justify-between gap-2 bg-[#0b1822] px-3 py-2 rounded-xl border border-[#88A5B7]/20">
+              <div className="flex items-center justify-between gap-2 bg-[#0b1822] px-3 py-2 rounded-xl border border-[#88A5B7]/20 min-w-0">
                 <code className="text-xs font-mono text-cyan-300 truncate dir-ltr">
                   {originUrl}/.well-known/mcp.json
                 </code>
@@ -698,18 +698,18 @@ const result = await response.json();`;
           </div>
 
           {/* Interactive MCP Tool Explorer & Live Tester */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
             {/* Left Column: List of 9 Exposed MCP Site Tools */}
-            <div className="lg:col-span-5 bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-3">
-              <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-2.5">
+            <div className="lg:col-span-5 bg-[#112532] p-4 rounded-2xl border border-[#88A5B7]/25 space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#88A5B7]/20 pb-2.5">
                 <h3 className="text-xs font-extrabold text-white flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-emerald-400" />
+                  <Wrench className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>ابزارهای قابل فراخوانی سایت در پروتکل MCP ({tools.length})</span>
                 </h3>
                 <span className="text-[10px] font-mono text-emerald-400">method: tools/list</span>
               </div>
 
-              <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[min(430px,55dvh)] overflow-y-auto pr-1">
                 {tools.map((tool) => {
                   const isSelected = tool.name === selectedMcpToolName;
                   const catBadge = CATEGORY_BADGE_MAP[tool.category] || CATEGORY_BADGE_MAP.catalog;
@@ -718,14 +718,14 @@ const result = await response.json();`;
                       key={tool.name}
                       type="button"
                       onClick={() => handleSelectMcpTool(tool)}
-                      className={`w-full p-3 rounded-xl border text-right transition-all cursor-pointer space-y-1.5 ${
+                      className={`w-full p-3 rounded-xl border text-right transition-all cursor-pointer space-y-1.5 min-w-0 ${
                         isSelected
                           ? "bg-[#183142] border-emerald-500 shadow-md"
                           : "bg-[#0b1822]/70 border-[#88A5B7]/15 hover:border-[#88A5B7]/40"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-emerald-300">{tool.name}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-emerald-300 break-all">{tool.name}</span>
                         <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${catBadge.color}`}>
                           {catBadge.label}
                         </span>
@@ -739,9 +739,9 @@ const result = await response.json();`;
             </div>
 
             {/* Right Column: Live JSON-RPC 2.0 Tool Sandbox & Config Generator */}
-            <div className="lg:col-span-7 space-y-5">
+            <div className="lg:col-span-7 space-y-5 min-w-0">
               {/* Tool Invocation Box */}
-              <div className="bg-[#112532] p-5 rounded-2xl border border-[#88A5B7]/25 space-y-4">
+              <div className="bg-[#112532] p-4 sm:p-5 rounded-2xl border border-[#88A5B7]/25 space-y-4 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#88A5B7]/20 pb-3">
                   <div>
                     <span className="text-[10px] font-mono text-emerald-400 block">
@@ -791,14 +791,14 @@ const result = await response.json();`;
                 </div>
 
                 {mcpRpcResult && (
-                  <div className="space-y-2 pt-2">
-                    <div className="flex items-center justify-between">
+                  <div className="space-y-2 pt-2 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-extrabold text-emerald-400">
                         پاسخ دریافتی از سرور MCP (`POST /api/mcp`):
                       </span>
                       <span className="text-[10px] font-mono text-[#88A5B7]">HTTP 200 OK • JSON-RPC 2.0</span>
                     </div>
-                    <pre className="bg-[#071118] text-cyan-300 font-mono text-[11px] p-3.5 rounded-xl border border-emerald-500/30 max-h-56 overflow-auto dir-ltr text-left">
+                    <pre className="bg-[#071118] text-cyan-300 font-mono text-[11px] p-3.5 rounded-xl border border-emerald-500/30 max-h-[min(14rem,42dvh)] max-w-full overflow-auto dir-ltr text-left">
                       {JSON.stringify(mcpRpcResult.response, null, 2)}
                     </pre>
                   </div>
@@ -806,13 +806,13 @@ const result = await response.json();`;
               </div>
 
               {/* Client Integration Code Snippet Box */}
-              <div className="bg-[#112532] p-5 rounded-2xl border border-[#88A5B7]/25 space-y-3">
+              <div className="bg-[#112532] p-4 sm:p-5 rounded-2xl border border-[#88A5B7]/25 space-y-3 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-white flex items-center gap-2">
-                    <Code2 className="w-4 h-4 text-[#F4B044]" />
+                    <Code2 className="w-4 h-4 text-[#F4B044] shrink-0" />
                     <span>کد اتصال مستقیم سایت به عنوان ابزار در کلاینت‌های AI و ایجنت‌ها:</span>
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setMcpConfigFormat("claude_cursor")}
@@ -849,8 +849,8 @@ const result = await response.json();`;
                   </div>
                 </div>
 
-                <div className="relative">
-                  <pre className="bg-[#071118] text-slate-200 font-mono text-[11px] p-4 rounded-xl border border-[#88A5B7]/25 overflow-x-auto dir-ltr text-left">
+                <div className="relative min-w-0">
+                  <pre className="bg-[#071118] text-slate-200 font-mono text-[11px] p-4 pt-11 sm:pt-4 rounded-xl border border-[#88A5B7]/25 max-w-full overflow-x-auto dir-ltr text-left">
                     {getClientConfigSnippet()}
                   </pre>
                   <button
@@ -881,18 +881,18 @@ const result = await response.json();`;
           TAB 3: AI PROVIDERS & LIVE MCP EXECUTION LOGS
       ===================================================================== */}
       {activeTab === "connectors" && (
-        <div className="p-6 sm:p-7 space-y-6">
+        <div className="p-4 sm:p-7 space-y-6 min-w-0">
           {/* Connected Generative AI Systems */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {providers.map((prov) => (
               <div
                 key={prov.id}
-                className="bg-[#112532] p-5 rounded-2xl border border-[#88A5B7]/25 flex flex-col justify-between gap-4"
+                className="bg-[#112532] p-4 sm:p-5 rounded-2xl border border-[#88A5B7]/25 flex flex-col justify-between gap-4 min-w-0"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-sm font-black text-white flex items-center gap-2">
-                      <Bot className="w-4 h-4 text-[#F4B044]" />
+                <div className="space-y-2 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-sm font-black text-white flex items-center gap-2 min-w-0">
+                      <Bot className="w-4 h-4 text-[#F4B044] shrink-0" />
                       <span>{prov.name}</span>
                     </h4>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -924,10 +924,10 @@ const result = await response.json();`;
           </div>
 
           {/* Live MCP & AI Tool Execution Audit Log */}
-          <div className="bg-[#112532] p-5 rounded-2xl border border-[#88A5B7]/25 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-3">
+          <div className="bg-[#112532] p-4 sm:p-5 rounded-2xl border border-[#88A5B7]/25 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#88A5B7]/20 pb-3">
               <h3 className="text-xs sm:text-sm font-black text-white flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-400" />
+                <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>لاگ زنده فراخوانی ابزارهای MCP و دستورات هوش مصنوعی مولد</span>
               </h3>
               <span className="text-[11px] font-mono text-[#88A5B7]">
@@ -935,7 +935,7 @@ const result = await response.json();`;
               </span>
             </div>
 
-            <div className="space-y-2 max-h-80 overflow-y-auto">
+            <div className="space-y-2 max-h-[min(20rem,45dvh)] overflow-y-auto">
               {executionLogs.map((log) => (
                 <div
                   key={log.id}

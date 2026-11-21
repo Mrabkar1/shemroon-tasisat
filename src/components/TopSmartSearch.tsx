@@ -396,7 +396,7 @@ export default function TopSmartSearch({ setCurrentTab, addToCart }: TopSmartSea
   };
 
   return (
-    <div ref={containerRef} className="relative w-full sm:w-64 lg:w-72">
+    <div ref={containerRef} className="relative w-full md:w-52 lg:w-64 xl:w-72 max-w-full min-w-0">
       {/* Search Input Bar */}
       <div
         className={`flex items-center w-full h-9 px-2.5 rounded-xl bg-[#183142]/95 border transition-all duration-200 ${
@@ -457,7 +457,7 @@ export default function TopSmartSearch({ setCurrentTab, addToCart }: TopSmartSea
 
       {/* Smart Dropdown Results Panel */}
       {isOpen && (
-        <div className="absolute right-0 left-0 sm:left-auto w-full sm:w-[420px] lg:w-[480px] max-w-[calc(100vw-1.5rem)] mt-2 bg-[#0e1e29] border border-[#88A5B7]/35 rounded-2xl shadow-2xl z-50 overflow-hidden text-right animate-fade-in max-h-[78vh] flex flex-col">
+        <div className="absolute right-0 left-0 sm:left-auto w-full sm:w-[min(460px,calc(100vw-2rem))] max-w-[calc(100vw-1.5rem)] mt-2 bg-[#0e1e29] border border-[#88A5B7]/35 rounded-2xl shadow-2xl z-50 overflow-hidden text-right animate-fade-in max-h-[75dvh] flex flex-col">
           {/* Top Bar: Suggested Chips when query is empty, or AI Trigger when typing */}
           <div className="p-3 bg-[#112532] border-b border-[#88A5B7]/20">
             {!query.trim() ? (
@@ -530,7 +530,7 @@ export default function TopSmartSearch({ setCurrentTab, addToCart }: TopSmartSea
             {/* 1. Smart Area / Meterage Calculation Banner (if user typed e.g. "150 متر") */}
             {areaRecommendation && (
               <div className="p-3.5 rounded-xl bg-gradient-to-l from-[#183142] to-[#112532] border border-[#F4B044]/40 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-[#F4B044] flex items-center gap-1.5">
                     <Calculator className="w-4 h-4" />
                     محاسبه هوشمند ظرفیت برای متراژ {areaRecommendation.sqm.toLocaleString("fa-IR")} متر مربع
@@ -634,7 +634,7 @@ export default function TopSmartSearch({ setCurrentTab, addToCart }: TopSmartSea
               </div>
 
               {matchedProducts.length === 0 ? (
-                <div className="p-3 rounded-xl bg-[#183142]/50 border border-[#88A5B7]/15 text-xs text-[#88A5B7] flex items-center justify-between">
+                <div className="p-3 rounded-xl bg-[#183142]/50 border border-[#88A5B7]/15 text-xs text-[#88A5B7] flex flex-wrap items-center justify-between gap-2">
                   <span>محصولی با این عبارت در فیلتر مستقیم یافت نشد.</span>
                   <button
                     type="button"
@@ -649,7 +649,7 @@ export default function TopSmartSearch({ setCurrentTab, addToCart }: TopSmartSea
                   {matchedProducts.map((product) => (
                     <div
                       key={product.id}
-                      className="p-2.5 rounded-xl bg-[#183142]/75 hover:bg-[#183142] border border-[#88A5B7]/20 hover:border-[#F4B044]/40 transition-all flex items-center justify-between gap-3"
+                      className="p-2.5 rounded-xl bg-[#183142]/75 hover:bg-[#183142] border border-[#88A5B7]/20 hover:border-[#F4B044]/40 transition-all flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3"
                     >
                       <div
                         onClick={() => handleSelectProduct(product, true)}

@@ -402,21 +402,21 @@ export default function MaintenanceCalendar({
   };
 
   return (
-    <div className="space-y-6" id="customer-maintenance-calendar-section">
+    <div className="space-y-6 min-w-0" id="customer-maintenance-calendar-section">
       {/* Top Header & KPI Strip */}
-      <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-6">
+      <div className="bg-white dark:bg-[#112532] p-4 sm:p-6 lg:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-6 min-w-0">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/15 border border-[#E0680E]/30 flex items-center justify-center text-[#E0680E]">
+              <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/15 border border-[#E0680E]/30 flex items-center justify-center text-[#E0680E] shrink-0">
                 <CalendarDays className="w-5 h-5" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white">
                     تقویم هوشمند سرویس و نگهداری دوره‌ای (Maintenance Calendar)
                   </h2>
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/30">
+                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/30 shrink-0">
                     گذشته و پیش‌رو
                   </span>
                 </div>
@@ -428,12 +428,12 @@ export default function MaintenanceCalendar({
           </div>
 
           {/* View Mode Switcher & Scope Filter */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex p-1 rounded-2xl bg-slate-100 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex flex-wrap p-1 rounded-2xl bg-slate-100 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20">
               <button
                 type="button"
                 onClick={() => setViewMode("calendar")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   viewMode === "calendar"
                     ? "bg-[#112532] dark:bg-[#E0680E] text-white shadow-sm"
                     : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
@@ -445,7 +445,7 @@ export default function MaintenanceCalendar({
               <button
                 type="button"
                 onClick={() => setViewMode("split_timeline")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   viewMode === "split_timeline"
                     ? "bg-[#112532] dark:bg-[#E0680E] text-white shadow-sm"
                     : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
@@ -639,21 +639,21 @@ export default function MaintenanceCalendar({
 
       {/* MAIN CALENDAR VIEW OR SPLIT TIMELINE VIEW */}
       {viewMode === "calendar" ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
           {/* 8-Column Interactive Monthly Calendar Grid */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#112532] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md overflow-hidden">
+          <div className="lg:col-span-8 min-w-0 bg-white dark:bg-[#112532] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md overflow-hidden">
             {/* Calendar Month Navigation Bar */}
-            <div className="p-5 sm:p-6 bg-slate-50/70 dark:bg-[#183142]/60 border-b border-slate-200/80 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
+            <div className="p-4 sm:p-6 bg-slate-50/70 dark:bg-[#183142]/60 border-b border-slate-200/80 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={handlePrevMonth}
-                  className="p-2.5 rounded-xl bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 text-slate-700 dark:text-slate-200 hover:border-[#E0680E] hover:text-[#E0680E] transition-colors cursor-pointer"
+                  className="p-2.5 rounded-xl bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 text-slate-700 dark:text-slate-200 hover:border-[#E0680E] hover:text-[#E0680E] transition-colors cursor-pointer shrink-0"
                   title="ماه قبل"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
-                <div className="text-center min-w-[150px]">
+                <div className="text-center min-w-[120px] sm:min-w-[150px]">
                   <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                     {PERSIAN_MONTHS[currentMonth - 1]} {toPersianDigits(currentYear)}
                   </h3>
@@ -664,14 +664,14 @@ export default function MaintenanceCalendar({
                 <button
                   type="button"
                   onClick={handleNextMonth}
-                  className="p-2.5 rounded-xl bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 text-slate-700 dark:text-slate-200 hover:border-[#E0680E] hover:text-[#E0680E] transition-colors cursor-pointer"
+                  className="p-2.5 rounded-xl bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 text-slate-700 dark:text-slate-200 hover:border-[#E0680E] hover:text-[#E0680E] transition-colors cursor-pointer shrink-0"
                   title="ماه بعد"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleJumpToToday}
@@ -690,21 +690,23 @@ export default function MaintenanceCalendar({
               </div>
             </div>
 
-            {/* 7-Column Weekday Headers */}
-            <div className="grid grid-cols-7 border-b border-slate-200/80 dark:border-[#88A5B7]/20 bg-slate-100/60 dark:bg-[#0d1d27]/60">
-              {PERSIAN_WEEKDAYS.map((day) => (
-                <div
-                  key={day.full}
-                  className="py-3 text-center text-[11px] sm:text-xs font-black text-slate-600 dark:text-[#88A5B7]"
-                >
-                  <span className="hidden sm:inline">{day.full}</span>
-                  <span className="sm:hidden">{day.short}</span>
+            <div className="overflow-x-auto">
+              <div className="min-w-[540px]">
+                {/* 7-Column Weekday Headers */}
+                <div className="grid grid-cols-7 border-b border-slate-200/80 dark:border-[#88A5B7]/20 bg-slate-100/60 dark:bg-[#0d1d27]/60">
+                  {PERSIAN_WEEKDAYS.map((day) => (
+                    <div
+                      key={day.full}
+                      className="py-3 text-center text-[11px] sm:text-xs font-black text-slate-600 dark:text-[#88A5B7]"
+                    >
+                      <span className="hidden sm:inline">{day.full}</span>
+                      <span className="sm:hidden">{day.short}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
 
-            {/* Calendar Days Matrix */}
-            <div className="grid grid-cols-7 auto-rows-fr divide-x divide-x-reverse divide-y divide-slate-200/70 dark:divide-[#88A5B7]/15">
+                {/* Calendar Days Matrix */}
+                <div className="grid grid-cols-7 auto-rows-fr divide-x divide-x-reverse divide-y divide-slate-200/70 dark:divide-[#88A5B7]/15">
               {calendarDays.map((cell, idx) => {
                 if (cell.day === null || !cell.formattedDate) {
                   return (
@@ -809,11 +811,13 @@ export default function MaintenanceCalendar({
                 );
               })}
             </div>
+              </div>
+            </div>
           </div>
 
           {/* 4-Column Selected Day Appointment Inspector & Quick Actions */}
-          <div className="lg:col-span-4 bg-white dark:bg-[#112532] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="lg:col-span-4 min-w-0 bg-white dark:bg-[#112532] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md p-4 sm:p-6 space-y-5 lg:sticky lg:top-24">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <span className="text-[11px] font-bold text-[#E0680E] dark:text-[#F4B044] block">
                   جزئیات روز انتخاب‌شده در تقویم
@@ -962,10 +966,10 @@ export default function MaintenanceCalendar({
         </div>
       ) : (
         /* SPLIT CHRONOLOGICAL VIEW: UPCOMING VS PAST APPOINTMENTS */
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
           {/* Upcoming Scheduled Appointments Column */}
-          <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="min-w-0 bg-white dark:bg-[#112532] p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
                 <span className="w-3 h-3 rounded-full bg-sky-500" />
                 <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
@@ -1048,8 +1052,8 @@ export default function MaintenanceCalendar({
           </div>
 
           {/* Past Completed Appointments Column */}
-          <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="min-w-0 bg-white dark:bg-[#112532] p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-md space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
                 <span className="w-3 h-3 rounded-full bg-emerald-500" />
                 <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">

@@ -368,10 +368,10 @@ export default function AdminInventoryCards({
   }, [enrichedItems]);
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 relative">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 relative min-w-0">
       {/* Floating Automated Low-Stock Toast Notification Stack */}
       {toastAlerts.length > 0 && (
-        <div className="fixed bottom-6 left-6 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+        <div className="fixed bottom-24 md:bottom-6 left-3 right-3 sm:right-auto sm:left-6 z-50 flex flex-col gap-2.5 max-w-[calc(100vw-1.5rem)] sm:max-w-sm w-auto pointer-events-none">
           {toastAlerts.map((alert) => (
             <div
               key={alert.id}
@@ -443,12 +443,12 @@ export default function AdminInventoryCards({
 
       {/* Section Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-11 h-11 rounded-2xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center shrink-0">
             <Boxes className="w-6 h-6" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                 پایش موجودی لحظه‌ای انبار و هشدارهای کمبود کالا
               </h3>
@@ -626,8 +626,8 @@ export default function AdminInventoryCards({
 
       {/* 4 Top Summary Display Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between">
-          <div className="space-y-1">
+        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between gap-3 min-w-0">
+          <div className="space-y-1 min-w-0">
             <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] block">موجودی کل انبار</span>
             <span className="text-xl font-black text-slate-900 dark:text-white font-mono">
               {stats.totalUnits.toLocaleString("fa-IR")} دستگاه
@@ -641,8 +641,8 @@ export default function AdminInventoryCards({
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/25 flex items-center justify-between">
-          <div className="space-y-1">
+        <div className="p-4 rounded-2xl bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/25 flex items-center justify-between gap-3 min-w-0">
+          <div className="space-y-1 min-w-0">
             <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold block">
               کالاهای با موجودی نرمال
             </span>
@@ -658,8 +658,8 @@ export default function AdminInventoryCards({
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/30 flex items-center justify-between">
-          <div className="space-y-1">
+        <div className="p-4 rounded-2xl bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/30 flex items-center justify-between gap-3 min-w-0">
+          <div className="space-y-1 min-w-0">
             <span className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold block">
               هشدار کمبود موجودی
             </span>
@@ -675,8 +675,8 @@ export default function AdminInventoryCards({
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-red-500/5 dark:bg-red-950/25 border border-red-500/30 flex items-center justify-between">
-          <div className="space-y-1">
+        <div className="p-4 rounded-2xl bg-red-500/5 dark:bg-red-950/25 border border-red-500/30 flex items-center justify-between gap-3 min-w-0">
+          <div className="space-y-1 min-w-0">
             <span className="text-[11px] text-red-700 dark:text-red-300 font-semibold block">
               وضعیت بحرانی (نیاز به شارژ فوری)
             </span>
@@ -775,7 +775,7 @@ export default function AdminInventoryCards({
         {filteredItems.map(({ product, record, status, fillPercent }) => (
           <div
             key={product.id}
-            className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-4 ${
+            className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-4 min-w-0 ${
               status === "critical"
                 ? "bg-red-500/5 dark:bg-[#183142] border-red-500/40"
                 : status === "low"
@@ -784,8 +784,8 @@ export default function AdminInventoryCards({
             }`}
           >
             {/* Card Top */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg bg-[#E0680E]/15 text-[#E0680E]">
                   {product.categoryLabel || product.category}
                 </span>
@@ -814,9 +814,9 @@ export default function AdminInventoryCards({
                 {product.persianName}
               </h4>
 
-              <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#88A5B7]">
-                <span>موقعیت: {record.warehouseZone}</span>
-                <span className="font-mono">{product.capacity}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7]">
+                <span className="truncate min-w-0">موقعیت: {record.warehouseZone}</span>
+                <span className="font-mono shrink-0">{product.capacity}</span>
               </div>
             </div>
 

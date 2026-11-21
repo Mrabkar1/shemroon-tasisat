@@ -127,8 +127,8 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
   const selectedStep = steps[selectedStepIdx];
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-950 rounded-3xl p-5 sm:p-7 border border-slate-200/60 dark:border-slate-800/80 shadow-inner">
-      <div className="flex justify-between items-center mb-6">
+    <div className="bg-slate-50 dark:bg-slate-950 rounded-3xl p-4 sm:p-7 border border-slate-200/60 dark:border-slate-800/80 shadow-inner min-w-0">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-emerald-500 animate-pulse" />
           <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">سیر تکامل و خط تولید زنده</h3>
@@ -142,14 +142,14 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
       </div>
 
       {/* Progress Line and Circles Container */}
-      <div className="relative my-8 px-4 sm:px-8">
+      <div className="relative my-8 px-2 sm:px-8">
         
         {/* Horizontal Line Background */}
-        <div className="absolute top-1/2 left-4 sm:left-8 right-4 sm:right-8 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full -translate-y-1/2"></div>
+        <div className="absolute top-1/2 left-2 sm:left-8 right-2 sm:right-8 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full -translate-y-1/2"></div>
         
         {/* Horizontal Line Active Progress */}
         <motion.div 
-          className="absolute top-1/2 right-4 sm:right-8 h-1.5 bg-emerald-500 dark:bg-emerald-400 rounded-full -translate-y-1/2 origin-right"
+          className="absolute top-1/2 right-2 sm:right-8 h-1.5 bg-emerald-500 dark:bg-emerald-400 rounded-full -translate-y-1/2 origin-right"
           initial={{ width: "0%" }}
           animate={{ width: `${getProgressWidth()}%` }}
           transition={{ duration: 1, ease: "easeOut" }}
@@ -160,7 +160,6 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
           {steps.map((step, idx) => {
             const isCompleted = idx < currentWeight;
             const isCurrent = idx === currentWeight;
-            const isFuture = idx > currentWeight;
             const StepIcon = step.icon;
 
             return (
@@ -168,7 +167,7 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
                 <button
                   type="button"
                   onClick={() => setSelectedStepIdx(idx)}
-                  className={`relative w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center border-4 transition-all cursor-pointer ${
+                  className={`relative w-9 h-9 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border-4 transition-all cursor-pointer ${
                     isCompleted
                       ? "bg-emerald-500 border-white dark:border-slate-900 text-white shadow-emerald-200 dark:shadow-none shadow-md"
                       : isCurrent
@@ -176,7 +175,7 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
                       : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600 shadow-sm"
                   }`}
                 >
-                  <StepIcon className={`w-4.5 h-4.5 sm:w-5.5 sm:h-5.5 ${isCurrent ? "animate-pulse" : ""}`} />
+                  <StepIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${isCurrent ? "animate-pulse" : ""}`} />
                   
                   {/* Small step index badge */}
                   <span className="absolute -top-2.5 -right-1 bg-slate-900 dark:bg-slate-800 text-white text-[8px] font-mono px-1 rounded">
@@ -191,7 +190,7 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
 
                 {/* Vertical helper on click indicator */}
                 {selectedStepIdx === idx && (
-                  <div className="absolute top-12 sm:top-14 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[8px] border-l-transparent border-r-transparent border-b-slate-100 dark:border-b-slate-900 mt-1"></div>
+                  <div className="absolute top-10 sm:top-13 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[8px] border-l-transparent border-r-transparent border-b-slate-100 dark:border-b-slate-900 mt-1"></div>
                 )}
 
                 {/* Step Short Label */}
@@ -210,6 +209,9 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
             );
           })}
         </div>
+        <p className="sm:hidden text-center text-[11px] font-bold text-[#E0680E] dark:text-[#F4B044] mt-3">
+          مرحله {selectedStepIdx + 1}: {selectedStep.label}
+        </p>
       </div>
 
       {/* Selected Step Detail Panel (With animated tabs transition) */}
@@ -296,7 +298,7 @@ export default function OrderTimeline({ status, createdAt, orderId }: OrderTimel
         </div>
 
         {/* Small Sandbox Interactive Hint */}
-        <div className="flex justify-between items-center text-[9px] text-slate-400 dark:text-slate-500 pt-3.5 border-t border-slate-100 dark:border-slate-800 mt-4 font-mono">
+        <div className="flex flex-wrap justify-between items-center gap-2 text-[9px] text-slate-400 dark:text-slate-500 pt-3.5 border-t border-slate-100 dark:border-slate-800 mt-4 font-mono">
           <span>کد پیگیری پیش‌فاکتور: {orderId}</span>
           <span className="bg-[#E0680E]/10 text-[#E0680E] px-1.5 py-0.5 rounded font-sans font-bold">
             💡 نکته: برای مشاهده جزییات هر مرحله روی آیکون بالا کلیک کنید.

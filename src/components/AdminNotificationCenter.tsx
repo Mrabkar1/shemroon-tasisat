@@ -131,10 +131,10 @@ export default function AdminNotificationCenter({
   };
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 min-w-0">
       {/* Header & Global Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-[#E0680E] text-white flex items-center justify-center shadow-lg shadow-[#E0680E]/25 relative shrink-0">
             <BellRing className="w-6 h-6" />
             {counts.unread > 0 && (
@@ -143,8 +143,8 @@ export default function AdminNotificationCenter({
               </span>
             )}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                 مرکز اعلان‌ها و گزارش رویدادهای سیستم (Notification Center)
               </h3>
@@ -184,12 +184,12 @@ export default function AdminNotificationCenter({
       </div>
 
       {/* 4 Summary Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div
           onClick={() => setSelectedCategory("unread")}
-          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between cursor-pointer hover:border-[#E0680E]/50 transition-all"
+          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between gap-3 min-w-0 cursor-pointer hover:border-[#E0680E]/50 transition-all"
         >
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] block">
               اعلان‌های در انتظار بررسی
             </span>
@@ -197,16 +197,16 @@ export default function AdminNotificationCenter({
               {counts.unread.toLocaleString("fa-IR")} مورد
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5" />
           </div>
         </div>
 
         <div
           onClick={() => setSelectedCategory("user_registration")}
-          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between cursor-pointer hover:border-blue-500/50 transition-all"
+          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between gap-3 min-w-0 cursor-pointer hover:border-blue-500/50 transition-all"
         >
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] block">
               ثبت‌نام کاربران جدید
             </span>
@@ -214,16 +214,16 @@ export default function AdminNotificationCenter({
               {counts.users.toLocaleString("fa-IR")} رویداد
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
           </div>
         </div>
 
         <div
           onClick={() => setSelectedCategory("low_stock")}
-          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between cursor-pointer hover:border-amber-500/50 transition-all"
+          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between gap-3 min-w-0 cursor-pointer hover:border-amber-500/50 transition-all"
         >
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] block">
               هشدارهای کمبود موجودی
             </span>
@@ -231,16 +231,16 @@ export default function AdminNotificationCenter({
               {counts.lowStock.toLocaleString("fa-IR")} هشدار
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
             <Package className="w-5 h-5" />
           </div>
         </div>
 
         <div
           onClick={() => setSelectedCategory("service_completed")}
-          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between cursor-pointer hover:border-emerald-500/50 transition-all"
+          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200/80 dark:border-[#88A5B7]/20 flex items-center justify-between gap-3 min-w-0 cursor-pointer hover:border-emerald-500/50 transition-all"
         >
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <span className="text-[11px] text-slate-500 dark:text-[#88A5B7] block">
               سرویس‌های تکمیل‌شده
             </span>
@@ -248,7 +248,7 @@ export default function AdminNotificationCenter({
               {counts.completedServices.toLocaleString("fa-IR")} پرونده
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
             <Wrench className="w-5 h-5" />
           </div>
         </div>
@@ -335,7 +335,7 @@ export default function AdminNotificationCenter({
           </p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-[480px] overflow-y-auto pr-1">
+        <div className="space-y-3 max-h-[min(480px,62dvh)] overflow-y-auto pr-1">
           {filteredNotifications.map((item) => {
             const meta = getCategoryBadge(item.category);
             const Icon = meta.icon;
@@ -383,7 +383,7 @@ export default function AdminNotificationCenter({
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/50 dark:border-[#88A5B7]/15">
+                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/50 dark:border-[#88A5B7]/15">
                   {item.targetTab && (
                     <button
                       type="button"

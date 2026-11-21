@@ -542,7 +542,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
   return (
     <>
       {/* 1. Floating Circular Button ("هوش مصنوعی") positioned directly ABOVE the SupportChat FAB */}
-      <div className="fixed bottom-[134px] md:bottom-24 left-3.5 sm:left-4 md:left-6 z-30 no-print flex flex-col items-center">
+      <div className="fixed bottom-[142px] md:bottom-24 left-3 sm:left-4 md:left-6 z-30 no-print flex flex-col items-center">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
@@ -585,7 +585,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
       {isOpen && (
         <div
           id="public-ai-assistant-modal"
-          className="fixed bottom-20 md:bottom-28 left-3 right-3 sm:left-24 sm:right-auto z-50 w-auto sm:w-[460px] max-w-[calc(100vw-1.5rem)] h-[590px] max-h-[78vh] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right"
+          className="fixed bottom-22 md:bottom-28 left-3 right-3 sm:left-24 sm:right-auto z-50 w-auto sm:w-[min(460px,calc(100vw-7.5rem))] max-w-[calc(100vw-1.5rem)] h-[min(590px,74dvh)] max-h-[calc(100dvh-7rem)] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right"
           dir="rtl"
         >
           {/* Top Header */}
@@ -622,42 +622,42 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
 
           {/* Mode Tabs */}
           <div className="bg-slate-50 dark:bg-[#112532] px-3 py-2 border-b border-slate-200/70 dark:border-[#88A5B7]/20 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 bg-slate-200/70 dark:bg-[#0e1e29] p-1 rounded-xl w-full">
+            <div className="flex items-center gap-1 bg-slate-200/70 dark:bg-[#0e1e29] p-1 rounded-xl w-full overflow-x-auto scrollbar-none">
               <button
                 type="button"
                 onClick={() => setActiveMode("assistant")}
-                className={`flex-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                className={`flex-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap shrink-0 ${
                   activeMode === "assistant"
                     ? "bg-[#E0680E] text-white shadow-sm"
                     : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                <Bot className="w-3 h-3" />
+                <Bot className="w-3 h-3 shrink-0" />
                 <span>گفتگوی هوشمند</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveMode("inventory")}
-                className={`flex-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                className={`flex-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap shrink-0 ${
                   activeMode === "inventory"
                     ? "bg-[#E0680E] text-white shadow-sm"
                     : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                <PackageCheck className="w-3 h-3" />
+                <PackageCheck className="w-3 h-3 shrink-0" />
                 <span>موجودی ({inventorySummary.inStockCount})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveMode("rag")}
-                className={`flex-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                className={`flex-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap shrink-0 ${
                   activeMode === "rag"
                     ? "bg-[#E0680E] text-white shadow-sm"
                     : "text-slate-600 dark:text-[#88A5B7] hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                <Layers className="w-3 h-3" />
-                <span>اطلاعیه وتخفیفات</span>
+                <Layers className="w-3 h-3 shrink-0" />
+                <span>اطلاعیه و تخفیفات</span>
               </button>
             </div>
           </div>
@@ -944,11 +944,11 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                       {prod.description}
                     </p>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[#88A5B7]/20">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#88A5B7]/20">
                       <span className="text-xs font-mono font-black text-[#E0680E] dark:text-[#F4B044]">
                         {prod.priceFormatted}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() =>
@@ -980,7 +980,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                     <span className="text-[10px] font-extrabold text-slate-500 dark:text-[#88A5B7] block">
                       بخش‌های عمومی سایت:
                     </span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {publicPages.map((pg) => (
                         <button
                           key={pg.id}
@@ -1063,7 +1063,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                   <Settings className="w-3.5 h-3.5 text-cyan-500" />
                   <span>تنظیمات زنده سایت (`siteSettings`) و آمار انبار</span>
                 </h4>
-                <div className="grid grid-cols-2 gap-2 text-[10px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
                   <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-200/60 dark:border-[#88A5B7]/20">
                     <span className="text-slate-400 block">موجودی کل انبار:</span>
                     <span className="font-black text-emerald-600 dark:text-emerald-400">

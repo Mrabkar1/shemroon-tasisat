@@ -868,7 +868,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
   }, [keywordSuggestions]);
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6 text-right dir-rtl">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-6 lg:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6 text-right dir-rtl min-w-0">
       {/* Header Row: Title, Visual Connection Status Indicator & Primary Scan Action */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5">
         <div className="space-y-2">
@@ -1065,13 +1065,13 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
       {auditResult && (
         <div className="space-y-6">
           {/* Top 4 Audit KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#88A5B7]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
                 <span>امتیاز کل ممیزی سایت</span>
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
               </div>
-              <div className="text-2xl font-black font-mono text-emerald-500">
+              <div className="text-xl sm:text-2xl font-black font-mono text-emerald-500">
                 {auditResult.compositeScore}%
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1079,12 +1079,12 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               </p>
             </div>
 
-            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#88A5B7]">
+            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
                 <span>کلیدواژه‌های سطح ۱ (اولویت فوری)</span>
-                <Flame className="w-4 h-4 text-[#E0680E]" />
+                <Flame className="w-4 h-4 text-[#E0680E] shrink-0" />
               </div>
-              <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+              <div className="text-lg sm:text-2xl font-black font-mono text-slate-900 dark:text-white">
                 {tieredBuckets.tier_1.length} از {totalSuggestedKeywordsCount} عبارت
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1092,12 +1092,12 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               </p>
             </div>
 
-            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#88A5B7]">
+            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
                 <span>کاتالوگ محصولات و صفحات</span>
-                <Package className="w-4 h-4 text-[#F4B044]" />
+                <Package className="w-4 h-4 text-[#F4B044] shrink-0" />
               </div>
-              <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+              <div className="text-lg sm:text-2xl font-black font-mono text-slate-900 dark:text-white">
                 {auditResult.summary.totalProductsScanned} محصول · {auditResult.summary.totalPagesScanned} صفحه
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1105,12 +1105,12 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               </p>
             </div>
 
-            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#88A5B7]">
+            <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
                 <span>زمان اسکن و وضعیت فیدها</span>
-                <Clock className="w-4 h-4 text-indigo-400" />
+                <Clock className="w-4 h-4 text-indigo-400 shrink-0" />
               </div>
-              <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+              <div className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white">
                 {auditResult.scanDurationMs} ms
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1247,8 +1247,8 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
-              <div className="md:w-64 shrink-0">
+            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 min-w-0">
+              <div className="md:w-64 shrink-0 min-w-0">
                 <select
                   value={competitorTargetRoute}
                   onChange={(e) => setCompetitorTargetRoute(e.target.value)}
@@ -1262,7 +1262,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                 </select>
               </div>
 
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="url"
@@ -1303,7 +1303,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               {/* Top Score Comparison Battle Banner */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {/* Our Page Score Card */}
-                <div className="bg-emerald-500/5 border border-emerald-500/30 p-5 rounded-2xl space-y-2">
+                <div className="bg-emerald-500/5 border border-emerald-500/30 p-5 rounded-2xl space-y-2 min-w-0">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-black text-emerald-500">
                       صفحه فعلی شما (شمرون تاسیسات)
@@ -1327,7 +1327,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                 </div>
 
                 {/* Center Verdict & Delta Card */}
-                <div className="bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 p-5 rounded-2xl flex flex-col justify-between gap-2">
+                <div className="bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 p-5 rounded-2xl flex flex-col justify-between gap-2 min-w-0">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-500 dark:text-slate-400">
                       نتیجه مقایسه Agentic AI
@@ -1363,7 +1363,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                 </div>
 
                 {/* Competitor Page Score Card */}
-                <div className="bg-amber-500/5 border border-amber-500/30 p-5 rounded-2xl space-y-2">
+                <div className="bg-amber-500/5 border border-amber-500/30 p-5 rounded-2xl space-y-2 min-w-0">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-black text-amber-500">
                       صفحه رقیب ({competitorReport.competitor.domain})
@@ -1397,10 +1397,10 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               {/* Chart + Technical Metadata Diff Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* 5-Dimension Grouped BarChart: Our Page vs Competitor */}
-                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3">
+                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3 min-w-0">
                   <div>
                     <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                      <BarChart3 className="w-4 h-4 text-[#E0680E]" />
+                      <BarChart3 className="w-4 h-4 text-[#E0680E] shrink-0" />
                       <span>نمودار مقایسه‌ای ۵ شاخص کلیدی سئو و AEO (شما در برابر رقیب)</span>
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1408,7 +1408,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                     </p>
                   </div>
 
-                  <div className="h-64 w-full dir-ltr">
+                  <div className="h-[clamp(230px,30dvh,320px)] w-full min-w-0 dir-ltr">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={competitorReport.dimensionComparisons}
@@ -1471,13 +1471,13 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                 </div>
 
                 {/* Side-by-Side Technical & Metadata Comparison Table */}
-                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3">
+                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3 min-w-0">
                   <h4 className="text-sm font-black text-slate-900 dark:text-white">
                     جدول کالبدشکافی فنی و متادیتا (Side-by-Side Audit)
                   </h4>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-right text-xs border-collapse">
+                    <table className="w-full min-w-[520px] text-right text-xs border-collapse">
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[11px]">
                           <th className="py-2 font-bold">شاخص سئو / فنی</th>
@@ -1560,7 +1560,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               {/* Competitor Keyword Gaps & Outranking Action Cards */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* Keyword Gaps Discovered from Competitor */}
-                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3">
+                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3 min-w-0">
                   <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <Target className="w-4 h-4 text-[#E0680E]" />
                     <span>شکاف کلیدواژه‌ای کشف‌شده از صفحه رقیب (Keyword Gaps)</span>
@@ -1571,7 +1571,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                         key={i}
                         className="p-3.5 bg-white dark:bg-[#112532] rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs"
                       >
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-black text-slate-900 dark:text-white">
                             «{gap.keyword}»
                           </span>
@@ -1591,7 +1591,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                 </div>
 
                 {/* Actionable Outranking Recommendations with 1-Click Apply */}
-                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3">
+                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3 min-w-0">
                   <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-emerald-500" />
                     <span>راهکارهای عملیاتی ایجنت برای پیشی گرفتن از رقیب</span>
@@ -1602,7 +1602,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                         key={rec.id}
                         className="p-4 bg-white dark:bg-[#112532] rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs"
                       >
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-black text-slate-900 dark:text-white">
                             {rec.title}
                           </span>
@@ -1614,8 +1614,8 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                           {rec.description}
                         </p>
                         {rec.suggestedTitle && (
-                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                            <span className="text-[11px] text-slate-400 truncate">
+                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                            <span className="text-[11px] text-slate-400 truncate min-w-0">
                               تگ پیشنهادی: {rec.suggestedTitle}
                             </span>
                             <button
@@ -1652,7 +1652,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                     <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
                       نحوه نمایش و اولویت‌بندی:
                     </label>
-                    <div className="flex items-center gap-1 bg-white dark:bg-[#112532] p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-[#112532] p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px]">
                       <button
                         type="button"
                         onClick={() => setKeywordViewMode("tiered")}
@@ -1681,14 +1681,14 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                   </div>
 
                   {/* Product Filter */}
-                  <div>
+                  <div className="min-w-0 max-w-full">
                     <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
                       فیلتر صفحه محصول:
                     </label>
                     <select
                       value={selectedProductId}
                       onChange={(e) => setSelectedProductId(e.target.value)}
-                      className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                      className="w-full sm:w-auto max-w-full bg-white dark:bg-[#112532] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
                     >
                       <option value="all">همه محصولات کاتالوگ ({keywordSuggestions.length})</option>
                       {keywordSuggestions.map((prod) => (
@@ -1704,7 +1704,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                     <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
                       قصد جستجو (Search Intent):
                     </label>
-                    <div className="flex items-center gap-1 bg-white dark:bg-[#112532] p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-[#112532] p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px]">
                       {[
                         { id: "all", label: "همه" },
                         { id: "transactional", label: "خرید مستقیم" },
@@ -1764,7 +1764,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               </div>
 
               {/* Interactive Tier Selector Cards (Tier 1, Tier 2, Tier 3) */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
                 <button
                   type="button"
                   onClick={() => setSelectedTierFilter("all")}
@@ -1846,11 +1846,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               {/* Dual Prioritization Charts: Search Volume vs Conversion Potential */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* Chart 1: Tiered Comparison Bar Chart (Search Volume & Conversion Potential) */}
-                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3">
+                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                        <BarChart3 className="w-4 h-4 text-[#E0680E]" />
+                        <BarChart3 className="w-4 h-4 text-[#E0680E] shrink-0" />
                         <span>نمودار حجم جستجوی ماهانه و پتانسیل تبدیل به تفکیک سطح اولویت</span>
                       </h4>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1859,7 +1859,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                     </div>
                   </div>
 
-                  <div className="h-64 w-full dir-ltr">
+                  <div className="h-[clamp(230px,30dvh,320px)] w-full min-w-0 dir-ltr">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={tierComparisonChartData}
@@ -1955,11 +1955,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                 </div>
 
                 {/* Chart 2: Search Volume vs Conversion Potential Matrix (ScatterChart) */}
-                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3">
+                <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4 text-emerald-500" />
+                        <TrendingUp className="w-4 h-4 text-emerald-500 shrink-0" />
                         <span>ماتریس اولویت‌بندی: حجم جستجو در برابر پتانسیل تبدیل</span>
                       </h4>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1968,7 +1968,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                     </div>
                   </div>
 
-                  <div className="h-64 w-full dir-ltr">
+                  <div className="h-[clamp(230px,30dvh,320px)] w-full min-w-0 dir-ltr">
                     <ResponsiveContainer width="100%" height="100%">
                       <ScatterChart
                         margin={{ top: 12, right: 20, bottom: 10, left: 0 }}
@@ -2161,7 +2161,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                                     </div>
 
                                     {/* Visual Bars for Search Volume & Conversion Potential */}
-                                    <div className="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-[#183142] p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-[#183142] p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
                                       <div className="space-y-1">
                                         <div className="flex items-center justify-between text-[10px]">
                                           <span className="text-slate-500 dark:text-slate-400">
@@ -2206,8 +2206,8 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                                     </p>
                                   </div>
 
-                                  <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
-                                    <div className="text-slate-500 dark:text-slate-400 truncate">
+                                  <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                    <div className="text-slate-500 dark:text-slate-400 truncate min-w-0">
                                       <span>جایگاه: </span>
                                       <span className="font-bold text-slate-700 dark:text-slate-200">
                                         {kw.recommendedPlacement}
@@ -2376,8 +2376,8 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
                                 </p>
                               </div>
 
-                              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
-                                <div className="text-slate-500 dark:text-slate-400 truncate">
+                              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <div className="text-slate-500 dark:text-slate-400 truncate min-w-0">
                                   <span>جایگاه پیشنهادی: </span>
                                   <span className="font-bold text-slate-700 dark:text-slate-200">
                                     {kw.recommendedPlacement}
@@ -2414,7 +2414,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
           {/* Tab 1: Routes Audit Table */}
           {activeResultTab === "routes" && (
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs border-collapse">
+              <table className="w-full min-w-[680px] text-right text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[11px]">
                     <th className="py-2.5 pr-2 font-bold">صفحه / مسیر</th>

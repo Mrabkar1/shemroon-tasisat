@@ -316,15 +316,15 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
   );
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-8 animate-fade-in min-w-0">
       {/* Top Summary Banner & Metrics */}
-      <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
+      <div className="bg-white dark:bg-[#112532] p-4 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-12 h-12 rounded-2xl bg-[#E0680E] text-white flex items-center justify-center shadow-lg shadow-[#E0680E]/25 shrink-0">
               <Percent className="w-6 h-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
                 مدیریت کدهای تخفیف و کمپین‌های تخفیف زمان‌دار محصولات
               </h2>
@@ -334,7 +334,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="px-4 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-right">
               <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block">کدهای تخفیف فعال</span>
               <span className="text-sm font-black font-mono text-emerald-600 dark:text-emerald-400">
@@ -352,9 +352,9 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
 
         {/* PART 1: TIMED PRODUCT DISCOUNTS (تخفیف‌های زمان‌دار روی محصولات فروشگاه) */}
         <div className="pt-4 border-t border-slate-200/70 dark:border-[#88A5B7]/15 space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <Flame className="w-5 h-5 text-[#E0680E]" />
+              <Flame className="w-5 h-5 text-[#E0680E] shrink-0" />
               <span>۱. اعمال تخفیف زمان‌دار روی محصولات فروشگاه (Flash Sales)</span>
             </h3>
             <span className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
@@ -365,9 +365,9 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
           {/* Timed Discount Form */}
           <form
             onSubmit={handleAddTimedDiscount}
-            className="p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 grid grid-cols-1 md:grid-cols-12 gap-4 items-end"
+            className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 grid grid-cols-1 md:grid-cols-12 gap-4 items-end min-w-0"
           >
-            <div className="md:col-span-4 space-y-1.5">
+            <div className="md:col-span-3 space-y-1.5 min-w-0">
               <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
                 انتخاب محصول از فروشگاه
               </label>
@@ -384,7 +384,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
               </select>
             </div>
 
-            <div className="md:col-span-3 space-y-1.5">
+            <div className="md:col-span-3 space-y-1.5 min-w-0">
               <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
                 عنوان جشنواره / کمپین تخفیف
               </label>
@@ -397,7 +397,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
               />
             </div>
 
-            <div className="md:col-span-2 space-y-1.5">
+            <div className="md:col-span-2 space-y-1.5 min-w-0">
               <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
                 درصد تخفیف (%)
               </label>
@@ -411,7 +411,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
               />
             </div>
 
-            <div className="md:col-span-1 space-y-1.5">
+            <div className="md:col-span-2 space-y-1.5 min-w-0">
               <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
                 مدت (ساعت)
               </label>
@@ -425,12 +425,12 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
               />
             </div>
 
-            <div className="md:col-span-2">
+            <div className="md:col-span-2 min-w-0">
               <button
                 type="submit"
                 className="w-full py-2.5 px-4 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-extrabold shadow-md shadow-[#E0680E]/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
-                <Timer className="w-4 h-4" />
+                <Timer className="w-4 h-4 shrink-0" />
                 <span>اعمال تخفیف زمان‌دار</span>
               </button>
             </div>
@@ -464,14 +464,14 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
               return (
                 <div
                   key={item.id}
-                  className={`p-5 rounded-2xl border transition-all flex flex-col justify-between gap-4 ${
+                  className={`p-5 rounded-2xl border transition-all flex flex-col justify-between gap-4 min-w-0 ${
                     isExpired
                       ? "bg-slate-100/60 dark:bg-[#183142]/40 border-slate-300 dark:border-slate-700 opacity-75"
                       : "bg-gradient-to-br from-slate-50 to-orange-50/30 dark:from-[#183142] dark:to-[#1f3749] border-[#E0680E]/35 shadow-sm"
                   }`}
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-3 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-[#E0680E] text-white flex items-center gap-1">
                         <Percent className="w-3 h-3" />
                         <span>{item.discountPercent}% تخفیف ویژه</span>
@@ -498,7 +498,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
                       </h4>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-white/80 dark:bg-[#112532]/80 border border-slate-200/60 dark:border-[#88A5B7]/20 flex items-center justify-between">
+                    <div className="p-3 rounded-xl bg-white/80 dark:bg-[#112532]/80 border border-slate-200/60 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-[10px] text-slate-400 block">قیمت اصلی:</span>
                         <span className="text-xs font-mono line-through text-slate-400">
@@ -516,7 +516,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200/60 dark:border-[#88A5B7]/15 flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-slate-200/60 dark:border-[#88A5B7]/15 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => handleExtendTimedDiscount(item.id, 24)}
@@ -543,10 +543,10 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
       </div>
 
       {/* PART 2: DISCOUNT CODES MANAGEMENT (مدیریت کدهای تخفیف) */}
-      <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
+      <div className="bg-white dark:bg-[#112532] p-4 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-            <Tag className="w-5 h-5 text-[#F4B044]" />
+            <Tag className="w-5 h-5 text-[#F4B044] shrink-0" />
             <span>۲. تعریف و مدیریت کدهای تخفیف (کوپن‌های خرید)</span>
           </h3>
           <span className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
@@ -557,9 +557,9 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
         {/* Create New Discount Code Form */}
         <form
           onSubmit={handleAddDiscountCode}
-          className="p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end"
+          className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/25 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end min-w-0"
         >
-          <div className="lg:col-span-2 space-y-1.5">
+          <div className="lg:col-span-2 space-y-1.5 min-w-0">
             <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
               کد تخفیف (لاتین)
             </label>
@@ -573,7 +573,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
             />
           </div>
 
-          <div className="lg:col-span-3 space-y-1.5">
+          <div className="lg:col-span-2 space-y-1.5 min-w-0">
             <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
               عنوان و شرح کد تخفیف
             </label>
@@ -587,7 +587,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
             />
           </div>
 
-          <div className="lg:col-span-2 space-y-1.5">
+          <div className="lg:col-span-2 space-y-1.5 min-w-0">
             <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
               نوع تخفیف
             </label>
@@ -601,7 +601,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
             </select>
           </div>
 
-          <div className="lg:col-span-2 space-y-1.5">
+          <div className="lg:col-span-2 space-y-1.5 min-w-0">
             <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
               {newCodeType === "percent" ? "درصد تخفیف" : "مبلغ تخفیف (تومان)"}
             </label>
@@ -614,7 +614,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
             />
           </div>
 
-          <div className="lg:col-span-1 space-y-1.5">
+          <div className="lg:col-span-2 space-y-1.5 min-w-0">
             <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
               سقف دفعات
             </label>
@@ -627,12 +627,12 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
             />
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 min-w-0">
             <button
               type="submit"
               className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               <span>ایجاد کد تخفیف</span>
             </button>
           </div>
@@ -643,15 +643,15 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
           {discountCodes.map((dc) => (
             <div
               key={dc.id}
-              className={`p-5 rounded-2xl border transition-all flex flex-col justify-between gap-4 ${
+              className={`p-5 rounded-2xl border transition-all flex flex-col justify-between gap-4 min-w-0 ${
                 dc.isActive
                   ? "bg-slate-50 dark:bg-[#183142] border-slate-200 dark:border-[#88A5B7]/30"
                   : "bg-slate-100/60 dark:bg-[#183142]/40 border-slate-200/50 dark:border-slate-800 opacity-65"
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="px-3 py-1 rounded-xl bg-[#112532] text-[#F4B044] font-mono font-black text-xs tracking-wider border border-[#F4B044]/30">
                       {dc.code}
                     </span>
@@ -685,7 +685,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 text-[11px]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 text-[11px]">
                 <div>
                   <span className="text-slate-400 dark:text-[#88A5B7] block text-[10px]">دفعات استفاده:</span>
                   <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -706,7 +706,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => handleToggleCodeActive(dc.id)}

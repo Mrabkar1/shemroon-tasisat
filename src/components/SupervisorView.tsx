@@ -518,19 +518,19 @@ export default function SupervisorView() {
   return (
     <div
       id="supervisor-container"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 animate-fade-in"
+      className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 md:py-12 min-w-0 animate-fade-in"
       dir="rtl"
     >
       {/* Header Banner specifically for HVAC Installers, Technicians & Contractors */}
-      <div className="bg-gradient-to-l from-[#112532] via-[#183142] to-[#112532] text-white rounded-3xl p-6 sm:p-8 mb-8 border border-[#88A5B7]/25 shadow-xl relative overflow-hidden">
-        <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-l from-[#112532] via-[#183142] to-[#112532] text-white rounded-3xl p-5 sm:p-8 mb-8 border border-[#88A5B7]/25 shadow-xl relative overflow-hidden">
+        <div className="absolute -left-16 -bottom-16 w-52 sm:w-64 h-52 sm:h-64 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative z-10">
-          <div className="space-y-2.5 max-w-3xl">
+          <div className="space-y-2.5 max-w-3xl min-w-0">
             <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 border border-[#F4B044]/40 text-[#F4B044] text-xs px-3.5 py-1.5 rounded-full font-bold">
-              <Hammer className="w-4 h-4" />
+              <Hammer className="w-4 h-4 shrink-0" />
               <span>ویژه استادکاران، نصاب‌ها، سرویس‌کاران موتورخانه و مجریان تاسیسات استان تهران</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-snug">
+            <h1 className="text-[clamp(1.25rem,1.05rem+1.1vw,1.875rem)] font-black tracking-tight text-white leading-snug">
               دریافت نمایندگی مجاز <span className="text-[#F4B044]">شمرون تاسیسات</span>
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed font-light">
@@ -637,17 +637,17 @@ export default function SupervisorView() {
       </div>
 
       {/* Navigation Tabs for HVAC Partners */}
-      <div className="flex flex-wrap border-b border-slate-200 dark:border-slate-800 gap-2 mb-8">
+      <div className="flex overflow-x-auto sm:flex-wrap border-b border-slate-200 dark:border-slate-800 gap-2 mb-8 scrollbar-none">
         <button
           type="button"
           onClick={() => setActiveTab("agency")}
-          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "agency"
               ? "border-[#E0680E] text-[#E0680E] dark:border-[#F4B044] dark:text-[#F4B044]"
               : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
-          <Award className="w-4 h-4" />
+          <Award className="w-4 h-4 shrink-0" />
           <span>دریافت نمایندگی مجاز</span>
           <span className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-bold">
             استان تهران
@@ -657,13 +657,13 @@ export default function SupervisorView() {
         <button
           type="button"
           onClick={() => setActiveTab("jobs")}
-          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "jobs"
               ? "border-[#E0680E] text-[#E0680E] dark:border-[#F4B044] dark:text-[#F4B044]"
               : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
-          <ClipboardCheck className="w-4 h-4" />
+          <ClipboardCheck className="w-4 h-4 shrink-0" />
           <span>کارتابل ارجاع کار نصب و تعمیرات (تهران)</span>
           <span className="bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] text-[10px] px-2 py-0.5 rounded-full font-mono font-bold">
             {workOrders.length}
@@ -673,39 +673,39 @@ export default function SupervisorView() {
         <button
           type="button"
           onClick={() => setActiveTab("pricelist")}
-          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "pricelist"
               ? "border-[#E0680E] text-[#E0680E] dark:border-[#F4B044] dark:text-[#F4B044]"
               : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
-          <Package className="w-4 h-4" />
+          <Package className="w-4 h-4 shrink-0" />
           <span>لیست قیمت همکاری تجهیزات و قطعات</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("referral")}
-          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "referral"
               ? "border-[#E0680E] text-[#E0680E] dark:border-[#F4B044] dark:text-[#F4B044]"
               : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
-          <PlusCircle className="w-4 h-4" />
+          <PlusCircle className="w-4 h-4 shrink-0" />
           <span>ثبت معرفی پروژه و دریافت پورسانت</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("troubleshooting")}
-          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+          className={`px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "troubleshooting"
               ? "border-[#E0680E] text-[#E0680E] dark:border-[#F4B044] dark:text-[#F4B044]"
               : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
-          <Gauge className="w-4 h-4" />
+          <Gauge className="w-4 h-4 shrink-0" />
           <span>کدهای خطا، جداول شارژ گاز و مشاور فنی</span>
         </button>
       </div>
@@ -762,8 +762,8 @@ export default function SupervisorView() {
           </div>
 
           {/* Application Form + Active Applications Status */}
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 min-w-0">
+            <div className="lg:col-span-3 min-w-0 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-8 shadow-sm">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
                 <div className="w-10 h-10 rounded-xl bg-[#E0680E] text-white flex items-center justify-center shrink-0">
                   <Award className="w-5 h-5" />
@@ -923,7 +923,7 @@ export default function SupervisorView() {
             </div>
 
             {/* Right / Side Column: Benefits & Recent Approved Dealers */}
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 min-w-0 space-y-6">
               <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
                 <h4 className="text-sm font-black text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-500" />
@@ -1212,7 +1212,7 @@ export default function SupervisorView() {
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
+              <table className="w-full min-w-[740px] text-right text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                   <tr>
                     <th className="py-4 px-5 font-bold">شرح تجهیز / قطعه تاسیساتی</th>
@@ -1287,9 +1287,9 @@ export default function SupervisorView() {
 
       {/* TAB 3: PROJECT REFERRAL & COMMISSION FOR INSTALLERS */}
       {activeTab === "referral" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fade-in">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 min-w-0 animate-fade-in">
           {/* Form to Refer a Building / Project in Tehran */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+          <div className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
             <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
               <div className="w-10 h-10 rounded-xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center shrink-0">
                 <Building2 className="w-5 h-5" />
@@ -1411,7 +1411,7 @@ export default function SupervisorView() {
           </div>
 
           {/* List of Referred Projects & Commissions */}
-          <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+          <div className="lg:col-span-2 min-w-0 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
                 <div>
@@ -1512,16 +1512,16 @@ export default function SupervisorView() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 min-w-0">
             {/* Field Technician AI Q&A Box */}
             <div
               id="panel-rag-chat"
-              className="bg-slate-900 text-slate-100 rounded-3xl p-6 border border-slate-800 shadow-xl flex flex-col justify-between h-[520px]"
+              className="bg-slate-900 text-slate-100 rounded-3xl p-4 sm:p-6 border border-slate-800 shadow-xl flex flex-col justify-between min-h-[420px] h-[min(520px,68dvh)] min-w-0"
             >
-              <div>
-                <div className="flex justify-between items-center border-b border-slate-800 pb-4 mb-4">
+              <div className="flex flex-col flex-1 min-h-0">
+                <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-4 mb-4 shrink-0">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-[#E0680E]/20 flex items-center justify-center border border-[#F4B044]/30">
+                    <div className="w-10 h-10 rounded-xl bg-[#E0680E]/20 flex items-center justify-center border border-[#F4B044]/30 shrink-0">
                       <Sparkles className="w-5 h-5 text-[#F4B044]" />
                     </div>
                     <div>
@@ -1535,7 +1535,7 @@ export default function SupervisorView() {
                   </div>
                 </div>
 
-                <div className="space-y-4 overflow-y-auto h-[280px] pl-2 pr-1 custom-scrollbar">
+                <div className="space-y-4 overflow-y-auto flex-1 min-h-0 pl-2 pr-1 custom-scrollbar">
                   {chatHistory.map((chat, idx) => (
                     <div
                       key={idx}
@@ -1592,12 +1592,12 @@ export default function SupervisorView() {
                     value={techQuery}
                     onChange={(e) => setTechQuery(e.target.value)}
                     placeholder="سوال فنی خود درباره نصب یا تعمیر دستگاه را بنویسید..."
-                    className="flex-grow bg-slate-950 border border-slate-800 focus:border-[#F4B044] rounded-xl px-4 py-3 text-xs text-slate-100 outline-none"
+                    className="flex-1 min-w-0 bg-slate-950 border border-slate-800 focus:border-[#F4B044] rounded-xl px-4 py-3 text-xs text-slate-100 outline-none"
                   />
                   <button
                     type="submit"
                     disabled={loadingTechAi || !techQuery.trim()}
-                    className="bg-[#E0680E] hover:bg-[#c6580a] disabled:bg-slate-800 text-white font-bold px-4 rounded-xl flex items-center justify-center transition-all cursor-pointer"
+                    className="bg-[#E0680E] hover:bg-[#c6580a] disabled:bg-slate-800 text-white font-bold px-4 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -1606,7 +1606,7 @@ export default function SupervisorView() {
             </div>
 
             {/* Factory Service Manuals & Technical Bulletins */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col h-[520px]">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-6 shadow-sm flex flex-col min-h-[420px] h-[min(520px,68dvh)] min-w-0">
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
                 <div className="flex items-center gap-2.5">
                   <FileText className="w-5 h-5 text-[#E0680E]" />

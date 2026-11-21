@@ -874,15 +874,15 @@ print(response.json())`;
   }, [analysis.suggestions, categoryFilter]);
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6 text-right dir-rtl">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/25 shadow-xl space-y-6 text-right dir-rtl min-w-0">
       {/* Top Header & Route Selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
-            <Search className="w-4 h-4 text-[#E0680E]" />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5 min-w-0">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
+            <Search className="w-4 h-4 text-[#E0680E] shrink-0" />
             <span>تحلیلگر هوشمند تطابق محتوای صفحه و متادیتا (On-Page SEO & Indexing Analyzer)</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono text-slate-700 dark:text-slate-300">
+            <span className="font-mono text-slate-700 dark:text-slate-300 break-all">
               {ROUTE_CONTENT_PRESETS[selectedRoute]?.path || "/"}
             </span>
           </div>
@@ -963,7 +963,7 @@ print(response.json())`;
       )}
 
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#88A5B7]">
             <span>امتیاز کل ایندکس صفحه</span>
@@ -1035,10 +1035,10 @@ print(response.json())`;
 
       {/* Collapsible Live Metadata & Content Sandbox Editor */}
       {showEditorDrawer && (
-        <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-[#F4B044]/40 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+        <div className="bg-slate-50 dark:bg-[#183142] p-4 sm:p-5 rounded-2xl border border-[#F4B044]/40 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
             <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-[#F4B044]" />
+              <SlidersHorizontal className="w-4 h-4 text-[#F4B044] shrink-0" />
               <span>ویرایشگر زنده متادیتا و محتوای صفحه (تست بلادرنگ امتیاز سئو)</span>
             </h4>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1046,8 +1046,8 @@ print(response.json())`;
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-w-0">
+            <div className="space-y-3 min-w-0">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
                   <label className="font-bold text-slate-700 dark:text-slate-200">
@@ -1137,14 +1137,14 @@ print(response.json())`;
       )}
 
       {/* Main Two-Column Grid: 1) Keyword-to-Content Alignment Matrix + SERP Preview, 2) Actionable Suggestions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
         {/* Column 1 (5 cols): Keyword Alignment Matrix & Google SERP Snippet Preview */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-5 space-y-6 min-w-0">
           {/* Keyword-to-Content Alignment Table */}
-          <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="bg-slate-50 dark:bg-[#183142] p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-4 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Heading1 className="w-4 h-4 text-[#E0680E]" />
+                <Heading1 className="w-4 h-4 text-[#E0680E] shrink-0" />
                 <span>ماتریس تطابق کلیدواژه‌های متادیتا با محتوای صفحه</span>
               </h4>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
@@ -1153,7 +1153,7 @@ print(response.json())`;
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs border-collapse">
+              <table className="w-full min-w-[460px] text-right text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[11px]">
                     <th className="py-2 pr-1 font-bold">کلیدواژه هدف</th>
@@ -1209,10 +1209,10 @@ print(response.json())`;
           </div>
 
           {/* Live Google SERP Preview */}
-          <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="bg-slate-50 dark:bg-[#183142] p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-4 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-indigo-400" />
+                <Eye className="w-4 h-4 text-indigo-400 shrink-0" />
                 <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
                   پیش‌نمایش اسنیپت در نتایج جستجوی Google
                 </h4>
@@ -1262,7 +1262,7 @@ print(response.json())`;
             </div>
 
             {/* Copy Head Meta Tags Button */}
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 تگ‌های آماده قرارگیری در بخش &lt;head&gt;:
               </span>
@@ -1288,7 +1288,7 @@ print(response.json())`;
         </div>
 
         {/* Column 2 (7 cols): Prioritized Indexing Improvement Suggestions */}
-        <div className="lg:col-span-7 bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-4">
+        <div className="lg:col-span-7 bg-slate-50 dark:bg-[#183142] p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
             <div>
               <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
@@ -1344,8 +1344,8 @@ print(response.json())`;
                       : "bg-blue-500/5 border-blue-500/30"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
                       {isCritical ? (
                         <AlertOctagon className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                       ) : isWarning ? (
@@ -1355,7 +1355,7 @@ print(response.json())`;
                       ) : (
                         <Sparkles className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                       )}
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0">
                         <h5 className="text-xs font-extrabold text-slate-900 dark:text-white">
                           {item.title}
                         </h5>
@@ -1379,13 +1379,13 @@ print(response.json())`;
                     )}
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pr-6">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pr-0 sm:pr-6">
                     {item.recommendation}
                   </p>
 
                   {item.suggestedPatch && item.suggestedPatch.field !== "schema" && (
-                    <div className="mr-6 p-2.5 bg-white/80 dark:bg-[#0c1a24] rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2">
-                      <div className="truncate">
+                    <div className="mr-0 sm:mr-6 p-2.5 bg-white/80 dark:bg-[#0c1a24] rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2 min-w-0">
+                      <div className="truncate min-w-0">
                         <span className="font-bold text-[#E0680E] ml-1.5">
                           پیشنهاد جایگزین ({item.suggestedPatch.field.toUpperCase()}):
                         </span>
@@ -1429,9 +1429,9 @@ print(response.json())`;
         </div>
 
         {showAgentProtocolPanel && (
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0">
             {/* Connection & Auth Controls */}
-            <div className="lg:col-span-6 space-y-3">
+            <div className="lg:col-span-6 space-y-3 min-w-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
@@ -1470,8 +1470,8 @@ print(response.json())`;
                 <span>REST: POST /api/seo/agent/execute</span>
               </div>
 
-              <div className="bg-[#0c1a24] text-slate-200 p-3.5 rounded-xl border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="bg-[#0c1a24] text-slate-200 p-3.5 rounded-xl border border-slate-800 space-y-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-mono text-[#F4B044]">
                     Python / Agentic AI Client Snippet
                   </span>
@@ -1497,16 +1497,16 @@ print(response.json())`;
                     )}
                   </button>
                 </div>
-                <pre className="text-[11px] font-mono overflow-x-auto dir-ltr text-left leading-relaxed text-cyan-300">
+                <pre className="text-[11px] font-mono max-w-full overflow-x-auto dir-ltr text-left leading-relaxed text-cyan-300">
                   {agentPythonSnippet}
                 </pre>
               </div>
             </div>
 
             {/* Live Protocol Execution Output */}
-            <div className="lg:col-span-6 space-y-3 flex flex-col justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+            <div className="lg:col-span-6 space-y-3 flex flex-col justify-between min-w-0">
+              <div className="space-y-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     خروجی زنده فراخوانی ایجنت (`/api/seo/agent/execute`):
                   </span>
@@ -1523,7 +1523,7 @@ print(response.json())`;
                   </button>
                 </div>
 
-                <pre className="w-full h-56 bg-[#0c1a24] text-emerald-300 p-3.5 rounded-xl border border-slate-800 text-[11px] font-mono overflow-auto dir-ltr text-left">
+                <pre className="w-full h-[clamp(180px,30dvh,240px)] max-w-full bg-[#0c1a24] text-emerald-300 p-3.5 rounded-xl border border-slate-800 text-[11px] font-mono overflow-auto dir-ltr text-left">
                   {agentResponseJson ||
                     '// روی دکمه «ارسال دستور تست به پروتکل سئو» کلیک کنید تا پاسخ واقعی سرور را مشاهده نمایید...'}
                 </pre>

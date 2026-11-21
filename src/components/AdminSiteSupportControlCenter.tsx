@@ -488,14 +488,14 @@ export default function AdminSiteSupportControlCenter({
   };
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border-2 border-[#E0680E]/40 shadow-xl space-y-6 text-right dir-rtl">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-8 rounded-3xl border-2 border-[#E0680E]/40 shadow-xl space-y-6 text-right dir-rtl min-w-0">
       {/* Top Banner / Role Identity */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5">
-        <div className="flex items-start gap-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-5 min-w-0">
+        <div className="flex items-start gap-3.5 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#E0680E] to-[#F4B044] text-white flex items-center justify-center shadow-lg shadow-[#E0680E]/30 shrink-0">
             <Headphones className="w-6 h-6" />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
                 مرکز فرماندهی و دسترسی کامل پشتیبان سایت (Full Site Support & Control)
@@ -560,18 +560,18 @@ export default function AdminSiteSupportControlCenter({
       )}
 
       {/* Sub-Navigation Pills */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
           onClick={() => setActiveSection("site_control")}
-          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center gap-3 ${
+          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center gap-3 min-w-0 ${
             activeSection === "site_control"
               ? "bg-[#E0680E] text-white border-[#E0680E] shadow-lg shadow-[#E0680E]/25"
               : "bg-slate-50 dark:bg-[#183142] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#88A5B7]/25 hover:border-[#E0680E]/50"
           }`}
         >
           <Sliders className="w-5 h-5 shrink-0" />
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-extrabold block">کنترل زنده سایت و ماژول‌ها</span>
             <span className="text-[10px] opacity-80 block">بنر بالا، تعمیرات، اطلاعات تماس</span>
           </div>
@@ -580,20 +580,20 @@ export default function AdminSiteSupportControlCenter({
         <button
           type="button"
           onClick={() => setActiveSection("tickets")}
-          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center justify-between gap-2 ${
+          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center justify-between gap-2 min-w-0 ${
             activeSection === "tickets"
               ? "bg-[#E0680E] text-white border-[#E0680E] shadow-lg shadow-[#E0680E]/25"
               : "bg-slate-50 dark:bg-[#183142] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#88A5B7]/25 hover:border-[#E0680E]/50"
           }`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <MessageSquare className="w-5 h-5 shrink-0" />
-            <div>
+            <div className="min-w-0">
               <span className="text-xs font-extrabold block">تیکت‌ها و پیام‌های پشتیبانی</span>
               <span className="text-[10px] opacity-80 block">پاسخگویی و تبدیل به اعزام</span>
             </div>
           </div>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-black/20 font-mono">
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-black/20 font-mono shrink-0">
             {tickets.filter((t) => t.status === "open").length} باز
           </span>
         </button>
@@ -601,14 +601,14 @@ export default function AdminSiteSupportControlCenter({
         <button
           type="button"
           onClick={() => setActiveSection("bulk_tools")}
-          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center gap-3 ${
+          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center gap-3 min-w-0 ${
             activeSection === "bulk_tools"
               ? "bg-[#E0680E] text-white border-[#E0680E] shadow-lg shadow-[#E0680E]/25"
               : "bg-slate-50 dark:bg-[#183142] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#88A5B7]/25 hover:border-[#E0680E]/50"
           }`}
         >
           <Percent className="w-5 h-5 shrink-0" />
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-extrabold block">تعدیل گروهی قیمت و ثبت تلفنی</span>
             <span className="text-[10px] opacity-80 block">تغییر درصدی قیمت، سفارش و اعزام</span>
           </div>
@@ -617,14 +617,14 @@ export default function AdminSiteSupportControlCenter({
         <button
           type="button"
           onClick={() => setActiveSection("security_backup")}
-          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center gap-3 ${
+          className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center gap-3 min-w-0 ${
             activeSection === "security_backup"
               ? "bg-[#E0680E] text-white border-[#E0680E] shadow-lg shadow-[#E0680E]/25"
               : "bg-slate-50 dark:bg-[#183142] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#88A5B7]/25 hover:border-[#E0680E]/50"
           }`}
         >
           <Server className="w-5 h-5 shrink-0" />
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-extrabold block">امنیت، کش سرور و فول‌بکاپ</span>
             <span className="text-[10px] opacity-80 block">پاکسازی کش، رفع بلاک IP، لاگ‌ها</span>
           </div>
@@ -635,13 +635,13 @@ export default function AdminSiteSupportControlCenter({
       {activeSection === "site_control" && (
         <div className="space-y-6 animate-fade-in">
           {/* Row 1: Top Announcement Banner + Maintenance Mode */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
             {/* Live Announcement Banner Controller */}
-            <div className="bg-slate-50 dark:bg-[#183142]/90 p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Megaphone className="w-5 h-5 text-[#F4B044]" />
-                  <div>
+            <div className="bg-slate-50 dark:bg-[#183142]/90 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Megaphone className="w-5 h-5 text-[#F4B044] shrink-0" />
+                  <div className="min-w-0">
                     <h3 className="text-sm font-black text-slate-900 dark:text-white">
                       بنر اطلاع‌رسانی زنده بالای سایت (Top Announcement Bar)
                     </h3>
@@ -745,11 +745,11 @@ export default function AdminSiteSupportControlCenter({
             </div>
 
             {/* Site Modules & Maintenance Mode Switches */}
-            <div className="bg-slate-50 dark:bg-[#183142]/90 p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                  <div>
+            <div className="bg-slate-50 dark:bg-[#183142]/90 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0" />
+                  <div className="min-w-0">
                     <h3 className="text-sm font-black text-slate-900 dark:text-white">
                       سوئیچ‌های کنترلی ماژول‌ها و حالت تعمیرات سایت
                     </h3>
@@ -986,7 +986,7 @@ export default function AdminSiteSupportControlCenter({
       {activeSection === "tickets" && (
         <div className="space-y-5 animate-fade-in">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {[
                 { id: "all", label: `همه تیکت‌ها (${tickets.length})` },
                 {
@@ -1206,11 +1206,11 @@ export default function AdminSiteSupportControlCenter({
       {activeSection === "bulk_tools" && (
         <div className="space-y-6 animate-fade-in">
           {/* Bulk Price Adjuster */}
-          <div className="bg-slate-50 dark:bg-[#183142]/90 p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4">
+          <div className="bg-slate-50 dark:bg-[#183142]/90 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Percent className="w-5 h-5 text-[#F4B044]" />
-                <div>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Percent className="w-5 h-5 text-[#F4B044] shrink-0" />
+                <div className="min-w-0">
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     تعدیل گروهی و درصدی قیمت محصولات کاتالوگ (Bulk Price Adjuster)
                   </h3>
@@ -1276,7 +1276,7 @@ export default function AdminSiteSupportControlCenter({
                 type="button"
                 onClick={() => handleApplyBulkPrice()}
                 disabled={isApplyingBulkPrice}
-                className="px-5 py-2.5 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer h-[38px]"
+                className="px-5 py-2.5 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer min-h-[38px]"
               >
                 {isApplyingBulkPrice
                   ? "در حال بروزرسانی قیمت‌ها..."
@@ -1286,11 +1286,11 @@ export default function AdminSiteSupportControlCenter({
           </div>
 
           {/* Quick Phone Order & Technician Dispatch */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
             {/* Quick Phone Order Form */}
             <form
               onSubmit={handleCreateQuickOrder}
-              className="bg-slate-50 dark:bg-[#183142]/90 p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4"
+              className="bg-slate-50 dark:bg-[#183142]/90 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4 min-w-0"
             >
               <div className="flex items-center gap-2">
                 <ShoppingBag className="w-5 h-5 text-emerald-500" />
@@ -1365,7 +1365,7 @@ export default function AdminSiteSupportControlCenter({
             {/* Quick Technician Dispatch Form */}
             <form
               onSubmit={handleCreateQuickService}
-              className="bg-slate-50 dark:bg-[#183142]/90 p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4"
+              className="bg-slate-50 dark:bg-[#183142]/90 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-4 min-w-0"
             >
               <div className="flex items-center gap-2">
                 <Wrench className="w-5 h-5 text-indigo-400" />
@@ -1524,10 +1524,10 @@ export default function AdminSiteSupportControlCenter({
           </div>
 
           {/* Audit Logs Table */}
-          <div className="bg-slate-50 dark:bg-[#183142]/90 p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="bg-slate-50 dark:bg-[#183142]/90 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#F4B044]" />
+                <Clock className="w-4 h-4 text-[#F4B044] shrink-0" />
                 <span>لاگ امنیتی و تاریخچه عملیات پشتیبان سایت (Audit Trail)</span>
               </h4>
               <button
@@ -1539,13 +1539,13 @@ export default function AdminSiteSupportControlCenter({
               </button>
             </div>
 
-            <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+            <div className="max-h-[min(14rem,42dvh)] overflow-y-auto space-y-2 pr-1">
               {auditLogs.map((log) => (
                 <div
                   key={log.id}
                   className="bg-white dark:bg-[#112532] p-3 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                     <span className="px-2 py-0.5 rounded bg-[#E0680E]/15 text-[#E0680E] font-mono text-[10px] font-bold">
                       {log.actionType}
                     </span>
@@ -1553,7 +1553,7 @@ export default function AdminSiteSupportControlCenter({
                       {log.description}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 text-[10px] text-slate-400 font-mono">
+                  <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-400 font-mono">
                     <span>توسط: {log.actor}</span>
                     <span>{log.timestamp}</span>
                   </div>
@@ -1567,7 +1567,7 @@ export default function AdminSiteSupportControlCenter({
       {/* MODAL: CREATE NEW SUPPORT TICKET */}
       {isNewTicketModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-lg space-y-4 text-right dir-rtl shadow-2xl">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-4 sm:p-6 w-full max-w-lg max-h-[90dvh] overflow-y-auto space-y-4 text-right dir-rtl shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 ثبت تیکت پشتیبانی / گزارش تماس مشتری

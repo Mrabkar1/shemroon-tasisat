@@ -85,15 +85,15 @@ export default function AdminMonthlySalesChart({ orders, products }: AdminMonthl
   }, [chartData]);
 
   return (
-    <div className="bg-white dark:bg-[#112532] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
+    <div className="bg-white dark:bg-[#112532] p-4 sm:p-7 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-6 min-w-0">
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#E0680E]/15 text-[#E0680E] flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                 نمودار میزان فروش محصولات به تفکیک ماه
               </h3>
@@ -107,7 +107,7 @@ export default function AdminMonthlySalesChart({ orders, products }: AdminMonthl
         {/* Mode & Range Filters */}
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Time Range Selector */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
             <button
               type="button"
               onClick={() => setTimeRange("all")}
@@ -144,7 +144,7 @@ export default function AdminMonthlySalesChart({ orders, products }: AdminMonthl
           </div>
 
           {/* Chart Type Toggle */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
             <button
               type="button"
               onClick={() => setChartMode("revenue")}
@@ -213,10 +213,10 @@ export default function AdminMonthlySalesChart({ orders, products }: AdminMonthl
       </div>
 
       {/* Recharts Visualization Container */}
-      <div className="w-full h-80 sm:h-96 pt-2" dir="ltr">
+      <div className="w-full min-w-0 h-[clamp(230px,34dvh,360px)] pt-2" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
           {chartMode === "revenue" ? (
-            <ComposedChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
+            <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 5 }}>
               <defs>
                 <linearGradient id="revenueAreaGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#E0680E" stopOpacity={0.35} />
@@ -226,7 +226,9 @@ export default function AdminMonthlySalesChart({ orders, products }: AdminMonthl
               <CartesianGrid strokeDasharray="3 3" stroke="#88A5B7" strokeOpacity={0.2} vertical={false} />
               <XAxis
                 dataKey="month"
-                tick={{ fill: "#88A5B7", fontSize: 12, fontFamily: "Vazirmatn" }}
+                interval="preserveStartEnd"
+                minTickGap={6}
+                tick={{ fill: "#88A5B7", fontSize: 11, fontFamily: "Vazirmatn" }}
                 axisLine={{ stroke: "#88A5B7", strokeOpacity: 0.3 }}
                 tickLine={false}
               />
@@ -299,11 +301,13 @@ export default function AdminMonthlySalesChart({ orders, products }: AdminMonthl
               />
             </ComposedChart>
           ) : (
-            <BarChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
+            <BarChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#88A5B7" strokeOpacity={0.2} vertical={false} />
               <XAxis
                 dataKey="month"
-                tick={{ fill: "#88A5B7", fontSize: 12, fontFamily: "Vazirmatn" }}
+                interval="preserveStartEnd"
+                minTickGap={6}
+                tick={{ fill: "#88A5B7", fontSize: 11, fontFamily: "Vazirmatn" }}
                 axisLine={{ stroke: "#88A5B7", strokeOpacity: 0.3 }}
                 tickLine={false}
               />

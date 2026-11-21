@@ -280,7 +280,7 @@ export default function App() {
       />
 
       {/* Main Viewport Content - pb-28 gives comfortable breathing room above the fixed mobile dock on phones */}
-      <main className="flex-grow pb-28 md:pb-0 relative">
+      <main className="flex-grow pb-28 md:pb-8 relative min-w-0 w-full">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentTab}
@@ -288,7 +288,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full"
+            className="w-full min-w-0"
           >
             {currentTab === "home" && <HomeView setCurrentTab={handleSetCurrentTab} />}
             {currentTab === "education" && <EducationView onNavigateTab={handleSetCurrentTab} />}
@@ -375,7 +375,7 @@ export default function App() {
         <button
           type="button"
           onClick={scrollToTop}
-          className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-30 p-3 bg-[#112532] hover:bg-[#183142] text-[#F4B044] border border-[#88A5B7]/30 rounded-2xl shadow-xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex items-center justify-center group"
+          className="fixed bottom-24 md:bottom-6 right-3.5 sm:right-6 z-30 p-3 bg-[#112532] hover:bg-[#183142] text-[#F4B044] border border-[#88A5B7]/30 rounded-2xl shadow-xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex items-center justify-center group"
           title="بازگشت به بالای صفحه"
         >
           <ArrowUp className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />

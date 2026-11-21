@@ -368,33 +368,33 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] dark:bg-[#0a151e] text-slate-800 dark:text-slate-100 transition-colors py-6 sm:py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <div className="min-h-screen bg-[#faf9f6] dark:bg-[#0a151e] text-slate-800 dark:text-slate-100 transition-colors py-6 sm:py-10 min-w-0">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8 min-w-0">
         
         {/* Top Hero Banner */}
-        <div className="relative rounded-3xl bg-gradient-to-br from-[#112532] via-[#183142] to-[#0e1e29] border border-[#88A5B7]/25 p-6 sm:p-10 text-white shadow-2xl overflow-hidden">
+        <div className="relative rounded-3xl bg-gradient-to-br from-[#112532] via-[#183142] to-[#0e1e29] border border-[#88A5B7]/25 p-5 sm:p-8 lg:p-10 text-white shadow-2xl overflow-hidden min-w-0">
           <div className="absolute top-0 left-0 w-96 h-96 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none -translate-x-20 -translate-y-20" />
           <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#F4B044]/15 rounded-full blur-3xl pointer-events-none translate-x-20 translate-y-20" />
 
-          <div className="relative z-10 space-y-6">
+          <div className="relative z-10 space-y-6 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F4B044]">
-                <Wrench className="w-4 h-4 text-[#E0680E]" />
+                <Wrench className="w-4 h-4 text-[#E0680E] shrink-0" />
                 <span>مرکز تخصصی تعمیرات، اورهال و نگهداری پیشگیرانه (PM)</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <a
                   href="tel:02128424135"
                   className="px-4 py-2 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold transition-all shadow-md flex items-center gap-2"
                 >
-                  <Phone className="w-4 h-4" />
+                  <Phone className="w-4 h-4 shrink-0" />
                   <span>خط اعزام فوری: ۰۲۱-۲۸۴۲۴۱۳۵</span>
                 </a>
               </div>
             </div>
 
             <div className="space-y-3 max-w-3xl">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+              <h1 className="text-[clamp(1.25rem,1.05rem+1.15vw,2.25rem)] font-extrabold tracking-tight text-white leading-tight">
                 تعمیر و نگهداری تخصصی <span className="text-[#F4B044]">دستگاه زنت</span>، چیلر و موتورخانه
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-light">
@@ -425,7 +425,7 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
         </div>
 
         {/* Section Navigation Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-200 dark:border-slate-800 max-w-full min-w-0">
           <button
             type="button"
             onClick={() => setActiveTab("booking")}
@@ -523,10 +523,10 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
 
         {/* TAB 1: BOOKING FORM */}
         {activeTab === "booking" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start min-w-0">
             
             {/* Form Column */}
-            <div className="lg:col-span-8 bg-white dark:bg-[#112532] rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-[#88A5B7]/20 shadow-xl space-y-6">
+            <div className="lg:col-span-8 min-w-0 bg-white dark:bg-[#112532] rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200 dark:border-[#88A5B7]/20 shadow-xl space-y-6">
               
               {submitSuccessBooking ? (
                 <div className="p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-500/30 space-y-5 animate-fade-in text-center sm:text-right">
@@ -655,14 +655,14 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
                           <div
                             key={task.id}
                             onClick={() => setSelectedTask(task.title)}
-                            className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between text-xs font-medium ${
+                            className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-wrap items-center justify-between gap-2 text-xs font-medium min-w-0 ${
                               isSelected
                                 ? "bg-[#183142] text-white border-[#E0680E] shadow-sm"
                                 : "bg-slate-50 dark:bg-[#0e1e29] border-slate-200 dark:border-[#88A5B7]/15 hover:bg-slate-100 dark:hover:bg-slate-800"
                             }`}
                           >
-                            <span>{task.title}</span>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${isSelected ? "bg-[#E0680E] text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"}`}>
+                            <span className="min-w-0 flex-1">{task.title}</span>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${isSelected ? "bg-[#E0680E] text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"}`}>
                               {task.badge}
                             </span>
                           </div>
@@ -676,7 +676,7 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
                       سطح فوریت اعزام تکنسین:
                     </label>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                       <button
                         type="button"
                         onClick={() => setUrgency("normal")}
@@ -834,7 +834,7 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
             </div>
 
             {/* Sidebar Information */}
-            <div className="lg:col-span-4 space-y-6">
+            <div className="lg:col-span-4 min-w-0 space-y-6">
               
               {/* Emergency Box */}
               <div className="bg-gradient-to-br from-[#183142] to-[#0e1e29] text-white p-6 rounded-3xl border border-[#88A5B7]/25 shadow-xl space-y-4">
@@ -972,9 +972,9 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
 
             {/* Selected Booking Modal / Detail preview */}
             {selectedBookingDetail && (
-              <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-                <div className="bg-white dark:bg-[#112532] rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl space-y-5 animate-scale-up text-right">
-                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+                <div className="bg-white dark:bg-[#112532] rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl space-y-5 animate-scale-up text-right">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                     <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                       <FileText className="w-4 h-4 text-[#E0680E]" />
                       <span>شناسنامه نوبت سرویس</span>
@@ -989,23 +989,23 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
                   </div>
 
                   <div className="space-y-3 text-xs">
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-slate-500">کد رهگیری:</span>
                       <strong className="font-mono text-[#E0680E]">{selectedBookingDetail.trackingCode}</strong>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-slate-500">نام متقاضی:</span>
                       <strong>{selectedBookingDetail.fullName}</strong>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-slate-500">تاریخ و ساعت:</span>
                       <strong>{selectedBookingDetail.preferredDate} ({selectedBookingDetail.preferredTime})</strong>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-slate-500">دستگاه و سرویس:</span>
                       <strong>{selectedBookingDetail.equipmentType || selectedBookingDetail.serviceTypeLabel}</strong>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-slate-500">وضعیت نوبت:</span>
                       <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 font-bold">
                         {selectedBookingDetail.status === "completed" ? "انجام شده" : selectedBookingDetail.status === "in_progress" ? "تکنسین در محل" : "ثبت شده"}
@@ -1132,18 +1132,19 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
               {PM_CONTRACT_TIERS.map((tier) => (
                 <div
                   key={tier.id}
-                  className={`bg-white dark:bg-[#112532] rounded-3xl p-6 sm:p-7 border ${tier.color} shadow-xl flex flex-col justify-between space-y-6 relative overflow-hidden transition-all hover:scale-[1.01]`}
+                  className={`bg-white dark:bg-[#112532] rounded-3xl p-5 sm:p-7 border ${tier.color} shadow-xl flex flex-col justify-between space-y-6 relative overflow-hidden transition-all hover:scale-[1.01] min-w-0`}
                 >
-                  {tier.highlight && (
-                    <div className="absolute top-4 left-4 bg-gradient-to-r from-[#E0680E] to-[#F4B044] text-white text-[10px] font-black px-3 py-1 rounded-full shadow-md">
-                      محبوب‌ترین انتخاب
-                    </div>
-                  )}
-
                   <div className="space-y-4">
-                    <div>
-                      <h3 className="text-lg font-black text-slate-900 dark:text-white">{tier.title}</h3>
-                      <span className="text-xs text-slate-500 dark:text-[#88A5B7]">{tier.sub}</span>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-lg font-black text-slate-900 dark:text-white">{tier.title}</h3>
+                        <span className="text-xs text-slate-500 dark:text-[#88A5B7]">{tier.sub}</span>
+                      </div>
+                      {tier.highlight && (
+                        <div className="bg-gradient-to-r from-[#E0680E] to-[#F4B044] text-white text-[10px] font-black px-3 py-1 rounded-full shadow-md shrink-0">
+                          محبوب‌ترین انتخاب
+                        </div>
+                      )}
                     </div>
 
                     <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-100 dark:border-slate-800">
@@ -1227,7 +1228,7 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
 
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">تجهیز اصلی مورد نظر:</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
                     { id: "zent", label: "دستگاه زنت" },
                     { id: "chiller", label: "مینی چیلر" },
@@ -1270,7 +1271,7 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
 
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">دوره و نوع قرارداد نگهداری:</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
                     { id: "one_time", label: "تک‌نوبته موردی" },
                     { id: "seasonal", label: "فصلی (۲ نوبت)" },
@@ -1345,17 +1346,17 @@ export default function MaintenanceView({ onNavigateTab, onAddToCart }: Maintena
               </p>
             </div>
 
-            <form onSubmit={handleSearchTracking} className="flex gap-2">
+            <form onSubmit={handleSearchTracking} className="flex flex-col sm:flex-row gap-2 min-w-0">
               <input
                 type="text"
                 value={trackingQuery}
                 onChange={(e) => setTrackingQuery(e.target.value)}
                 placeholder="کد رهگیری (مثلاً BF-498213)"
-                className="flex-grow px-4 py-3 rounded-2xl border border-slate-300 dark:border-[#88A5B7]/30 bg-slate-50 dark:bg-[#0e1e29] text-xs font-mono font-bold focus:ring-2 focus:ring-[#E0680E] outline-none"
+                className="flex-1 min-w-0 px-4 py-3 rounded-2xl border border-slate-300 dark:border-[#88A5B7]/30 bg-slate-50 dark:bg-[#0e1e29] text-xs font-mono font-bold focus:ring-2 focus:ring-[#E0680E] outline-none"
               />
               <button
                 type="submit"
-                className="px-6 py-3 rounded-2xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 shadow-md"
+                className="px-6 py-3 rounded-2xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-md"
               >
                 <Search className="w-4 h-4" />
                 <span>استعلام</span>

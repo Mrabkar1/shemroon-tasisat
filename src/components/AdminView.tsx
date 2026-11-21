@@ -970,17 +970,17 @@ function AdminDashboardContent({
     return (
       <div
         data-admin-theme={adminTheme}
-        className={`min-h-screen ${getAdminThemeContainerClass()} text-right dir-rtl py-8 px-4 sm:px-6 lg:px-8 transition-colors duration-300`}
+        className={`min-h-screen ${getAdminThemeContainerClass()} text-right dir-rtl py-5 sm:py-8 px-3 sm:px-6 lg:px-8 transition-colors duration-300`}
       >
-        <div className="max-w-7xl mx-auto space-y-8">
+        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 min-w-0">
           {/* Exclusive SEO Admin Header */}
-          <div className="bg-[#112532] text-white p-6 sm:p-8 rounded-3xl border border-[#88A5B7]/25 shadow-xl flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
+          <div className="bg-[#112532] text-white p-5 sm:p-8 rounded-3xl border border-[#88A5B7]/25 shadow-xl flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
             <div className="absolute top-0 left-0 w-64 h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="space-y-2 z-10">
+            <div className="space-y-2 z-10 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3 py-1 rounded-full text-xs font-bold border border-[#E0680E]/30">
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>پنل اختصاصی سئو، هوش مصنوعی مولد و سرور ابزارهای MCP</span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-500/30 font-mono">
@@ -988,7 +988,7 @@ function AdminDashboardContent({
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+              <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-black tracking-tight leading-snug">
                 میز کار اختصاصی سئو، فرماندهی هوش مصنوعی مولد (Generative AI) و سرور ابزارهای MCP
               </h1>
               <p className="text-xs text-[#88A5B7] font-light max-w-2xl leading-relaxed">
@@ -1043,18 +1043,18 @@ function AdminDashboardContent({
   return (
     <div
       data-admin-theme={adminTheme}
-      className={`min-h-screen ${getAdminThemeContainerClass()} text-right dir-rtl py-8 px-4 sm:px-6 lg:px-8 transition-colors duration-300`}
+      className={`min-h-screen ${getAdminThemeContainerClass()} text-right dir-rtl py-5 sm:py-8 px-3 sm:px-6 lg:px-8 transition-colors duration-300`}
     >
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 min-w-0">
 
         {/* Top Header Section */}
-        <div className="bg-[#112532] text-white p-6 sm:p-8 rounded-3xl border border-[#88A5B7]/20 shadow-xl flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
+        <div className="bg-[#112532] text-white p-5 sm:p-8 rounded-3xl border border-[#88A5B7]/20 shadow-xl flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-64 h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
           
-          <div className="space-y-2 z-10">
+          <div className="space-y-2 z-10 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3 py-1 rounded-full text-xs font-bold border border-[#E0680E]/30">
-                <ShieldCheck className="w-3.5 h-3.5" />
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>پنل ادمین و مرکز فرماندهی پشتیبان سایت (Full Site Support & Control)</span>
               </div>
               <span className="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-500/30">
@@ -1065,7 +1065,7 @@ function AdminDashboardContent({
                 <span>پوسته داشبورد: {getAdminThemeLabel(adminTheme)}</span>
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-black tracking-tight leading-snug">
               داشبورد مدیریت کل، پشتیبانی سایت و کنترل مستقیم ماژول‌ها
             </h1>
             <p className="text-xs text-[#88A5B7] font-light max-w-2xl leading-relaxed">
@@ -1073,9 +1073,9 @@ function AdminDashboardContent({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 z-10">
+          <div className="flex flex-wrap items-center gap-3 z-10 min-w-0">
             {/* Independent Dashboard Theme Quick Toggle + Settings Sub-Menu Trigger */}
-            <div className="flex items-center bg-[#183142] rounded-2xl border border-[#88A5B7]/30 p-1 gap-1">
+            <div className="flex flex-wrap items-center bg-[#183142] rounded-2xl border border-[#88A5B7]/30 p-1 gap-1">
               <button
                 type="button"
                 onClick={handleToggleQuickAdminTheme}
@@ -1322,7 +1322,7 @@ function AdminDashboardContent({
         )}
 
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 scrollbar-none min-w-0 max-w-full">
           <button
             onClick={() => setActiveSubTab("overview")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
@@ -1567,40 +1567,40 @@ function AdminDashboardContent({
         {activeSubTab === "overview" && (
           <div className="space-y-8 animate-fade-in">
             {/* KPI Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
               
               {/* Card 1: Revenue */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3 min-w-0">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500 dark:text-[#88A5B7]">مجموع ارزش سفارشات</span>
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold shrink-0">
                     <DollarSign className="w-5 h-5" />
                   </div>
                 </div>
                 <div>
-                  <div className="text-xl font-extrabold text-slate-900 dark:text-white">
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white break-words">
                     {kpiData ? kpiData.totalRevenueFormatted : "در حال دریافت..."}
                   </div>
                   <span className="text-[10px] text-emerald-500 font-bold flex items-center gap-1 mt-1">
-                    <TrendingUp className="w-3 h-3" />
+                    <TrendingUp className="w-3 h-3 shrink-0" />
                     <span>بر اساس پیش‌فاکتورهای صادرشده رسمیت‌یافته</span>
                   </span>
                 </div>
               </div>
 
               {/* Card 2: Orders Count */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3 min-w-0">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500 dark:text-[#88A5B7]">کل سفارشات خرید</span>
-                  <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold shrink-0">
                     <ShoppingBag className="w-5 h-5" />
                   </div>
                 </div>
                 <div>
-                  <div className="text-xl font-extrabold text-slate-900 dark:text-white">
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
                     {kpiData ? `${kpiData.totalOrdersCount} پرونده` : "..."}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7] mt-1 font-light">
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7] mt-1 font-light">
                     <span className="text-amber-500 font-bold">{kpiData?.pendingOrdersCount || 0} در انتظار</span>
                     <span>•</span>
                     <span className="text-blue-500 font-bold">{kpiData?.inProductionOrdersCount || 0} در ساخت</span>
@@ -1609,18 +1609,18 @@ function AdminDashboardContent({
               </div>
 
               {/* Card 3: Service Requests */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3 min-w-0">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500 dark:text-[#88A5B7]">درخواست‌های خدمات</span>
-                  <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/10 text-[#E0680E] flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-2xl bg-[#E0680E]/10 text-[#E0680E] flex items-center justify-center font-bold shrink-0">
                     <Wrench className="w-5 h-5" />
                   </div>
                 </div>
                 <div>
-                  <div className="text-xl font-extrabold text-slate-900 dark:text-white">
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
                     {kpiData ? `${kpiData.totalServicesCount} نوبت` : "..."}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7] mt-1 font-light">
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-[#88A5B7] mt-1 font-light">
                     <span className="text-amber-500 font-bold">{kpiData?.pendingServiceCount || 0} جدید</span>
                     <span>•</span>
                     <span className="text-emerald-500 font-bold">{kpiData?.scheduledServiceCount || 0} برنامه‌ریزی‌شده</span>
@@ -1629,19 +1629,19 @@ function AdminDashboardContent({
               </div>
 
               {/* Card 4: Knowledge Base & System Health */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-3 min-w-0">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500 dark:text-[#88A5B7]">سلامت پایگاه دانش و سرور</span>
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold shrink-0">
                     <Server className="w-5 h-5" />
                   </div>
                 </div>
                 <div>
-                  <div className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                     <span>پایدار (Online)</span>
                   </div>
-                  <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block mt-1 font-mono">
+                  <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block mt-1 font-mono break-words">
                     Vector Store: {kpiData?.ragDocsCount || 0} اسناد | Uptime: {kpiData?.systemUptimeMinutes || 0} min
                   </span>
                 </div>
@@ -1669,14 +1669,14 @@ function AdminDashboardContent({
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => e.key === "Enter" && setActiveSubTab("products")}
-                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-[#E0680E]/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-[#E0680E]/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-[#E0680E]/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-[#E0680E]/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm min-w-0"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
                       <div className="w-12 h-12 bg-[#E0680E] text-white rounded-2xl flex items-center justify-center shadow-md shadow-[#E0680E]/25 shrink-0 group-hover:scale-105 transition-transform">
                         <Package className="w-6 h-6" />
                       </div>
-                      <div className="text-right space-y-1">
+                      <div className="text-right space-y-1 min-w-0">
                         <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
                           مدیریت محصولات و انبار
                         </span>
@@ -1690,7 +1690,7 @@ function AdminDashboardContent({
                     </span>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1715,14 +1715,14 @@ function AdminDashboardContent({
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => e.key === "Enter" && setActiveSubTab("users")}
-                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-emerald-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-emerald-500/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-emerald-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-emerald-500/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm min-w-0"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
                       <div className="w-12 h-12 bg-emerald-600 text-white rounded-2xl flex items-center justify-center shadow-md shadow-emerald-600/25 shrink-0 group-hover:scale-105 transition-transform">
                         <Users className="w-6 h-6" />
                       </div>
-                      <div className="text-right space-y-1">
+                      <div className="text-right space-y-1 min-w-0">
                         <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
                           مشاهده کاربران و پرسنل
                         </span>
@@ -1736,7 +1736,7 @@ function AdminDashboardContent({
                     </span>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1769,14 +1769,14 @@ function AdminDashboardContent({
                       setActiveSubTab("services");
                     }
                   }}
-                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-amber-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-amber-500/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                  className="p-5 bg-slate-50 dark:bg-[#183142] hover:bg-amber-500/10 dark:hover:bg-[#1f3f56] text-slate-800 dark:text-slate-200 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 hover:border-amber-500/50 flex flex-col justify-between gap-4 transition-all cursor-pointer group shadow-sm min-w-0"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
                       <div className="w-12 h-12 bg-amber-500 text-[#112532] rounded-2xl flex items-center justify-center shadow-md shadow-amber-500/25 shrink-0 group-hover:scale-105 transition-transform">
                         <Wrench className="w-6 h-6" />
                       </div>
-                      <div className="text-right space-y-1">
+                      <div className="text-right space-y-1 min-w-0">
                         <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
                           درخواست‌های تعمیرات در انتظار
                         </span>
@@ -1791,7 +1791,7 @@ function AdminDashboardContent({
                     </span>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-[#88A5B7]/15 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1887,18 +1887,18 @@ function AdminDashboardContent({
             <CustomerSupportCenter adminDisplayName={user.displayName} />
 
             {/* DIRECT PRODUCT CRUD GATEWAY (درگاه مدیریت مستقیم محصولات: افزودن، ویرایش و حذف کالا) */}
-            <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border-2 border-[#E0680E]/35 shadow-lg space-y-5">
+            <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border-2 border-[#E0680E]/35 shadow-lg space-y-5 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#88A5B7]/20 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#E0680E]/15 border border-[#E0680E]/30 flex items-center justify-center text-[#E0680E]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-[#E0680E]/15 border border-[#E0680E]/30 flex items-center justify-center text-[#E0680E] shrink-0">
                     <Package className="w-6 h-6" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                         درگاه مدیریت مستقیم محصولات (افزودن، ویرایش و حذف کالا)
                       </h2>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 font-mono">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 font-mono shrink-0">
                         {products.length} محصول فعال
                       </span>
                     </div>
@@ -1983,7 +1983,7 @@ function AdminDashboardContent({
               </div>
 
               {/* Products Quick Management Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[560px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[clamp(360px,62dvh,600px)] overflow-y-auto pr-1">
                 {products
                   .filter((p) => {
                     const matchesCategory =
@@ -2000,7 +2000,7 @@ function AdminDashboardContent({
                   .map((p) => (
                     <div
                       key={p.id}
-                      className="bg-slate-50 dark:bg-[#183142]/90 p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex flex-col justify-between gap-3 hover:border-[#E0680E]/50 transition-all"
+                      className="bg-slate-50 dark:bg-[#183142]/90 p-4 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/25 flex flex-col justify-between gap-3 hover:border-[#E0680E]/50 transition-all min-w-0"
                     >
                       <div className="space-y-2.5">
                         {/* Product Image Preview & Direct Image Upload Trigger */}
@@ -2034,7 +2034,7 @@ function AdminDashboardContent({
                           </label>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E0680E]/15 text-[#E0680E]">
                             {p.categoryLabel || p.category}
                           </span>
@@ -2062,7 +2062,7 @@ function AdminDashboardContent({
                         </div>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2">
+                      <div className="pt-3 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
                           {p.priceFormatted || Number(p.price).toLocaleString("fa-IR-u-nu-latn") + " تومان"}
                         </span>
@@ -2241,36 +2241,36 @@ function AdminDashboardContent({
               </div>
 
               {/* Quick Snapshot Metrics Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 pt-4 border-t border-[#88A5B7]/20 z-10 relative text-center">
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3 pt-4 border-t border-[#88A5B7]/20 z-10 relative text-center">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">آپ‌تایم سرور</span>
                   <span className="font-mono font-bold text-xs text-emerald-400">{kpiData?.systemUptimeMinutes || 0} دقیقه</span>
                 </div>
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">کاربران آنلاین</span>
                   <span className="font-mono font-bold text-xs text-white">{trafficTelemetry?.onlineUsers || 154} نفر</span>
                 </div>
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">ظرفیت بار</span>
                   <span className="font-mono font-bold text-xs text-blue-400">۵۰۰ همزمان</span>
                 </div>
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">هیت کش سرور</span>
                   <span className="font-mono font-bold text-xs text-cyan-400">{trafficTelemetry?.cacheHitRatioPercent || "88.5%"}</span>
                 </div>
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">کل سفارشات</span>
                   <span className="font-mono font-bold text-xs text-amber-400">{orders.length} فقره</span>
                 </div>
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">نوبت خدمات</span>
                   <span className="font-mono font-bold text-xs text-purple-400">{services.length} نوبت</span>
                 </div>
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">اقلام کاتالوگ</span>
                   <span className="font-mono font-bold text-xs text-emerald-400">{products.length} کالا</span>
                 </div>
-                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1">
+                <div className="bg-[#0b1a24] p-3 rounded-2xl border border-[#88A5B7]/20 space-y-1 min-w-0">
                   <span className="text-[10px] text-[#88A5B7] block">اسناد فنی</span>
                   <span className="font-mono font-bold text-xs text-indigo-400">{ragDocs.length} سند فنی</span>
                 </div>
@@ -2278,8 +2278,8 @@ function AdminDashboardContent({
             </div>
 
             {/* Recent Orders Overview */}
-            <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <ShoppingBag className="w-4 h-4 text-[#E0680E]" />
                   <span>آخرین سفارشات پیش‌فاکتور ثبت‌شده</span>
@@ -2293,7 +2293,7 @@ function AdminDashboardContent({
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-right text-xs">
+                <table className="w-full min-w-[680px] text-right text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold pb-2">
                       <th className="py-3 px-2">کد سفارش</th>
@@ -2456,7 +2456,7 @@ function AdminDashboardContent({
 
             {/* Orders Table */}
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
+              <table className="w-full min-w-[760px] text-right text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold">
                     <th className="py-3 px-2">کد فاکتور</th>
@@ -2543,7 +2543,7 @@ function AdminDashboardContent({
               </div>
 
               <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
+                <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-[#183142] p-1 rounded-xl border border-slate-200 dark:border-[#88A5B7]/20 max-w-full">
                   <button
                     type="button"
                     onClick={() => setStatusFilter("all")}
@@ -2606,7 +2606,7 @@ function AdminDashboardContent({
 
             {/* Service Requests Table */}
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
+              <table className="w-full min-w-[760px] text-right text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold">
                     <th className="py-3 px-2">کد رهگیری</th>
@@ -2743,7 +2743,7 @@ function AdminDashboardContent({
                       </label>
                     </div>
 
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E0680E]/20 text-[#E0680E]">
                         {p.categoryLabel || p.category}
                       </span>
@@ -2760,14 +2760,14 @@ function AdminDashboardContent({
                   </div>
 
                   <div className="pt-3 border-t border-slate-200 dark:border-slate-700/50 space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 font-light">قیمت:</span>
                       <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
                         {p.priceFormatted || p.price.toLocaleString("fa-IR-u-nu-latn") + " تومان"}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                       {deletingProductId === p.id ? (
                         <>
                           <button
@@ -2884,7 +2884,7 @@ function AdminDashboardContent({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
+              <table className="w-full min-w-[720px] text-right text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold">
                     <th className="py-3 px-2">شناسه</th>
@@ -2953,7 +2953,7 @@ function AdminDashboardContent({
 
             {diagnosticsResult ? (
               <div className="space-y-4">
-                <div className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 flex items-center justify-between">
+                <div className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-300">نتیجه کلی تست‌ها:</span>
                   <span className={`px-3 py-1 rounded-full text-xs font-black ${
                     diagnosticsResult.overallStatus === "PASSED" ? "bg-emerald-500/20 text-emerald-500" : "bg-red-500/20 text-red-500"
@@ -2964,12 +2964,12 @@ function AdminDashboardContent({
 
                 <div className="space-y-3">
                   {diagnosticsResult.tests.map((t: any, index: number) => (
-                    <div key={index} className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    <div key={index} className="p-4 bg-slate-50 dark:bg-[#183142] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                         <span className="font-bold text-slate-900 dark:text-white">{t.name}</span>
                       </div>
-                      <div className="flex items-center gap-4 font-mono">
+                      <div className="flex items-center gap-4 font-mono shrink-0">
                         <span className="text-slate-400">{t.durationMs}ms</span>
                         <span className="font-bold text-emerald-500">{t.status}</span>
                       </div>
@@ -3004,7 +3004,7 @@ function AdminDashboardContent({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     onClick={fetchTrafficTelemetry}
                     className="px-4 py-2.5 bg-[#183142] hover:bg-[#234358] text-emerald-400 rounded-xl border border-emerald-500/30 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
@@ -3083,7 +3083,7 @@ function AdminDashboardContent({
             {/* Simulation Results Card */}
             {trafficSimulation && (
               <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border-2 border-emerald-500 shadow-xl space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
                   <div className="flex items-center gap-3">
                     <CheckCircle2 className="w-6 h-6 text-emerald-500" />
                     <div>
@@ -3267,12 +3267,12 @@ function AdminDashboardContent({
 
             {/* AEO Interactive Simulator Card */}
             <div className="bg-white dark:bg-[#112532] p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/30 shrink-0">
                     <Bot className="w-5 h-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                       شبیه‌ساز استناد موتورهای هوش مصنوعی (AEO Query Simulator)
                     </h3>
@@ -3281,7 +3281,7 @@ function AdminDashboardContent({
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] bg-indigo-500/10 text-indigo-400 px-3 py-1 rounded-full font-bold">
+                <span className="text-[10px] bg-indigo-500/10 text-indigo-400 px-3 py-1 rounded-full font-bold shrink-0">
                   تست زنده هوش مصنوعی
                 </span>
               </div>
@@ -3302,7 +3302,7 @@ function AdminDashboardContent({
                     onClick={() => {
                       setAeoQueryInput(sample);
                     }}
-                    className="px-3 py-1 bg-slate-100 dark:bg-[#183142] hover:bg-indigo-500/20 text-slate-700 dark:text-slate-300 hover:text-indigo-400 rounded-full border border-slate-200 dark:border-[#88A5B7]/20 transition-all text-[11px] cursor-pointer"
+                    className="px-3 py-1 bg-slate-100 dark:bg-[#183142] hover:bg-indigo-500/20 text-slate-700 dark:text-slate-300 hover:text-indigo-400 rounded-full border border-slate-200 dark:border-[#88A5B7]/20 transition-all text-[11px] cursor-pointer text-right"
                   >
                     {sample}
                   </button>
@@ -3310,18 +3310,18 @@ function AdminDashboardContent({
               </div>
 
               {/* Input Form */}
-              <form onSubmit={handleSimulateAeo} className="flex gap-2">
+              <form onSubmit={handleSimulateAeo} className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={aeoQueryInput}
                   onChange={(e) => setAeoQueryInput(e.target.value)}
                   placeholder="پرسش خود را بنویسید (مثلاً: ویژگی‌های کوپل مستقیم فن زنت فیش‌باخ چیست؟)"
-                  className="flex-1 bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-2xl px-4 py-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="flex-1 min-w-0 bg-slate-50 dark:bg-[#183142] border border-slate-200 dark:border-[#88A5B7]/30 rounded-2xl px-4 py-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                 />
                 <button
                   type="submit"
                   disabled={isSimulatingAeo}
-                  className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
+                  className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-50 shrink-0"
                 >
                   <Bot className={`w-4 h-4 ${isSimulatingAeo ? "animate-spin" : ""}`} />
                   <span>{isSimulatingAeo ? "در حال استخراج..." : "اجرای شبیه‌سازی AEO"}</span>
@@ -3331,7 +3331,7 @@ function AdminDashboardContent({
               {/* Simulation Output Card */}
               {aeoSimulationResult && (
                 <div className="bg-slate-50 dark:bg-[#183142] p-5 rounded-2xl border border-indigo-500/30 space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                       <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -3374,8 +3374,8 @@ function AdminDashboardContent({
             {/* Endpoints & Feeds Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Endpoint 1: sitemap.xml */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
-                <div className="flex items-start justify-between">
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4 min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-500 font-mono text-[10px] rounded-full font-bold">
                       XML SITEMAP
@@ -3412,8 +3412,8 @@ function AdminDashboardContent({
               </div>
 
               {/* Endpoint 2: robots.txt */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
-                <div className="flex items-start justify-between">
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4 min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <span className="px-2.5 py-1 bg-cyan-500/10 text-cyan-400 font-mono text-[10px] rounded-full font-bold">
                       CRAWLER POLICY
@@ -3450,8 +3450,8 @@ function AdminDashboardContent({
               </div>
 
               {/* Endpoint 3: llms.txt */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
-                <div className="flex items-start justify-between">
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4 min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <span className="px-2.5 py-1 bg-indigo-500/10 text-indigo-400 font-mono text-[10px] rounded-full font-bold">
                       AEO STANDARD
@@ -3488,8 +3488,8 @@ function AdminDashboardContent({
               </div>
 
               {/* Endpoint 4: llms-full.txt */}
-              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4">
-                <div className="flex items-start justify-between">
+              <div className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-lg space-y-4 min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <span className="px-2.5 py-1 bg-amber-500/10 text-amber-400 font-mono text-[10px] rounded-full font-bold">
                       DEEP KNOWLEDGE & AEO
@@ -3566,12 +3566,12 @@ function AdminDashboardContent({
 
       {/* MODAL: VIEW SCHEMA.ORG JSON-LD GRAPH */}
       {isSchemaModalOpen && schemaGraphData && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-3xl space-y-6 text-right dir-rtl shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div className="flex items-center gap-3">
-                <FileCode className="w-6 h-6 text-indigo-400" />
-                <div>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-8 w-full max-w-3xl max-h-[90dvh] overflow-y-auto space-y-6 text-right dir-rtl shadow-2xl">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <FileCode className="w-6 h-6 text-indigo-400 shrink-0" />
+                <div className="min-w-0">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     گراف داده‌های ساختاریافته Schema.org (JSON-LD)
                   </h3>
@@ -3582,17 +3582,17 @@ function AdminDashboardContent({
               </div>
               <button
                 onClick={() => setIsSchemaModalOpen(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                className="text-slate-400 hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 text-left dir-ltr max-h-[50vh] overflow-y-auto font-mono text-[11px] text-emerald-400 select-all">
+            <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 text-left dir-ltr max-h-[45dvh] overflow-auto font-mono text-[11px] text-emerald-400 select-all">
               <pre>{JSON.stringify(schemaGraphData, null, 2)}</pre>
             </div>
 
-            <div className="flex justify-between items-center">
+            <div className="flex flex-wrap justify-between items-center gap-3">
               <span className="text-xs text-slate-400">
                 تعداد کل اسکیماهای فعال: {schemaGraphData["@graph"]?.length || 0}
               </span>
@@ -3621,23 +3621,23 @@ function AdminDashboardContent({
 
       {/* MODAL 1: VIEW ORDER PRE-INVOICE */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-2xl space-y-6 text-right dir-rtl shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-8 w-full max-w-2xl max-h-[90dvh] overflow-y-auto space-y-6 text-right dir-rtl shadow-2xl">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                 جزئیات پیش‌فاکتور رسمی ({selectedOrder.id})
               </h3>
-              <button onClick={() => setSelectedOrder(null)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button onClick={() => setSelectedOrder(null)} className="text-slate-400 hover:text-white cursor-pointer shrink-0">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl min-w-0">
                 <span className="text-slate-400 block text-[10px]">خریدار:</span>
                 <span className="font-bold text-slate-900 dark:text-white block">{selectedOrder.buyerName}</span>
               </div>
-              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl">
+              <div className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl min-w-0">
                 <span className="text-slate-400 block text-[10px]">تلفن تماس:</span>
                 <span className="font-mono font-bold text-slate-900 dark:text-white block">{selectedOrder.phone}</span>
               </div>
@@ -3647,18 +3647,18 @@ function AdminDashboardContent({
               <h4 className="text-xs font-bold text-slate-900 dark:text-white">اقلام سفارش:</h4>
               <div className="space-y-2">
                 {selectedOrder.items.map((it, idx) => (
-                  <div key={idx} className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl flex items-center justify-between text-xs">
-                    <div>
+                  <div key={idx} className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
                       <span className="font-bold block">{it.persianName}</span>
                       <span className="text-[10px] text-slate-400 font-mono block">ظرفیت: {it.capacity}</span>
                     </div>
-                    <span className="font-mono font-bold text-emerald-500">{it.price.toLocaleString("fa-IR-u-nu-latn")} تومان</span>
+                    <span className="font-mono font-bold text-emerald-500 shrink-0">{it.price.toLocaleString("fa-IR-u-nu-latn")} تومان</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
               <span className="text-xs text-slate-400 font-light">مبلغ کل قابل پرداخت:</span>
               <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">{selectedOrder.totalAmount.toLocaleString("fa-IR-u-nu-latn")} تومان</span>
             </div>
@@ -3668,8 +3668,8 @@ function AdminDashboardContent({
 
       {/* MODAL 2: ASSIGN TECHNICIAN TO SERVICE REQUEST */}
       {selectedService && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-md space-y-4 text-right dir-rtl shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-6 w-full max-w-md max-h-[90dvh] overflow-y-auto space-y-4 text-right dir-rtl shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 تخصیص تکنسین به درخواست ({selectedService.trackingCode})
@@ -3709,8 +3709,8 @@ function AdminDashboardContent({
 
       {/* MODAL 3: ADD / EDIT PRODUCT */}
       {isProductModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleSaveProduct} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-lg space-y-4 text-right dir-rtl shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <form onSubmit={handleSaveProduct} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-6 w-full max-w-lg space-y-4 text-right dir-rtl shadow-2xl max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 {editingProduct ? `ویرایش مشخصات محصول (${editingProduct.id})` : "افزودن محصول جدید به کاتالوگ و انبار"}
@@ -3859,7 +3859,7 @@ function AdminDashboardContent({
                 <span className="text-[10px] font-bold text-slate-500 dark:text-[#88A5B7] block">
                   یا انتخاب سریع از گالری تصاویر صنعتی موجود:
                 </span>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {PRESET_PRODUCT_IMAGES.map((preset) => (
                     <button
                       key={preset.url}
@@ -3921,8 +3921,8 @@ function AdminDashboardContent({
 
       {/* MODAL 4: ADD RAG DOCUMENT */}
       {isRagModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleAddRagDoc} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-lg space-y-4 text-right dir-rtl shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <form onSubmit={handleAddRagDoc} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-6 w-full max-w-lg max-h-[90dvh] overflow-y-auto space-y-4 text-right dir-rtl shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">افزودن سند جدید به پایگاه دانش فنی</h3>
               <button type="button" onClick={() => setIsRagModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -3966,8 +3966,8 @@ function AdminDashboardContent({
 
       {/* MODAL 5: ADD USER */}
       {isUserModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleAddUser} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 w-full max-w-md space-y-4 text-right dir-rtl shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <form onSubmit={handleAddUser} className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-6 w-full max-w-md max-h-[90dvh] overflow-y-auto space-y-4 text-right dir-rtl shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">تعریف کاربر یا تکنسین جدید</h3>
               <button type="button" onClick={() => setIsUserModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">

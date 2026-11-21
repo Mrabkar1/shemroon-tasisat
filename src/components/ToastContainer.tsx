@@ -22,7 +22,7 @@ export default function ToastContainer({ toasts, onDismiss }: ToastContainerProp
   return (
     <div
       dir="rtl"
-      className="fixed top-20 right-4 sm:right-6 left-4 sm:left-auto z-[999] flex flex-col space-y-3 max-w-sm w-full pointer-events-none text-right"
+      className="fixed top-16 sm:top-20 right-3 left-3 sm:left-auto sm:right-6 z-[999] flex flex-col space-y-3 w-auto sm:w-full max-w-[calc(100vw-1.5rem)] sm:max-w-sm pointer-events-none text-right"
     >
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />

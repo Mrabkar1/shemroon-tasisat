@@ -136,7 +136,7 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
     <div className="space-y-16 pb-20">
       
       {/* 1. Dynamic Hero Banner Section with Interactive HVAC Climate & Airflow Simulator */}
-      <section className="relative min-h-[640px] bg-[#112532] rounded-3xl overflow-hidden shadow-2xl border border-[#88A5B7]/20 mx-3 sm:mx-6 lg:mx-8 mt-3 sm:mt-6 flex flex-col justify-between p-6 sm:p-10 lg:p-12">
+      <section className="relative min-h-[clamp(440px,64dvh,680px)] bg-[#112532] rounded-3xl overflow-hidden shadow-2xl border border-[#88A5B7]/20 mx-3 sm:mx-6 lg:mx-8 mt-3 sm:mt-6 flex flex-col justify-between p-5 sm:p-8 lg:p-12">
         {/* Background Image with elegant gradient overlay */}
         <div className="absolute inset-0 pointer-events-none">
           <img
@@ -156,24 +156,24 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
         />
 
         {/* Hero Top Grid: Content on Right + Interactive Airflow Simulator on Left */}
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center my-auto min-w-0">
           
           {/* Main Copy (Col 1-7) */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 space-y-4 sm:space-y-6 text-white text-right"
+            className="lg:col-span-7 min-w-0 space-y-4 sm:space-y-6 text-white text-right"
           >
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F4B044] tracking-wide">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#E0680E] animate-pulse"></span>
-              <Home className="w-3.5 h-3.5 text-[#F4B044]" />
+            <div className="inline-flex flex-wrap items-center gap-2 text-xs font-bold text-[#F4B044] tracking-wide">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#E0680E] animate-pulse shrink-0"></span>
+              <Home className="w-3.5 h-3.5 text-[#F4B044] shrink-0" />
               <span>تخصص در آسایش حرارتی منازل، آپارتمان‌ها و ویلاهای لوکس</span>
             </div>
             
-            <h1 className="text-2xl sm:text-5xl font-extrabold leading-tight tracking-tight text-right">
+            <h1 className="text-[clamp(1.375rem,1.05rem+1.65vw,3rem)] font-extrabold leading-tight tracking-tight text-right">
               تاسیسات خانگی و صنعتی <br />
-              <span className="bg-gradient-to-r from-[#E0680E] via-[#F4B044] to-[#88A5B7] bg-clip-text text-transparent font-black text-3xl sm:text-6xl">
+              <span className="bg-gradient-to-r from-[#E0680E] via-[#F4B044] to-[#88A5B7] bg-clip-text text-transparent font-black text-[clamp(1.75rem,1.35rem+2.1vw,3.75rem)]">
                 شمرون تاسیسات
               </span>
             </h1>
@@ -211,20 +211,20 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5 bg-[#0e1e29]/95 backdrop-blur-xl rounded-3xl border border-[#88A5B7]/25 p-4 sm:p-5 shadow-2xl relative overflow-hidden flex flex-col justify-between space-y-4"
+            className="lg:col-span-5 min-w-0 bg-[#0e1e29]/95 backdrop-blur-xl rounded-3xl border border-[#88A5B7]/25 p-4 sm:p-5 shadow-2xl relative overflow-hidden flex flex-col justify-between space-y-4"
           >
             {/* Header with verified badge */}
-            <div className="flex items-center justify-between border-b border-[#88A5B7]/20 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#183142] flex items-center justify-center text-[#F4B044] shadow-inner">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#88A5B7]/20 pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#183142] flex items-center justify-center text-[#F4B044] shadow-inner shrink-0">
                   <Sparkles className="w-4 h-4 text-[#F4B044]" />
                 </div>
-                <div>
-                  <span className="text-xs font-black text-white block">ویترین مهندسی تجهیزات منتخب</span>
-                  <span className="text-[10px] text-[#88A5B7]">استاندارد پروژه‌های مدرن و ویلاهای شمیران</span>
+                <div className="min-w-0">
+                  <span className="text-xs font-black text-white block truncate">ویترین مهندسی تجهیزات منتخب</span>
+                  <span className="text-[10px] text-[#88A5B7] block truncate">استاندارد پروژه‌های مدرن و ویلاهای شمیران</span>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#183142] text-[10px] font-bold text-emerald-400 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#183142] text-[10px] font-bold text-emerald-400 border border-emerald-500/30 shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span>تأییدیه مهندسی</span>
               </span>
@@ -270,13 +270,13 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
               <div className="absolute inset-0 bg-gradient-to-t from-[#0e1e29] via-[#0e1e29]/25 to-transparent pointer-events-none" />
 
               {/* Floating Badge Top-Right */}
-              <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#0e1e29]/80 backdrop-blur-md border border-white/10 text-[10px] font-bold text-white shadow-lg flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: currentEquip.accentColor }} />
-                <span>{currentEquip.tag}</span>
+              <div className="absolute top-2.5 right-2.5 max-w-[48%] truncate px-2 sm:px-2.5 py-1 rounded-lg bg-[#0e1e29]/80 backdrop-blur-md border border-white/10 text-[10px] font-bold text-white shadow-lg flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: currentEquip.accentColor }} />
+                <span className="truncate">{currentEquip.tag}</span>
               </div>
 
               {/* Floating Badge Top-Left */}
-              <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#0e1e29]/80 backdrop-blur-md border border-white/10 text-[10px] font-mono font-bold text-[#F4B044] shadow-lg">
+              <div className="absolute top-2.5 left-2.5 max-w-[44%] truncate px-2 sm:px-2.5 py-1 rounded-lg bg-[#0e1e29]/80 backdrop-blur-md border border-white/10 text-[10px] font-mono font-bold text-[#F4B044] shadow-lg">
                 {currentEquip.badge}
               </div>
 
@@ -320,26 +320,26 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
             </div>
 
             {/* Quick Action Footer */}
-            <div className="pt-2 border-t border-[#88A5B7]/15 flex items-center justify-between gap-2">
-              <span className="text-[10px] text-[#88A5B7] hidden sm:inline truncate">
+            <div className="pt-2 border-t border-[#88A5B7]/15 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] text-[#88A5B7] hidden sm:inline truncate min-w-0">
                 نصب استاندارد با لوله‌کشی ایزوله و وکیوم صنعتی
               </span>
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                 <button
                   type="button"
                   onClick={() => setCurrentTab("calculator")}
-                  className="px-3 py-2 rounded-xl bg-[#183142] hover:bg-[#234358] border border-[#88A5B7]/30 text-white font-bold text-[11px] transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="flex-1 sm:flex-initial justify-center px-3 py-2 rounded-xl bg-[#183142] hover:bg-[#234358] border border-[#88A5B7]/30 text-white font-bold text-[11px] transition-all flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Thermometer className="w-3.5 h-3.5 text-[#F4B044]" />
+                  <Thermometer className="w-3.5 h-3.5 text-[#F4B044] shrink-0" />
                   <span>محاسبه بار برودتی</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCurrentTab("store")}
-                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#E0680E] to-[#c6580a] hover:from-[#c6580a] hover:to-[#a94805] text-white font-bold text-[11px] transition-all flex items-center gap-1.5 shadow-md shadow-[#E0680E]/20 cursor-pointer"
+                  className="flex-1 sm:flex-initial justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-[#E0680E] to-[#c6580a] hover:from-[#c6580a] hover:to-[#a94805] text-white font-bold text-[11px] transition-all flex items-center gap-1.5 shadow-md shadow-[#E0680E]/20 cursor-pointer"
                 >
                   <span>مدل‌های فروشگاه</span>
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
             </div>
@@ -434,12 +434,12 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
       </section>
 
       {/* 3. Emergency & Special Callout banner with pulsating ring and tactile buttons */}
-      <section className="bg-gradient-to-r from-[#112532] to-[#183142] mx-4 sm:mx-6 lg:mx-8 rounded-2xl p-8 text-white shadow-xl relative overflow-hidden border border-[#88A5B7]/20">
-        <div className="absolute top-0 left-0 w-64 h-64 bg-[#F4B044]/10 rounded-full blur-3xl -translate-x-12 -translate-y-12"></div>
+      <section className="bg-gradient-to-r from-[#112532] to-[#183142] mx-3 sm:mx-6 lg:mx-8 rounded-2xl p-5 sm:p-8 text-white shadow-xl relative overflow-hidden border border-[#88A5B7]/20">
+        <div className="absolute top-0 left-0 w-64 h-64 bg-[#F4B044]/10 rounded-full blur-3xl -translate-x-12 -translate-y-12 pointer-events-none"></div>
         
-        <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-right">
-            <h3 className="text-xl font-bold flex items-center gap-2.5">
+        <div className="relative flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-2 text-right min-w-0">
+            <h3 className="text-lg sm:text-xl font-bold flex flex-wrap items-center gap-2.5">
               <span className="relative flex h-5 w-5 items-center justify-center">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E0680E] opacity-75"></span>
                 <PhoneCall className="relative inline-flex w-4 h-4 text-[#E0680E]" />
@@ -530,27 +530,27 @@ export default function HomeView({ setCurrentTab }: HomeViewProps) {
       </section>
 
       {/* 5. Executive Residential Stats with Hover Zoom & Glow Badges */}
-      <section className="bg-[#183142] py-12 border-y border-[#88A5B7]/20 text-white relative overflow-hidden">
+      <section className="bg-[#183142] py-10 sm:py-12 border-y border-[#88A5B7]/20 text-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 text-center">
             
-            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default">
-              <span className="block font-mono text-4xl font-extrabold text-[#E0680E] tracking-tight">۳,۲۰۰+</span>
+            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default min-w-0">
+              <span className="block font-mono text-[clamp(1.75rem,1.35rem+1.5vw,2.5rem)] font-extrabold text-[#E0680E] tracking-tight">۳,۲۰۰+</span>
               <span className="block text-xs text-[#88A5B7] font-medium">پکیج و مینی‌چیلر فعال خانگی</span>
             </motion.div>
 
-            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default">
-              <span className="block font-mono text-4xl font-extrabold text-[#F4B044] tracking-tight">۱,۵۰۰+</span>
+            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default min-w-0">
+              <span className="block font-mono text-[clamp(1.75rem,1.35rem+1.5vw,2.5rem)] font-extrabold text-[#F4B044] tracking-tight">۱,۵۰۰+</span>
               <span className="block text-xs text-[#88A5B7] font-medium">پروژه موفق گرمایش از کف و ویلایی</span>
             </motion.div>
 
-            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default">
-              <span className="block font-mono text-4xl font-extrabold text-[#88A5B7] tracking-tight">۲۴</span>
+            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default min-w-0">
+              <span className="block font-mono text-[clamp(1.75rem,1.35rem+1.5vw,2.5rem)] font-extrabold text-[#88A5B7] tracking-tight">۲۴</span>
               <span className="block text-xs text-[#88A5B7] font-medium">ساعت اعزام سریع پشتیبانی منزل</span>
             </motion.div>
 
-            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default">
-              <span className="block font-mono text-4xl font-extrabold text-[#F4B044] tracking-tight">۹۹.۴٪</span>
+            <motion.div whileHover={{ scale: 1.05 }} className="space-y-1 cursor-default min-w-0">
+              <span className="block font-mono text-[clamp(1.75rem,1.35rem+1.5vw,2.5rem)] font-extrabold text-[#F4B044] tracking-tight">۹۹.۴٪</span>
               <span className="block text-xs text-[#88A5B7] font-medium">رضایت‌مندی خانواده‌ها و ساکنین</span>
             </motion.div>
 

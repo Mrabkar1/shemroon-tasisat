@@ -176,8 +176,8 @@ export function MaintenanceTimelineStepper({
         </div>
 
         {/* 4-Step Visual Stepper Nodes & Connector Track */}
-        <div className="relative pt-1">
-          <div className="grid grid-cols-4 gap-1.5 relative z-10">
+        <div className="relative pt-1 overflow-x-auto scrollbar-none">
+          <div className="grid grid-cols-4 gap-1 sm:gap-1.5 min-w-[260px] relative z-10">
             {MAINTENANCE_TIMELINE_STEPS.map((step, idx) => {
               const isCompleted = idx < activeStepIndex || booking.status === "completed";
               const isCurrent = idx === activeStepIndex && booking.status !== "completed";
@@ -309,7 +309,7 @@ export function MaintenanceTimelineStepper({
       {/* 4-Step Visual Stepper UI ('Pending', 'Scheduled', 'In Progress', 'Completed') */}
       <div className="relative">
         {/* Continuous Horizontal Connector Line (Desktop) */}
-        <div className="hidden md:block absolute top-6 left-12 right-12 h-1 bg-slate-200 dark:bg-[#183142] rounded-full z-0">
+        <div className="hidden xl:block absolute top-6 left-12 right-12 h-1 bg-slate-200 dark:bg-[#183142] rounded-full z-0">
           <div
             className="h-full bg-gradient-to-l from-emerald-500 via-[#E0680E] to-emerald-400 rounded-full transition-all duration-500"
             style={{
@@ -318,7 +318,7 @@ export function MaintenanceTimelineStepper({
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative z-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 relative z-10">
           {MAINTENANCE_TIMELINE_STEPS.map((step, idx) => {
             const isCompleted = idx < activeStepIndex || booking.status === "completed";
             const isCurrent = idx === activeStepIndex && booking.status !== "completed";
@@ -1092,8 +1092,8 @@ export default function CustomerDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#09151d] text-right dir-rtl py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#09151d] text-right dir-rtl py-5 sm:py-8 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-6 min-w-0">
 
         {/* Customer Portal Banner */}
         <div className="bg-gradient-to-l from-[#112532] via-[#183142] to-[#112532] border border-[#88A5B7]/25 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-200 shadow-lg">
@@ -1129,26 +1129,26 @@ export default function CustomerDashboard({
           <div className="absolute top-0 left-0 w-64 h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
           
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#E0680E] to-[#F4B044] text-white font-black text-2xl flex items-center justify-center shadow-lg shadow-[#E0680E]/25">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-[#E0680E] to-[#F4B044] text-white font-black text-2xl flex items-center justify-center shadow-lg shadow-[#E0680E]/25 shrink-0">
                 {user?.displayName ? user.displayName.slice(0, 1).toUpperCase() : "U"}
               </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black text-white">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-[clamp(1.125rem,1rem+0.7vw,1.5rem)] font-black text-white">
                     {user?.displayName || "مشتری گرامی"}
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                     مشتری تاییدشده
                   </span>
                 </div>
-                <p className="text-xs text-[#88A5B7]">
+                <p className="text-xs text-[#88A5B7] break-words">
                   {user?.email || "customer@shemron-tasisat.ir"} • دسترسی مستقیم به تایم‌لاین پیشرفت سرویس دوره‌ای و سفارشات
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setActiveTab("maintenance_reminders")}
@@ -1184,24 +1184,24 @@ export default function CustomerDashboard({
           </div>
 
           {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[#88A5B7]/20 text-center">
-            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-8 pt-6 border-t border-[#88A5B7]/20 text-center">
+            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20 min-w-0">
               <span className="text-[11px] text-[#88A5B7] block">کل سفارشات تجهیزات</span>
-              <span className="text-xl font-bold font-mono text-[#F4B044]">{orderShippingCounts.all} سفارش</span>
+              <span className="text-base sm:text-xl font-bold font-mono text-[#F4B044]">{orderShippingCounts.all} سفارش</span>
             </div>
-            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
+            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20 min-w-0">
               <span className="text-[11px] text-[#88A5B7] block">در حال پردازش / ارسال شده</span>
-              <span className="text-xl font-bold font-mono text-cyan-400">
+              <span className="text-sm sm:text-xl font-bold font-mono text-cyan-400 break-words">
                 {orderShippingCounts.processing} پردازش · {orderShippingCounts.shipped} ارسال
               </span>
             </div>
-            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
+            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20 min-w-0">
               <span className="text-[11px] text-[#88A5B7] block">سفارشات تحویل داده شده</span>
-              <span className="text-xl font-bold font-mono text-emerald-400">{orderShippingCounts.delivered} تحویل</span>
+              <span className="text-base sm:text-xl font-bold font-mono text-emerald-400">{orderShippingCounts.delivered} تحویل</span>
             </div>
-            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20">
+            <div className="bg-[#183142] p-3 rounded-2xl border border-[#88A5B7]/20 min-w-0">
               <span className="text-[11px] text-[#88A5B7] block">پرونده‌های سرویس فنی</span>
-              <span className="text-xl font-bold font-mono text-amber-400">{bookings.length} پرونده</span>
+              <span className="text-base sm:text-xl font-bold font-mono text-amber-400">{bookings.length} پرونده</span>
             </div>
           </div>
         </div>
@@ -1231,7 +1231,7 @@ export default function CustomerDashboard({
               </div>
 
               {/* Request Selector Pills for Timeline */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full scrollbar-none min-w-0">
                 {activeTimelineBookings.map((b) => {
                   const isSelected = selectedTimelineBooking?.id === b.id;
                   return (
@@ -1273,7 +1273,7 @@ export default function CustomerDashboard({
         )}
 
         {/* Customer Nav Tabs */}
-        <div className="flex items-center gap-3 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 max-w-full scrollbar-none min-w-0">
           <button
             onClick={() => setActiveTab("orders")}
             className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
@@ -1550,11 +1550,11 @@ export default function CustomerDashboard({
                       .map((order: any) => (
                         <div
                           key={order.id}
-                          className="bg-white dark:bg-[#112532] p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md flex flex-col justify-between space-y-4"
+                          className="bg-white dark:bg-[#112532] p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-md flex flex-col justify-between space-y-4 min-w-0"
                         >
-                          <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2 text-xs">
+                          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
                                 <span className="font-mono font-black text-sm text-[#E0680E] dark:text-[#F4B044]">
                                   {order.id}
                                 </span>
@@ -1567,7 +1567,7 @@ export default function CustomerDashboard({
                                 خریدار: {order.buyerName}
                               </p>
                               {order.address && (
-                                <p className="text-[11px] text-slate-400 dark:text-[#88A5B7] flex items-center gap-1">
+                                <p className="text-[11px] text-slate-400 dark:text-[#88A5B7] flex items-center gap-1 min-w-0">
                                   <MapPin className="w-3 h-3 shrink-0" />
                                   <span className="truncate">{order.address}</span>
                                 </p>
@@ -1581,7 +1581,7 @@ export default function CustomerDashboard({
                           {/* Order Items */}
                           <div className="space-y-2 bg-slate-50 dark:bg-[#183142] p-3.5 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/15">
                             {order.items?.map((item: any, idx: number) => (
-                              <div key={idx} className="flex justify-between items-center text-xs">
+                              <div key={idx} className="flex flex-wrap justify-between items-center gap-2 text-xs">
                                 <div className="min-w-0">
                                   <span className="font-bold text-slate-900 dark:text-white block truncate">
                                     {item.persianName}
@@ -1999,7 +1999,7 @@ export default function CustomerDashboard({
                   ))}
                 </div>
 
-                <div className="relative min-w-[260px]">
+                <div className="relative w-full lg:w-72 min-w-0">
                   <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -2302,7 +2302,7 @@ export default function CustomerDashboard({
                   ))}
                 </div>
 
-                <div className="relative min-w-[260px]">
+                <div className="relative w-full lg:w-72 min-w-0">
                   <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -2513,7 +2513,7 @@ export default function CustomerDashboard({
                             )}
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-[10px] text-slate-400">تغییر سریع وضعیت:</span>
                             {(["processing", "shipped", "delivered"] as const).map((stKey) => {
                               const active = shippingInfo.stage === stKey;
@@ -2871,10 +2871,10 @@ export default function CustomerDashboard({
 
       {/* MODAL: VIEW MAINTENANCE BOOKING TECHNICAL DOSSIER */}
       {selectedBookingDetail && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-2xl space-y-5 text-right dir-rtl shadow-2xl my-8">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-8 w-full max-w-2xl max-h-[90dvh] overflow-y-auto space-y-5 text-right dir-rtl shadow-2xl">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div className="min-w-0">
                 <span className="text-[10px] font-mono text-cyan-500 block">TABLE: maintenance_bookings</span>
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
                   پرونده فنی و تایم‌لاین درخواست سرویس ({selectedBookingDetail.trackingCode})
@@ -2956,10 +2956,10 @@ export default function CustomerDashboard({
 
       {/* MODAL: VIEW ORDER PRE-INVOICE & SHIPPING STATUS */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-6 sm:p-8 w-full max-w-xl space-y-5 text-right dir-rtl shadow-2xl my-8">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div className="space-y-1">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-8 w-full max-w-xl max-h-[90dvh] overflow-y-auto space-y-5 text-right dir-rtl shadow-2xl">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     پیش‌فاکتور و وضعیت ارسال سفارش ({selectedOrder.id})
@@ -2972,28 +2972,28 @@ export default function CustomerDashboard({
                   تاریخ ثبت: {selectedOrder.createdAt} • خریدار: {selectedOrder.buyerName}
                 </p>
               </div>
-              <button onClick={() => setSelectedOrder(null)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button onClick={() => setSelectedOrder(null)} className="text-slate-400 hover:text-white cursor-pointer shrink-0">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Shipping Metadata Summary */}
             <div className="bg-slate-50 dark:bg-[#183142] p-4 rounded-2xl border border-slate-200/70 dark:border-[#88A5B7]/20 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-slate-500 dark:text-[#88A5B7]">وضعیت فعلی مرسوله:</span>
                 <span className="font-black text-slate-900 dark:text-white">
                   {getOrderShippingBadge(selectedOrder.status).label} ({getOrderShippingBadge(selectedOrder.status).enLabel})
                 </span>
               </div>
               {selectedOrder.shippingTrackingCode && (
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-[#88A5B7]">کد رهگیری بارنامه:</span>
                   <span className="font-mono font-bold text-[#E0680E] dark:text-[#F4B044]">
                     {selectedOrder.shippingTrackingCode}
                   </span>
                 </div>
               )}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-slate-500 dark:text-[#88A5B7]">شیوه ارسال:</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">
                   {selectedOrder.shippingMethod || "باربری تخصصی شمرون تاسیسات"}
@@ -3009,12 +3009,12 @@ export default function CustomerDashboard({
             <div className="space-y-3">
               <h4 className="text-xs font-bold text-slate-400">اقلام ثبت‌شده:</h4>
               {selectedOrder.items?.map((it: any, idx: number) => (
-                <div key={idx} className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl flex items-center justify-between text-xs">
-                  <div>
+                <div key={idx} className="bg-slate-50 dark:bg-[#183142] p-3 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
                     <span className="font-bold text-slate-900 dark:text-white block">{it.persianName}</span>
                     <span className="text-[10px] text-slate-400 font-mono block">ظرفیت: {it.capacity} • تعداد: {it.quantity || 1}</span>
                   </div>
-                  <span className="font-mono font-bold text-emerald-500">{Number(it.price).toLocaleString("fa-IR-u-nu-latn")} تومان</span>
+                  <span className="font-mono font-bold text-emerald-500 shrink-0">{Number(it.price).toLocaleString("fa-IR-u-nu-latn")} تومان</span>
                 </div>
               ))}
             </div>

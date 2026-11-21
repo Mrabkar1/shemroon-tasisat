@@ -203,19 +203,19 @@ export default function DjangoBackendCenter() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Top Header Banner */}
-      <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-4 sm:p-6 text-white shadow-xl relative overflow-hidden min-w-0">
+        <div className="absolute top-0 right-0 w-96 max-w-[60vw] h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shadow-inner">
-              <span className="text-3xl font-black text-emerald-400">dj</span>
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10 min-w-0">
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shadow-inner shrink-0">
+              <span className="text-2xl sm:text-3xl font-black text-emerald-400">dj</span>
             </div>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-black text-white">معماری و مرکز کنترل بک‌اند جنگو (Django Backend Hub)</h1>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <h1 className="text-lg sm:text-2xl font-black text-white">معماری و مرکز کنترل بک‌اند جنگو (Django Backend Hub)</h1>
                 <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   Django 5.2 + DRF Active
@@ -227,7 +227,7 @@ export default function DjangoBackendCenter() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-stretch md:self-auto justify-end">
+          <div className="flex items-center gap-2 self-stretch md:self-auto justify-end shrink-0">
             <button
               onClick={fetchDjangoHealth}
               disabled={isLoadingHealth}
@@ -240,26 +240,26 @@ export default function DjangoBackendCenter() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-emerald-500/20">
-          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-6 border-t border-emerald-500/20">
+          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20 min-w-0">
             <div className="text-xs text-slate-400">فریم‌ورک بک‌اند</div>
             <div className="text-lg font-bold text-emerald-300 mt-0.5">Django 5.2.18</div>
             <div className="text-[11px] text-slate-400">Python 3.10+ / DRF 3.15</div>
           </div>
-          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20">
+          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20 min-w-0">
             <div className="text-xs text-slate-400">موتور ORM دیتابیس</div>
             <div className="text-lg font-bold text-cyan-300 mt-0.5">SQLite / Postgres</div>
             <div className="text-[11px] text-slate-400">۸ مدل داده‌ای فعال</div>
           </div>
-          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20">
+          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20 min-w-0">
             <div className="text-xs text-slate-400">درگاه‌های API</div>
             <div className="text-lg font-bold text-amber-300 mt-0.5">DRF ViewSets</div>
             <div className="text-[11px] text-slate-400">مسیریابی استاندارد RESTful</div>
           </div>
-          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20">
+          <div className="bg-slate-900/60 rounded-xl p-3 border border-emerald-500/20 min-w-0">
             <div className="text-xs text-slate-400">وضعیت اتصال زنده</div>
             <div className="text-lg font-bold text-emerald-400 mt-0.5 flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4" />
+              <CheckCircle className="w-4 h-4 shrink-0" />
               کاملاً آماده و پایدار
             </div>
             <div className="text-[11px] text-slate-400">پوشه: /backend/django_app</div>
@@ -268,7 +268,7 @@ export default function DjangoBackendCenter() {
       </div>
 
       {/* Sub Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 gap-2 overflow-x-auto pb-1">
+      <div className="flex border-b border-slate-200 dark:border-slate-800 gap-2 overflow-x-auto pb-1 scrollbar-none">
         <button
           onClick={() => setActiveTab("overview")}
           className={`px-4 py-2.5 rounded-t-xl text-sm font-bold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
@@ -335,17 +335,17 @@ export default function DjangoBackendCenter() {
 
       {/* Tab 1: Overview */}
       {activeTab === "overview" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-6 min-w-0">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 min-w-0">
             {/* Architecture diagram card */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm min-w-0">
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-4">
-                <Boxes className="w-5 h-5 text-emerald-500" />
+                <Boxes className="w-5 h-5 text-emerald-500 shrink-0" />
                 دیاگرام جریان داده و معماری بک‌اند جنگو
               </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 min-w-0">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2 min-w-0">
                   <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
                     ۱. لایه داده (Django ORM)
@@ -356,12 +356,12 @@ export default function DjangoBackendCenter() {
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                     تعریف ساختار پایگاه‌داده شامل جداول محصولات، سفارشات، نوبت‌های سرویس، یادآورهای پیامکی و پایگاه دانش RAG.
                   </p>
-                  <div className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded">
+                  <div className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded break-words">
                     models.Model / SQLite / Postgres
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2 min-w-0">
                   <div className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-blue-500" />
                     ۲. لایه سریالایزر و منطق
@@ -372,12 +372,12 @@ export default function DjangoBackendCenter() {
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                     تبدیل داده‌ها به استاندارد DRF JSON با اعتبارسنجی خودکار و پیاده‌سازی کنترلرهای ModelViewSet و محاسبات بار برودتی.
                   </p>
-                  <div className="text-[11px] font-mono text-blue-700 dark:text-blue-300 bg-blue-500/10 px-2 py-1 rounded">
+                  <div className="text-[11px] font-mono text-blue-700 dark:text-blue-300 bg-blue-500/10 px-2 py-1 rounded break-words">
                     rest_framework.ModelViewSet
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2 min-w-0">
                   <div className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-purple-500" />
                     ۳. مسیریابی و پنل ادمین
@@ -388,7 +388,7 @@ export default function DjangoBackendCenter() {
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                     مسیریابی اتوماتیک با DefaultRouter و مدیریت اختصاصی با فیلترها، اکشن‌ها و گزارش‌های فارسی در جنگو ادمین.
                   </p>
-                  <div className="text-[11px] font-mono text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2 py-1 rounded">
+                  <div className="text-[11px] font-mono text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2 py-1 rounded break-words">
                     admin.site.register / DefaultRouter
                   </div>
                 </div>
@@ -397,7 +397,7 @@ export default function DjangoBackendCenter() {
               <div className="mt-6 p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-500/20">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
-                  <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1">
+                  <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1 min-w-0">
                     <div className="font-bold text-slate-900 dark:text-slate-100">
                       پشتیبانی همزمان از اجرای مستقل جنگو و ارتباط یکپارچه
                     </div>
@@ -410,13 +410,13 @@ export default function DjangoBackendCenter() {
             </div>
 
             {/* Health and File tree sidebar */}
-            <div className="space-y-4">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div className="space-y-4 min-w-0">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm min-w-0">
                 <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-3">
-                  <Server className="w-4 h-4 text-emerald-500" />
+                  <Server className="w-4 h-4 text-emerald-500 shrink-0" />
                   ساختار فایل‌های پروژه جنگو
                 </h4>
-                <div className="font-mono text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 leading-relaxed text-left dir-ltr">
+                <div className="font-mono text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 leading-relaxed text-left dir-ltr max-w-full overflow-x-auto">
                   <div className="text-emerald-500 font-bold">backend/django_app/</div>
                   <div className="pl-4 text-slate-500">├── shemron_project/</div>
                   <div className="pl-8 text-slate-400">├── settings.py</div>
@@ -467,12 +467,12 @@ export default function DjangoBackendCenter() {
 
       {/* Tab 2: API Explorer */}
       {activeTab === "api_explorer" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-6 min-w-0">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 min-w-0">
             {/* Endpoints List */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3 min-w-0">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                <Code className="w-4 h-4 text-emerald-500" />
+                <Code className="w-4 h-4 text-emerald-500 shrink-0" />
                 انتخاب درگاه API جهت تست زنده
               </h3>
               
@@ -491,19 +491,19 @@ export default function DjangoBackendCenter() {
                   <button
                     key={ep.path}
                     onClick={() => handleTestApi(ep.path)}
-                    className={`w-full text-right p-2.5 rounded-xl border text-xs transition flex flex-col gap-1 ${
+                    className={`w-full text-right p-2.5 rounded-xl border text-xs transition flex flex-col gap-1 min-w-0 ${
                       selectedEndpoint === ep.path
                         ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500/50 text-emerald-950 dark:text-emerald-200 font-bold"
                         : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2 w-full">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                         ep.method === "GET" ? "bg-blue-500/20 text-blue-600 dark:text-blue-400" : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
                       }`}>
                         {ep.method}
                       </span>
-                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 dir-ltr">{ep.path}</span>
+                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 dir-ltr truncate max-w-full">{ep.path}</span>
                     </div>
                     <div className="text-[11px] text-slate-600 dark:text-slate-400">{ep.title}</div>
                   </button>
@@ -512,18 +512,18 @@ export default function DjangoBackendCenter() {
             </div>
 
             {/* Response Viewer */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 shrink-0">
                     DRF Response
                   </span>
-                  <span className="font-mono text-xs text-slate-600 dark:text-slate-300 dir-ltr font-bold">
+                  <span className="font-mono text-xs text-slate-600 dark:text-slate-300 dir-ltr font-bold break-all">
                     {selectedEndpoint}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => handleTestApi(selectedEndpoint)}
                     disabled={isLoadingApi}
@@ -546,12 +546,12 @@ export default function DjangoBackendCenter() {
               </div>
 
               {isLoadingApi ? (
-                <div className="h-96 flex flex-col items-center justify-center gap-3 text-slate-400">
+                <div className="h-[clamp(240px,42dvh,384px)] flex flex-col items-center justify-center gap-3 text-slate-400">
                   <RefreshCw className="w-8 h-8 animate-spin text-emerald-500" />
                   <span className="text-xs">در حال پردازش درخواست در کنترلر جنگو...</span>
                 </div>
               ) : (
-                <pre className="font-mono text-xs text-slate-800 dark:text-emerald-300 bg-slate-950 p-4 rounded-xl border border-slate-800 h-96 overflow-auto text-left dir-ltr leading-relaxed">
+                <pre className="font-mono text-xs text-slate-800 dark:text-emerald-300 bg-slate-950 p-4 rounded-xl border border-slate-800 h-[clamp(240px,42dvh,384px)] max-w-full overflow-auto text-left dir-ltr leading-relaxed">
                   {apiResponse ? JSON.stringify(apiResponse, null, 2) : "// برای مشاهده پاسخ، یک درگاه را انتخاب کرده و روی ارسال کلیک کنید."}
                 </pre>
               )}
@@ -573,12 +573,12 @@ export default function DjangoBackendCenter() {
               return (
                 <div
                   key={model.name}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm transition hover:border-emerald-500/40"
+                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm transition hover:border-emerald-500/40 min-w-0"
                 >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-mono break-all">
                           class {model.name}(models.Model)
                         </h4>
                       </div>
@@ -592,13 +592,13 @@ export default function DjangoBackendCenter() {
 
                     <button
                       onClick={() => setExpandedModel(isExpanded ? null : model.name)}
-                      className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+                      className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg shrink-0"
                     >
                       {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                     </button>
                   </div>
 
-                  <div className="mt-3 text-[11px] font-mono text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <div className="mt-3 text-[11px] font-mono text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <span>جدول پایگاه داده:</span>
                     <span className="text-cyan-600 dark:text-cyan-400 font-bold">{model.table}</span>
                   </div>
@@ -608,14 +608,14 @@ export default function DjangoBackendCenter() {
                       <div className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
                         فیلدهای مدل (Schema Fields):
                       </div>
-                      <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
+                      <div className="space-y-1 max-h-[min(12rem,36dvh)] overflow-y-auto pr-1">
                         {model.fields.map((f) => (
                           <div
                             key={f.name}
-                            className="flex items-center justify-between p-1.5 rounded bg-slate-50 dark:bg-slate-800/40 text-[11px]"
+                            className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded bg-slate-50 dark:bg-slate-800/40 text-[11px]"
                           >
                             <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{f.name}</span>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="text-slate-500 dark:text-slate-400">{f.verbose}</span>
                               <span className="font-mono text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-900 px-1 rounded border border-slate-200 dark:border-slate-800">
                                 {f.type}
@@ -635,20 +635,20 @@ export default function DjangoBackendCenter() {
 
       {/* Tab 4: Admin Preview */}
       {activeTab === "admin_preview" && (
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 mb-4">
-              <div>
+        <div className="space-y-6 min-w-0">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 mb-4">
+              <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                  نمای پنل مدیریت خودکار جنگو (Django Administration)
+                  <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0" />
+                  <span>نمای پنل مدیریت خودکار جنگو (Django Administration)</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   پیکربندی شده در <code className="font-mono text-emerald-600 dark:text-emerald-400">backend/django_app/core/admin.py</code> با امکان جستجو، فیلتر، گروه‌بندی و تغییر وضعیت دسته‌ای سفارشات.
                 </p>
               </div>
 
-              <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+              <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 shrink-0">
                 URL: /admin/
               </div>
             </div>
@@ -656,7 +656,7 @@ export default function DjangoBackendCenter() {
             {/* Mock Django Admin UI */}
             <div className="border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden shadow-md font-sans">
               {/* Django Admin Top Bar */}
-              <div className="bg-[#417690] text-white p-3 flex items-center justify-between">
+              <div className="bg-[#417690] text-white p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="font-bold text-sm flex items-center gap-2">
                   <span className="bg-white/20 px-2 py-0.5 rounded text-xs">Django</span>
                   سامانه مدیریت شمرون تاسیسات
@@ -667,7 +667,7 @@ export default function DjangoBackendCenter() {
               </div>
 
               {/* Django Admin Dashboard Content */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-6 space-y-4">
+              <div className="bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 space-y-4">
                 <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                   مدیریت اپلیکیشن مرکزی (CORE APPLICATION)
                 </div>
@@ -683,8 +683,8 @@ export default function DjangoBackendCenter() {
                     { name: "اسناد فنی پایگاه دانش (RAG)", model: "KnowledgeDocument", count: "۶ مستند", link: "+ افزودن" },
                     { name: "تنظیمات عمومی سایت", model: "SiteSetting", count: "۱ رکورد", link: "ویرایش" },
                   ].map((row) => (
-                    <div key={row.model} className="p-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <div className="flex items-center gap-3">
+                    <div key={row.model} className="p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <div className="flex flex-wrap items-center gap-3 min-w-0">
                         <span className="font-bold text-slate-800 dark:text-slate-200">{row.name}</span>
                         <span className="text-[10px] font-mono text-slate-400">core.{row.model}</span>
                       </div>
@@ -705,17 +705,17 @@ export default function DjangoBackendCenter() {
 
       {/* Tab 5: CLI Commands */}
       {activeTab === "cli_commands" && (
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+        <div className="space-y-6 min-w-0">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4 min-w-0">
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Terminal className="w-5 h-5 text-emerald-500" />
+              <Terminal className="w-5 h-5 text-emerald-500 shrink-0" />
               دستورات ترمینال برای راه‌اندازی و استقرار محلی جنگو
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               برای اجرای مستقل بک‌اند جنگو روی سرور لینوکس یا رایانه محلی خود، کافیست مراحل زیر را در پوشه <code className="font-mono text-emerald-600 dark:text-emerald-400 bg-slate-100 dark:bg-slate-800 px-1 rounded">backend/django_app</code> اجرا کنید:
             </p>
 
-            <div className="space-y-3">
+            <div className="space-y-3 min-w-0">
               {[
                 {
                   id: "cmd1",
@@ -748,8 +748,8 @@ export default function DjangoBackendCenter() {
                   cmd: "docker-compose up --build -d"
                 }
               ].map((step) => (
-                <div key={step.id} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between">
+                <div key={step.id} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{step.title}</span>
                     <button
                       onClick={() => copyToClipboard(step.cmd, step.id)}
@@ -759,7 +759,7 @@ export default function DjangoBackendCenter() {
                       کپی دستور
                     </button>
                   </div>
-                  <pre className="font-mono text-xs text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 text-left dir-ltr overflow-x-auto whitespace-pre-wrap">
+                  <pre className="font-mono text-xs text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 text-left dir-ltr max-w-full overflow-x-auto whitespace-pre-wrap break-words">
                     {step.cmd}
                   </pre>
                 </div>

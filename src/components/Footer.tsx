@@ -7,14 +7,14 @@ interface FooterProps {
 
 export default function Footer({ setCurrentTab }: FooterProps) {
   return (
-    <footer className="bg-[#112532] text-slate-300 border-t border-[#88A5B7]/20 pt-16 pb-8">
+    <footer className="bg-[#112532] text-slate-300 border-t border-[#88A5B7]/20 pt-12 sm:pt-16 pb-28 md:pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Main Footer grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 mb-12">
           
           {/* Company Bio */}
-          <div className="md:col-span-1 space-y-4">
+          <div className="lg:col-span-1 space-y-4 min-w-0">
             <div className="flex items-center gap-3.5">
               <div className="w-11 h-11 rounded-xl overflow-hidden shadow-sm border border-[#F4B044]/30 bg-[#112532] shrink-0">
                 <img 
@@ -35,7 +35,7 @@ export default function Footer({ setCurrentTab }: FooterProps) {
           </div>
 
           {/* Quick Links */}
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             <h4 className="text-sm font-bold text-white border-r-2 border-[#E0680E] pr-2.5">دسترسی سریع</h4>
             <ul className="space-y-2.5 text-xs">
               <li>
@@ -82,7 +82,7 @@ export default function Footer({ setCurrentTab }: FooterProps) {
           </div>
 
           {/* Services Portfolio */}
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             <h4 className="text-sm font-bold text-white border-r-2 border-[#E0680E] pr-2.5">خدمات خانگی</h4>
             <ul className="space-y-2.5 text-xs text-[#88A5B7]">
               <li>سرویس دوره‌ای پکیج دیواری و اسپلیت</li>
@@ -94,22 +94,22 @@ export default function Footer({ setCurrentTab }: FooterProps) {
           </div>
 
           {/* Corporate Contact Info */}
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             <h4 className="text-sm font-bold text-white border-r-2 border-[#E0680E] pr-2.5">دفتر مرکزی و هماهنگی</h4>
-            <ul className="space-y-3.5 text-xs">
-              <li className="flex items-start space-x-reverse space-x-2.5">
+            <ul className="space-y-3.5 text-xs min-w-0">
+              <li className="flex items-start gap-2.5 min-w-0">
                 <MapPin className="w-4.5 h-4.5 text-[#F4B044] shrink-0 mt-0.5" />
-                <span className="text-[#88A5B7] leading-normal">
+                <span className="text-[#88A5B7] leading-normal min-w-0 break-words">
                   حسین‌آباد، نبش خیابان افتخاریان، شرکت شمرون تاسیسات
                 </span>
               </li>
-              <li className="flex items-center space-x-reverse space-x-2.5">
+              <li className="flex items-center gap-2.5 min-w-0">
                 <Phone className="w-4.5 h-4.5 text-[#F4B044] shrink-0" />
-                <a href="tel:02128424135" className="font-mono text-slate-200 hover:text-[#F4B044] transition-colors">021-28424135 (۱۰ خط ویژه مستقیم)</a>
+                <a href="tel:02128424135" className="font-mono text-slate-200 hover:text-[#F4B044] transition-colors min-w-0 break-words">021-28424135 (۱۰ خط ویژه مستقیم)</a>
               </li>
-              <li className="flex items-center space-x-reverse space-x-2.5">
+              <li className="flex items-center gap-2.5 min-w-0">
                 <Mail className="w-4.5 h-4.5 text-[#F4B044] shrink-0" />
-                <span className="font-mono text-[#88A5B7]">info@shemrontasisat.com</span>
+                <span className="font-mono text-[#88A5B7] min-w-0 break-all">info@shemrontasisat.com</span>
               </li>
             </ul>
           </div>
@@ -117,8 +117,8 @@ export default function Footer({ setCurrentTab }: FooterProps) {
         </div>
 
         {/* Dynamic Credentials & Badges (Persian Trust Badges) */}
-        <div className="border-t border-[#88A5B7]/20 py-8 grid grid-cols-1 sm:grid-cols-3 gap-6 items-center">
-          <div className="flex flex-wrap gap-4 justify-center sm:justify-start">
+        <div className="border-t border-[#88A5B7]/20 py-8 grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+          <div className="flex flex-wrap gap-4 justify-center lg:justify-start">
             {/* Trust badge 1 */}
             <div className="flex items-center space-x-reverse space-x-2 bg-[#183142] px-3.5 py-2 rounded-xl border border-[#88A5B7]/20">
               <Award className="w-8 h-8 text-[#F4B044] shrink-0" />
@@ -137,7 +137,7 @@ export default function Footer({ setCurrentTab }: FooterProps) {
             </div>
           </div>
 
-          <div className="text-center text-xs text-[#88A5B7] font-light">
+          <div className="text-center lg:text-left text-xs text-[#88A5B7] font-light leading-relaxed">
             ساعات کاری بخش مهندسی و فروشگاه: شنبه تا چهارشنبه 8:00 الی 18:00 | پنجشنبه 8:00 الی 13:00<br />
             (تیم‌های اورژانس و پشتیبانی فنی شمرون تاسیسات به صورت 24 ساعته در ایام تعطیل در دسترس هستند)
           </div>
