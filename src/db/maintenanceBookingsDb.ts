@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import { createRequire } from "module";
 
 export interface MaintenanceBookingRow {
@@ -60,6 +61,9 @@ CREATE TABLE IF NOT EXISTS maintenance_bookings (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_maintenance_bookings_phone ON maintenance_bookings(phone_number);
+CREATE INDEX IF NOT EXISTS idx_maintenance_bookings_status ON maintenance_bookings(status);
+CREATE INDEX IF NOT EXISTS idx_maintenance_bookings_city ON maintenance_bookings(city);
 `.trim();
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -265,9 +269,12 @@ class MaintenanceBookingsDatabase {
         this.sqliteDb.exec(MAINTENANCE_BOOKINGS_DDL);
         this.storageEngine = "node:sqlite + json_mirror";
 
-        // Sync initial rows into SQLite table
+        // Load existing SQLite rows if present so newer SQLite writes are never overwritten by a stale JSON mirror
+        const existingCountRow = this.sqliteDb.prepare(`SELECT COUNT(*) as cnt FROM maintenance_bookings`).get();
+        const existingCount = Number(existingCountRow?.cnt || 0);
+
         const upsertStmt = this.sqliteDb.prepare(`
-          INSERT OR REPLACE INTO maintenance_bookings (
+          INSERT OR IGNORE INTO maintenance_bookings (
             id, tracking_code, full_name, phone_number, city, address,
             equipment_type, equipment_model, service_type, service_type_label,
             maintenance_plan, urgency_level, preferred_date, preferred_time,
@@ -297,6 +304,48 @@ class MaintenanceBookingsDatabase {
             r.created_at,
             r.updated_at
           );
+        }
+
+        if (existingCount > 0) {
+          const dbRows = this.sqliteDb.prepare(`SELECT * FROM maintenance_bookings ORDER BY rowid DESC`).all() as any[];
+          if (Array.isArray(dbRows) && dbRows.length > 0) {
+            this.rows = dbRows.map((d) => ({
+              id: d.id,
+              tracking_code: d.tracking_code,
+              trackingCode: d.tracking_code,
+              full_name: d.full_name,
+              fullName: d.full_name,
+              phone_number: d.phone_number,
+              phoneNumber: d.phone_number,
+              city: d.city,
+              address: d.address,
+              equipment_type: d.equipment_type,
+              equipmentType: d.equipment_type,
+              equipment_model: d.equipment_model || "",
+              equipmentModel: d.equipment_model || "",
+              service_type: d.service_type,
+              serviceType: d.service_type,
+              service_type_label: d.service_type_label,
+              serviceTypeLabel: d.service_type_label,
+              maintenance_plan: d.maintenance_plan,
+              maintenancePlan: d.maintenance_plan,
+              urgency_level: d.urgency_level,
+              urgencyLevel: d.urgency_level,
+              preferred_date: d.preferred_date,
+              preferredDate: d.preferred_date,
+              preferred_time: d.preferred_time,
+              preferredTime: d.preferred_time,
+              description: d.description || "",
+              assigned_technician: d.assigned_technician || undefined,
+              assignedTechnician: d.assigned_technician || undefined,
+              status: d.status,
+              created_at: d.created_at,
+              createdAt: d.created_at,
+              updated_at: d.updated_at,
+              updatedAt: d.updated_at,
+            }));
+            this.persistJsonMirror();
+          }
         }
       }
     } catch {
@@ -386,8 +435,13 @@ class MaintenanceBookingsDatabase {
     assignedTechnician?: string;
     status?: "pending" | "scheduled" | "in_progress" | "completed" | "cancelled";
   }): MaintenanceBookingRow {
-    const id = "mb-" + Date.now().toString(36) + "-" + Math.random().toString(36).substring(2, 6);
-    const trackingCode = `BF-${Math.floor(100000 + Math.random() * 900000)}`;
+    const id = "mb-" + Date.now().toString(36) + "-" + crypto.randomBytes(3).toString("hex");
+    let trackingCode = `BF-${crypto.randomInt(100000, 1000000)}`;
+    let attempts = 0;
+    while (this.rows.some((r) => r.tracking_code === trackingCode) && attempts < 20) {
+      trackingCode = `BF-${crypto.randomInt(100000, 1000000)}`;
+      attempts++;
+    }
     const nowFa = new Date().toLocaleDateString("fa-IR-u-nu-latn");
 
     const equipmentType = (input.equipmentType || "دستگاه زنت / سیستم تهویه مطبوع").trim();

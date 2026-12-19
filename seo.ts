@@ -1,4 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
+import crypto from "crypto";
+import dns from "dns/promises";
+import net from "net";
 import { seoEngine, SeoProductItem } from "./seoEngine";
 import {
   generateProductSeoContent,
@@ -838,7 +841,9 @@ export function createSeoRouter(getProducts: () => SeoProductItem[]): Router {
       (req.headers["x-seo-agent-token"] as string) ||
       "";
     const providedToken = (bearerToken || headerApiKey).trim();
-    const isAuthenticated = !providedToken || providedToken === expectedKey;
+    const isAuthenticated = Boolean(providedToken) && (
+      safeCompareToken(providedToken, expectedKey) || isVerifiedAdminSessionToken(providedToken)
+    );
 
     res.json({
       success: true,
@@ -846,12 +851,12 @@ export function createSeoRouter(getProducts: () => SeoProductItem[]): Router {
       protocol: "SHEMRON_AGENTIC_SEO_PROTOCOL",
       protocolVersion: AGENTIC_SEO_PROTOCOL_VERSION,
       baseUrl,
-      authStatus: isAuthenticated ? "AUTHENTICATED" : "INVALID_KEY",
-      scopes: ["seo:read", "seo:write", "seo:audit", "seo:generate", "seo:reindex"],
+      authStatus: isAuthenticated ? "AUTHENTICATED" : (providedToken ? "INVALID_KEY" : "UNAUTHENTICATED"),
+      scopes: isAuthenticated ? ["seo:read", "seo:write", "seo:audit", "seo:generate", "seo:reindex"] : [],
       registeredToolsCount: 8,
       totalAuditLogs: seoAgentAuditLogs.length,
-      lastActivity: seoAgentAuditLogs[0] || null,
-      recentLogs: seoAgentAuditLogs.slice(0, 8),
+      lastActivity: isAuthenticated ? (seoAgentAuditLogs[0] || null) : null,
+      recentLogs: isAuthenticated ? seoAgentAuditLogs.slice(0, 8) : [],
     });
   });
 
@@ -1009,16 +1014,79 @@ function recordAgentLog(
   }
 }
 
+const EPHEMERAL_SEO_AGENT_KEY = crypto.randomBytes(32).toString("hex");
+let adminSessionVerifier: ((token: string) => boolean) | null = null;
+
+export function registerSeoAdminSessionVerifier(fn: (token: string) => boolean): void {
+  adminSessionVerifier = fn;
+}
+
+function isVerifiedAdminSessionToken(token: string): boolean {
+  return Boolean(adminSessionVerifier && token && adminSessionVerifier(token));
+}
+
+function safeCompareToken(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isPrivateOrReservedIp(address: string): boolean {
+  const clean = address.replace(/^\[|\]$/g, "").toLowerCase();
+  if (net.isIPv4(clean)) {
+    const parts = clean.split(".").map(Number);
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (net.isIPv6(clean)) {
+    if (clean === "::" || clean === "::1") return true;
+    if (clean.startsWith("fc") || clean.startsWith("fd")) return true;
+    if (clean.startsWith("fe80:") || clean.startsWith("fe9") || clean.startsWith("fea") || clean.startsWith("feb")) return true;
+    if (clean.startsWith("::ffff:")) {
+      return isPrivateOrReservedIp(clean.slice(7));
+    }
+    return false;
+  }
+  return true;
+}
+
+export async function isSafeExternalUrl(parsedUrl: URL): Promise<boolean> {
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    return false;
+  }
+  const hostname = parsedUrl.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!hostname || hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
+    return false;
+  }
+  if (net.isIP(hostname)) {
+    return !isPrivateOrReservedIp(hostname);
+  }
+  try {
+    const records = await dns.lookup(hostname, { all: true, verbatim: true });
+    if (!records.length) return false;
+    return records.every((rec) => !isPrivateOrReservedIp(rec.address));
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Returns the configured Agent API Key from environment or fallback default
+ * Returns the configured Agent API Key from environment or boot-time ephemeral secret
  */
 export function getConfiguredSeoAgentKey(): string {
-  return process.env.SEO_AGENT_API_KEY || "sk-shemron-seo-agent-v1";
+  return process.env.SEO_AGENT_API_KEY?.trim() || EPHEMERAL_SEO_AGENT_KEY;
 }
 
 /**
  * Access Control Middleware for External Agentic AI Connections
- * Accepts:
+ * Accepts ONLY header credentials:
  *  - Header `Authorization: Bearer <SEO_AGENT_API_KEY>`
  *  - Header `X-Agent-Api-Key: <SEO_AGENT_API_KEY>`
  *  - Header `X-SEO-Agent-Token: <SEO_AGENT_API_KEY>`
@@ -1035,11 +1103,10 @@ export function verifySeoAgentAccess(requiredScopes: SeoAgentScope[] = ["seo:rea
       (req.headers["x-agent-api-key"] as string) ||
       (req.headers["x-seo-agent-token"] as string) ||
       "";
-    const queryKey = (req.query.apiKey as string) || "";
 
-    const providedToken = (bearerToken || headerApiKey || queryKey).trim();
+    const providedToken = (bearerToken || headerApiKey).trim();
 
-    if (!providedToken || providedToken !== expectedKey) {
+    if (!providedToken || !(safeCompareToken(providedToken, expectedKey) || isVerifiedAdminSessionToken(providedToken))) {
       return res.status(401).json({
         success: false,
         protocol: AGENTIC_SEO_PROTOCOL_VERSION,
@@ -1440,7 +1507,9 @@ export async function executeAgentSeoTool(
           targetProduct.detailedDescription = String(args.detailedDescription).trim();
         }
         if (Array.isArray(args.features)) {
-          targetProduct.features = args.features.map((f: any) => String(f).trim()).filter(Boolean);
+          const incomingFeatures = args.features.map((f: any) => String(f).trim()).filter(Boolean);
+          const existingFeatures = Array.isArray(targetProduct.features) ? targetProduct.features : [];
+          targetProduct.features = Array.from(new Set([...existingFeatures, ...incomingFeatures]));
         }
 
         const productSeoMeta = getPageSeoMetadata("store", baseUrl, targetProduct);
@@ -1831,18 +1900,23 @@ export async function executeAgentSeoTool(
         let compHasLlmsTxt = false;
         let compImagesAltRatio = 65;
 
+        const safeTarget = await isSafeExternalUrl(parsedUrl);
+        if (!safeTarget) {
+          throw new Error("آدرس اینترنتی رقیب مجاز نیست (نشانی داخلی یا غیراستاندارد).");
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3800);
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 3800);
           const response = await fetch(parsedUrl.toString(), {
             signal: controller.signal,
+            redirect: "error",
             headers: {
               "User-Agent":
                 "Mozilla/5.0 (compatible; ShemronAgenticSEOBot/1.0; +https://shemron-tasisat.ir)",
               Accept: "text/html,application/xhtml+xml",
             },
           });
-          clearTimeout(timer);
 
           if (response.ok) {
             const html = await response.text();
@@ -1883,6 +1957,8 @@ export async function executeAgentSeoTool(
           }
         } catch {
           // Fallback to domain-based deterministic benchmark below
+        } finally {
+          clearTimeout(timer);
         }
 
         const host = parsedUrl.hostname.replace(/^www\./i, "");

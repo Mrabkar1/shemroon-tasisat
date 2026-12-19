@@ -1,7 +1,7 @@
 import os
-import random
+import secrets
 import json
-from rest_framework import viewsets, status
+from rest_framework import viewsets, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.decorators import action
@@ -37,6 +37,11 @@ class ProductViewSet(viewsets.ModelViewSet):
     """
     queryset = Product.objects.all().order_by('-id')
     serializer_class = ProductSerializer
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve'):
+            return [permissions.AllowAny()]
+        return [permissions.IsAdminUser()]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -74,13 +79,17 @@ class ServiceBookingViewSet(viewsets.ModelViewSet):
     serializer_class = ServiceBookingSerializer
     lookup_field = 'tracking_code'
 
+    def get_permissions(self):
+        if self.action in ('create', 'retrieve'):
+            return [permissions.AllowAny()]
+        return [permissions.IsAdminUser()]
+
     def create(self, request, *args, **kwargs):
         data = request.data.copy()
-        if not data.get('tracking_code'):
-            tracking_code = f"BF-{random.randint(100000, 999999)}"
-            while ServiceBooking.objects.filter(tracking_code=tracking_code).exists():
-                tracking_code = f"BF-{random.randint(100000, 999999)}"
-            data['tracking_code'] = tracking_code
+        tracking_code = f"BF-{100000 + secrets.randbelow(900000)}"
+        while ServiceBooking.objects.filter(tracking_code=tracking_code).exists():
+            tracking_code = f"BF-{100000 + secrets.randbelow(900000)}"
+        data['tracking_code'] = tracking_code
 
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
@@ -100,6 +109,11 @@ class MaintenanceBookingViewSet(viewsets.ModelViewSet):
     queryset = MaintenanceBooking.objects.all().order_by('-created_at')
     serializer_class = MaintenanceBookingSerializer
 
+    def get_permissions(self):
+        if self.action == 'create':
+            return [permissions.AllowAny()]
+        return [permissions.IsAdminUser()]
+
 
 class MaintenanceReminderViewSet(viewsets.ModelViewSet):
     """
@@ -107,6 +121,7 @@ class MaintenanceReminderViewSet(viewsets.ModelViewSet):
     """
     queryset = MaintenanceReminder.objects.all().order_by('-created_at')
     serializer_class = MaintenanceReminderSerializer
+    permission_classes = [permissions.IsAdminUser]
 
     @action(detail=True, methods=['post'])
     def send_sms(self, request, pk=None):
@@ -127,13 +142,17 @@ class OrderViewSet(viewsets.ModelViewSet):
     serializer_class = OrderSerializer
     lookup_field = 'order_id'
 
+    def get_permissions(self):
+        if self.action in ('create', 'retrieve'):
+            return [permissions.AllowAny()]
+        return [permissions.IsAdminUser()]
+
     def create(self, request, *args, **kwargs):
         data = request.data.copy()
-        if not data.get('order_id'):
-            order_id = f"BF-ORD-{random.randint(10000, 99999)}"
-            while Order.objects.filter(order_id=order_id).exists():
-                order_id = f"BF-ORD-{random.randint(10000, 99999)}"
-            data['order_id'] = order_id
+        order_id = f"BF-ORD-{10000 + secrets.randbelow(90000)}"
+        while Order.objects.filter(order_id=order_id).exists():
+            order_id = f"BF-ORD-{10000 + secrets.randbelow(90000)}"
+        data['order_id'] = order_id
 
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
@@ -153,6 +172,11 @@ class SupportConversationViewSet(viewsets.ModelViewSet):
     serializer_class = SupportConversationSerializer
     lookup_field = 'conversation_id'
 
+    def get_permissions(self):
+        if self.action in ('create', 'retrieve'):
+            return [permissions.AllowAny()]
+        return [permissions.IsAdminUser()]
+
     @action(detail=True, methods=['post'])
     def reply(self, request, conversation_id=None):
         conversation = self.get_object()
@@ -160,7 +184,7 @@ class SupportConversationViewSet(viewsets.ModelViewSet):
         sender = request.data.get('sender', 'پشتیبانی فنی شمرون تاسیسات')
         
         msg = {
-            "id": f"msg_{random.randint(1000, 9999)}",
+            "id": f"msg_{1000 + secrets.randbelow(9000)}",
             "sender": sender,
             "role": "admin",
             "text": text,
@@ -178,6 +202,11 @@ class SiteSettingAPIView(APIView):
     """
     Site settings endpoint (GET / PUT)
     """
+    def get_permissions(self):
+        if self.request.method == 'PUT':
+            return [permissions.IsAdminUser()]
+        return [permissions.AllowAny()]
+
     def get(self, request):
         setting = SiteSetting.objects.first()
         if not setting:
@@ -201,12 +230,15 @@ class KnowledgeDocumentViewSet(viewsets.ReadOnlyModelViewSet):
     """
     queryset = KnowledgeDocument.objects.all()
     serializer_class = KnowledgeDocumentSerializer
+    permission_classes = [permissions.AllowAny]
 
 
 class HvacAdvisorAPIView(APIView):
     """
     AI-powered mechanical engineering advisor using official Gemini SDK with ASHRAE fallback
     """
+    permission_classes = [permissions.AllowAny]
+
     def post(self, request):
         area = request.data.get('area', 100)
         usage = request.data.get('usage', 'مسکونی')
@@ -252,6 +284,8 @@ class DjangoHealthAPI(APIView):
     """
     Complete Django ORM and Framework Health Status API
     """
+    permission_classes = [permissions.AllowAny]
+
     def get(self, request):
         return Response({
             "status": "healthy",

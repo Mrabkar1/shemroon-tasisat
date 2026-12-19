@@ -19,13 +19,15 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# Enable CORS for React Vite and Express
+# Enable CORS for explicitly allowed origins (defaults to local web dev origin)
+_allowed_origins_raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+_allowed_origins = [origin.strip() for origin in _allowed_origins_raw.split(",") if origin.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # Statistics tracker
@@ -89,10 +91,10 @@ def execute_langgraph_pipeline(payload: QueryRequest):
             "latency_ms": round(latency, 2),
             "state": result
         }
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"LangGraph execution error: {str(e)}"
+            detail="خطای داخلی در اجرای موتور تحلیل LangGraph رخ داد."
         )
 
 @app.get("/api/fastapi/langgraph/graph")

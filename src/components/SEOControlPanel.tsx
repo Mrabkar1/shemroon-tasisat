@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   Bot,
   Wifi,
@@ -269,7 +270,7 @@ const TIER_META: Record<
 };
 
 export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProps) {
-  const [agentApiKey, setAgentApiKey] = useState<string>("sk-shemron-seo-agent-v1");
+  const [agentApiKey, setAgentApiKey] = useState<string>("");
   const [showKeyConfig, setShowKeyConfig] = useState<boolean>(false);
 
   // Connection State
@@ -342,9 +343,9 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
     setConnectionState("checking");
     const start = performance.now();
     try {
-      const res = await fetch("/api/seo/agent/status", {
+      const res = await authFetch("/api/seo/agent/status", {
         headers: {
-          Authorization: `Bearer ${agentApiKey.trim()}`,
+          ...(agentApiKey.trim() ? { Authorization: `Bearer ${agentApiKey.trim()}` } : {}),
           "X-Agent-Id": "admin-seo-control-panel",
         },
       });
@@ -385,11 +386,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
             ? ""
             : selectedProductId;
 
-        const res = await fetch("/api/seo/agent/execute", {
+        const res = await authFetch("/api/seo/agent/execute", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${agentApiKey.trim()}`,
+            ...(agentApiKey.trim() ? { Authorization: `Bearer ${agentApiKey.trim()}` } : {}),
             "X-Agent-Id": "seo-control-panel-keyword-strategist",
           },
           body: JSON.stringify({
@@ -449,11 +450,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
         ? [keywordItem.keyword]
         : productSuggestion.keywords.slice(0, 3).map((k) => k.keyword);
 
-      const res = await fetch("/api/seo/agent/execute", {
+      const res = await authFetch("/api/seo/agent/execute", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${agentApiKey.trim()}`,
+          ...(agentApiKey.trim() ? { Authorization: `Bearer ${agentApiKey.trim()}` } : {}),
           "X-Agent-Id": "seo-control-panel-keyword-applier",
         },
         body: JSON.stringify({
@@ -492,9 +493,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
         );
         setTimeout(() => setKeywordActionToast(null), 4500);
         checkAgentConnection();
+      } else {
+        setScanError(payload?.error || "اعمال کلیدواژه روی صفحه محصول ناموفق بود.");
       }
     } catch {
-      // Ignore transient error
+      setScanError("خطا در ارتباط با سرور هنگام اعمال کلیدواژه.");
     } finally {
       setApplyingKeywordId(null);
     }
@@ -503,6 +506,9 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
   // Batch apply all keywords of a specific Priority Tier across products
   const handleBatchApplyTier = async (tierId: "tier_1" | "tier_2" | "tier_3") => {
     setApplyingKeywordId(`batch-${tierId}`);
+    setScanError(null);
+    const updatedProductIds = new Set<string>();
+    let failedCount = 0;
     try {
       const targetProducts = keywordSuggestions.filter((prod) =>
         prod.keywords.some(
@@ -517,11 +523,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
 
         if (tierKeywords.length === 0) continue;
 
-        await fetch("/api/seo/agent/execute", {
+        const res = await authFetch("/api/seo/agent/execute", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${agentApiKey.trim()}`,
+            ...(agentApiKey.trim() ? { Authorization: `Bearer ${agentApiKey.trim()}` } : {}),
             "X-Agent-Id": "seo-control-panel-tier-batch-optimizer",
           },
           body: JSON.stringify({
@@ -533,26 +539,44 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
             },
           }),
         });
+        const payload = await res.json().catch(() => ({}));
+        if (res.ok && payload?.success) {
+          updatedProductIds.add(prod.productId);
+        } else {
+          failedCount++;
+        }
       }
 
-      setKeywordSuggestions((prev) =>
-        prev.map((prod) => ({
-          ...prod,
-          keywords: prod.keywords.map((kw) =>
-            kw.priorityTier === tierId
-              ? { ...kw, alreadyPresentInProduct: true }
-              : kw
-          ),
-        }))
-      );
+      if (updatedProductIds.size > 0) {
+        setKeywordSuggestions((prev) =>
+          prev.map((prod) =>
+            updatedProductIds.has(prod.productId)
+              ? {
+                  ...prod,
+                  keywords: prod.keywords.map((kw) =>
+                    kw.priorityTier === tierId
+                      ? { ...kw, alreadyPresentInProduct: true }
+                      : kw
+                  ),
+                }
+              : prod
+          )
+        );
+      }
 
-      setKeywordActionToast(
-        `تمامی کلیدواژه‌های «${TIER_META[tierId].shortTitle}» به صورت یکجا در صفحات محصولات مرتبط اعمال شدند.`
-      );
-      setTimeout(() => setKeywordActionToast(null), 4500);
+      if (failedCount > 0) {
+        setScanError(
+          `اعمال ${updatedProductIds.size} محصول انجام شد اما ${failedCount} مورد با خطا مواجه گردید.`
+        );
+      } else if (updatedProductIds.size > 0) {
+        setKeywordActionToast(
+          `تمامی کلیدواژه‌های «${TIER_META[tierId].shortTitle}» به صورت یکجا در صفحات محصولات مرتبط اعمال شدند.`
+        );
+        setTimeout(() => setKeywordActionToast(null), 4500);
+      }
       checkAgentConnection();
     } catch {
-      // Ignore transient error
+      setScanError("خطا در ارتباط با سرور هنگام اعمال دسته‌ای کلیدواژه‌ها.");
     } finally {
       setApplyingKeywordId(null);
     }
@@ -569,11 +593,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
     }, 260);
 
     try {
-      const res = await fetch("/api/seo/agent/execute", {
+      const res = await authFetch("/api/seo/agent/execute", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${agentApiKey.trim()}`,
+          ...(agentApiKey.trim() ? { Authorization: `Bearer ${agentApiKey.trim()}` } : {}),
           "X-Agent-Id": "seo-control-panel-manual-scanner",
         },
         body: JSON.stringify({
@@ -647,11 +671,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
         (r) => r.routeId === targetRoute
       )?.score;
 
-      const res = await fetch("/api/seo/agent/execute", {
+      const res = await authFetch("/api/seo/agent/execute", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${agentApiKey.trim()}`,
+          ...(agentApiKey.trim() ? { Authorization: `Bearer ${agentApiKey.trim()}` } : {}),
           "X-Agent-Id": "seo-control-panel-competitor-analyzer",
         },
         body: JSON.stringify({
@@ -691,11 +715,11 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
     if (!competitorReport || !rec.suggestedTitle || !rec.suggestedDescription) return;
     setIsApplyingCompetitorBoost(true);
     try {
-      const res = await fetch("/api/seo/agent/execute", {
+      const res = await authFetch("/api/seo/agent/execute", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${agentApiKey.trim()}`,
+          ...(agentApiKey.trim() ? { Authorization: `Bearer ${agentApiKey.trim()}` } : {}),
           "X-Agent-Id": "seo-control-panel-competitor-outranker",
         },
         body: JSON.stringify({
@@ -1008,7 +1032,7 @@ export default function SEOControlPanel({ onAuditComplete }: SEOControlPanelProp
               type="text"
               value={agentApiKey}
               onChange={(e) => setAgentApiKey(e.target.value)}
-              placeholder="sk-shemron-seo-agent-v1"
+              placeholder="اختیاری (خالی = نشست مدیریت فعلی)"
               className="w-full bg-white dark:bg-[#112532] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 dark:text-white dir-ltr text-left"
             />
           </div>

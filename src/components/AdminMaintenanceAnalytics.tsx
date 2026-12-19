@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   ResponsiveContainer,
   BarChart,
@@ -74,10 +75,13 @@ export default function AdminMaintenanceAnalytics({
   const [sendingSmsId, setSendingSmsId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
   const fetchAnalytics = async () => {
     setIsLoading(true);
+    setFetchError(null);
     try {
-      const res = await fetch("/api/admin/maintenance-analytics");
+      const res = await authFetch("/api/admin/maintenance-analytics");
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -85,8 +89,10 @@ export default function AdminMaintenanceAnalytics({
           return;
         }
       }
+      setFetchError("دریافت آمار واقعی نگهداری از سرور ناموفق بود. لطفاً سطح دسترسی یا نشست خود را بررسی کنید.");
     } catch (e) {
       console.error("Failed to fetch maintenance analytics:", e);
+      setFetchError("خطا در برقراری ارتباط با سرور برای دریافت آمار نگهداری.");
     } finally {
       setIsLoading(false);
     }
@@ -100,7 +106,7 @@ export default function AdminMaintenanceAnalytics({
     setSendingSmsId(reminder.id);
     setActionNotice(null);
     try {
-      const res = await fetch(`/api/maintenance-reminders/${reminder.id}/send-sms`, {
+      const res = await authFetch(`/api/maintenance-reminders/${reminder.id}/send-sms`, {
         method: "POST",
       });
       const data = await res.json();
@@ -119,9 +125,10 @@ export default function AdminMaintenanceAnalytics({
   const remindersList: MaintenanceReminder[] = analyticsData?.reminders || [];
   const filteredReminders = useMemo(() => {
     return remindersList.filter((r) => {
-      const isOverdue = r.status === "overdue" || (r.daysRemaining && r.daysRemaining < 0);
-      const isDueSoon = r.status === "due_soon" || (r.daysRemaining && r.daysRemaining >= 0 && r.daysRemaining <= 30);
-      const isHealthy = r.status === "active" || (!r.daysRemaining || r.daysRemaining > 30);
+      const hasDays = typeof r.daysRemaining === "number";
+      const isOverdue = r.status === "overdue" || (hasDays && r.daysRemaining < 0);
+      const isDueSoon = !isOverdue && (r.status === "due_soon" || (hasDays && r.daysRemaining >= 0 && r.daysRemaining <= 30));
+      const isHealthy = !isOverdue && !isDueSoon;
 
       if (filterStatus === "overdue" && !isOverdue) return false;
       if (filterStatus === "due_soon" && !isDueSoon) return false;
@@ -149,19 +156,41 @@ export default function AdminMaintenanceAnalytics({
   const monthlyData: MonthlyDueForecastItem[] = analyticsData?.monthlyDueForecast || [];
   const cyclesData: CycleBreakdownItem[] = analyticsData?.cycleBreakdown || [];
 
-  // Export CSV
+  // Export CSV with quote escaping & formula-injection protection
   const handleExportCsv = () => {
-    const headers = "شناسه,نام مشتری,شماره تماس,دستگاه,نوع سرویس,دوره (ماه),آخرین سرویس,تاریخ سررسید بعدی,روزهای باقیمانده,وضعیت\n";
-    const rows = filteredReminders.map((r) =>
-      `"${r.id}","${r.customerName}","${r.phoneNumber}","${r.equipmentName}","${r.serviceType}",${r.frequencyMonths},"${r.lastServiceDate}","${r.nextDueDate}",${r.daysRemaining},"${r.status}"`
-    ).join("\n");
+    const safeCell = (val: unknown) => {
+      const raw = String(val ?? "");
+      const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
+    const headers = "شناسه,نام مشتری,شماره تماس,دستگاه,نوع سرویس,دوره (ماه),آخرین سرویس,تاریخ سررسید بعدی,روزهای باقیمانده,وضعیت\r\n";
+    const rows = filteredReminders
+      .map((r) =>
+        [
+          r.id,
+          r.customerName,
+          r.phoneNumber,
+          r.equipmentName,
+          r.serviceType,
+          r.frequencyMonths,
+          r.lastServiceDate,
+          r.nextDueDate,
+          r.daysRemaining,
+          r.status,
+        ]
+          .map(safeCell)
+          .join(",")
+      )
+      .join("\r\n");
 
     const blob = new Blob(["\uFEFF" + headers + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `maintenance_report_${Date.now()}.csv`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
@@ -181,6 +210,22 @@ export default function AdminMaintenanceAnalytics({
             className="p-1 hover:opacity-70 cursor-pointer"
           >
             ✕
+          </button>
+        </div>
+      )}
+
+      {fetchError && (
+        <div className="p-4 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-800 dark:text-red-300 text-xs font-bold flex items-center justify-between gap-3 animate-fade-in">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 shrink-0 text-red-500" />
+            <span>{fetchError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchAnalytics}
+            className="px-3 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 transition cursor-pointer"
+          >
+            تلاش مجدد
           </button>
         </div>
       )}

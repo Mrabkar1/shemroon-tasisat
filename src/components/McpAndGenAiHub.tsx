@@ -153,16 +153,20 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
   const fetchHubStatus = useCallback(async () => {
     setIsLoadingHub(true);
     try {
-      const res = await fetch("/api/ai-hub/status");
+      const { authFetch } = await import("../utils/authClient");
+      const res = await authFetch("/api/ai-hub/status");
       if (res.ok) {
         const data = await res.json();
         setMcpServerInfo(data.mcpServer);
         setProviders(data.providers || []);
         setTools(data.tools || []);
         setExecutionLogs(data.executionLogs || []);
+      } else {
+        showToast("خطا در دریافت وضعیت سرور MCP و اتصال‌های هوش مصنوعی. لطفاً نشست مدیریتی را بررسی کنید.");
       }
     } catch (err) {
       console.error("Failed to fetch AI & MCP Hub status:", err);
+      showToast("خطا در برقراری ارتباط با سرور MCP.");
     } finally {
       setIsLoadingHub(false);
     }
@@ -188,7 +192,8 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
     setIsExecutingCommand(true);
 
     try {
-      const res = await fetch("/api/ai-hub/execute-command", {
+      const { authFetch } = await import("../utils/authClient");
+      const res = await authFetch("/api/ai-hub/execute-command", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -211,9 +216,12 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
         showToast(`دستور هوش مصنوعی اجرا شد و ${data.executedTools?.length || 1} ابزار MCP روی سایت فراخوانی گردید.`);
         if (onSiteDataMutated) onSiteDataMutated();
         window.dispatchEvent(new CustomEvent("behafarin-site-settings-updated"));
+      } else {
+        showToast(data?.error || "اجرای دستور هوش مصنوعی با خطا مواجه شد.");
       }
     } catch (err) {
       console.error("Error executing AI command:", err);
+      showToast("خطا در ارتباط با سرور هنگام اجرای دستور هوش مصنوعی.");
     } finally {
       setIsExecutingCommand(false);
     }
@@ -242,11 +250,11 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
         },
       };
 
-      const res = await fetch("/api/mcp", {
+      const { authFetch } = await import("../utils/authClient");
+      const res = await authFetch("/api/mcp", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${mcpServerInfo?.token || "mcp_live_shemron_arun_2026_agent_key"}`,
           "X-Agent-Name": "Admin Panel MCP Sandbox Inspector",
         },
         body: JSON.stringify(rpcRequest),
@@ -258,12 +266,21 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
         response: rpcResponse,
       });
 
+      if (!res.ok || rpcResponse?.error) {
+        showToast(
+          rpcResponse?.error?.message ||
+            `اجرای ابزار MCP «${selectedMcpToolName}» با خطا مواجه شد.`
+        );
+        return;
+      }
+
       fetchHubStatus();
       if (onSiteDataMutated) onSiteDataMutated();
       window.dispatchEvent(new CustomEvent("behafarin-site-settings-updated"));
       showToast(`ابزار MCP «${selectedMcpToolName}» با پروتکل JSON-RPC 2.0 با موفقیت اجرا شد.`);
     } catch (err) {
       console.error("MCP RPC Error:", err);
+      showToast("خطا در برقراری ارتباط با درگاه JSON-RPC 2.0 سرور MCP.");
     } finally {
       setIsCallingMcpTool(false);
     }
@@ -272,7 +289,8 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
   // Toggle Provider Autonomous Mode or Status
   const handleToggleProviderAutonomous = async (provider: GenAiProviderConnector) => {
     try {
-      const res = await fetch("/api/ai-hub/providers", {
+      const { authFetch } = await import("../utils/authClient");
+      const res = await authFetch("/api/ai-hub/providers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -297,7 +315,7 @@ export default function McpAndGenAiHub({ onSiteDataMutated }: McpAndGenAiHubProp
   };
 
   const originUrl = typeof window !== "undefined" ? window.location.origin : "https://shemron-tasisat.ir";
-  const mcpToken = mcpServerInfo?.token || "mcp_live_shemron_arun_2026_agent_key";
+  const mcpToken = "<MCP_SERVER_TOKEN>";
 
   const getClientConfigSnippet = () => {
     if (mcpConfigFormat === "claude_cursor") {

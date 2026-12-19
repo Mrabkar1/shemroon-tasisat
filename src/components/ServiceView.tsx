@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { authFetch } from "../utils/authClient";
 import { Wrench, ShieldCheck, Settings, Activity, FileText, CheckCircle, Clock, Calendar, Search, MapPin, User, Phone, ArrowLeft, ArrowRight, Trash2, Users, Globe } from "lucide-react";
 import { SERVICE_TYPES, IRANIAN_CITIES } from "../data";
 import { ServiceRequest } from "../types";
@@ -279,7 +280,7 @@ export default function ServiceView() {
     if (!code) return;
 
     try {
-      const response = await fetch(`/api/maintenance-bookings/${encodeURIComponent(code)}`);
+      const response = await authFetch(`/api/maintenance-bookings/${encodeURIComponent(code)}`);
       const data = await response.json();
       if (data.success && data.booking) {
         setSearchedRequest(data.booking);
@@ -296,7 +297,7 @@ export default function ServiceView() {
 
   const handleDeleteRequest = async (id: string) => {
     try {
-      await fetch(`/api/maintenance-bookings/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await authFetch(`/api/maintenance-bookings/${encodeURIComponent(id)}`, { method: "DELETE" });
     } catch {
       // ignore network error on local cleanup
     }

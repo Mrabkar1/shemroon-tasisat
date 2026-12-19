@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   BellRing,
   Clock,
@@ -61,7 +62,7 @@ export default function SmartMaintenanceReminders({
     setIsLoading(true);
     try {
       const userPhone = user?.phoneNumber ? `?phone=${encodeURIComponent(user.phoneNumber)}` : "";
-      const res = await fetch(`/api/maintenance-reminders${userPhone}`);
+      const res = await authFetch(`/api/maintenance-reminders${userPhone}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.reminders)) {
         setReminders(data.reminders);
@@ -81,7 +82,7 @@ export default function SmartMaintenanceReminders({
     setIsSendingSmsId(reminder.id);
     setActionMessage(null);
     try {
-      const res = await fetch(`/api/maintenance-reminders/${reminder.id}/send-sms`, {
+      const res = await authFetch(`/api/maintenance-reminders/${reminder.id}/send-sms`, {
         method: "POST",
       });
       const data = await res.json();
@@ -104,7 +105,7 @@ export default function SmartMaintenanceReminders({
   const handleToggleSms = async (reminder: MaintenanceReminder) => {
     try {
       const nextVal = !reminder.smsNotificationEnabled;
-      const res = await fetch(`/api/maintenance-reminders/${reminder.id}`, {
+      const res = await authFetch(`/api/maintenance-reminders/${reminder.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ smsNotificationEnabled: nextVal }),
@@ -128,7 +129,7 @@ export default function SmartMaintenanceReminders({
     try {
       // Advance due date by frequencyMonths
       const nextDueFa = "۱۴۰۵/۰۸/۱۵";
-      const res = await fetch(`/api/maintenance-reminders/${reminder.id}`, {
+      const res = await authFetch(`/api/maintenance-reminders/${reminder.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -154,7 +155,7 @@ export default function SmartMaintenanceReminders({
 
   const handleDeleteReminder = async (id: string) => {
     try {
-      await fetch(`/api/maintenance-reminders/${id}`, { method: "DELETE" });
+      await authFetch(`/api/maintenance-reminders/${id}`, { method: "DELETE" });
       setReminders((prev) => prev.filter((r) => r.id !== id));
       setActionMessage({ text: "دستگاه از فهرست یادآور هوشمند حذف شد.", type: "info" });
     } catch {
@@ -180,14 +181,14 @@ export default function SmartMaintenanceReminders({
         notes: newNotes,
       };
 
-      const res = await fetch("/api/maintenance-reminders", {
+      const res = await authFetch("/api/maintenance-reminders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (data.success && data.reminder) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.reminder) {
         setReminders((prev) => [data.reminder, ...prev]);
         setIsNewModalOpen(false);
         setActionMessage({
@@ -195,9 +196,15 @@ export default function SmartMaintenanceReminders({
           type: "success",
         });
         setNewNotes("");
+      } else {
+        setActionMessage({
+          text: data?.error || "ثبت یادآور جدید با خطا مواجه شد. لطفاً دسترسی مدیریتی را بررسی کنید.",
+          type: "error",
+        });
       }
     } catch (err) {
       console.error(err);
+      setActionMessage({ text: "خطا در برقراری ارتباط با سرور.", type: "error" });
     } finally {
       setIsSubmittingNew(false);
     }

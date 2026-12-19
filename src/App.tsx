@@ -23,6 +23,7 @@ import ToastContainer, { ToastMessage } from "./components/ToastContainer";
 import TouchInterceptorProvider from "./components/common/TouchInterceptorProvider";
 import { CartItem, Product, User } from "./types";
 import { ArrowUp } from "lucide-react";
+import { authFetch, clearAuthToken, getAuthToken } from "./utils/authClient";
 
 import { AnimatePresence, motion } from "motion/react";
 
@@ -114,6 +115,10 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    if (getAuthToken()) {
+      authFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    }
+    clearAuthToken();
     setUser(null);
     localStorage.removeItem("behafarin_user");
     addToast("info", "از حساب کاربری خود خارج شدید");
@@ -125,12 +130,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Guard: If someone attempts to view admin or seo_panel tab without admin or seo_admin role, redirect away.
+  // Guard: If someone attempts to view admin or seo_panel tab without admin or seo_admin role & active token, redirect away.
   useEffect(() => {
     const hasAdminAccess = user?.role === "admin" || user?.role === "seo_admin";
     if (currentTab === "admin" || currentTab === "seo_panel") {
       if (!hasAdminAccess) {
         setCurrentTab(user ? "customer" : "home");
+      } else if (!getAuthToken()) {
+        setCurrentTab("home");
+        setIsAuthModalOpen(true);
+        addToast("info", "برای حفظ امنیت، لطفاً مجدداً وارد پنل مدیریت شوید.");
       }
     }
   }, [currentTab, user]);

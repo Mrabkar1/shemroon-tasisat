@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   MessageSquare,
   Send,
@@ -171,7 +172,7 @@ export default function CustomerSupportCenter({
   const fetchConversations = async (silent = false) => {
     if (!silent) setIsLoading(true);
     try {
-      const res = await fetch("/api/support-chat/conversations");
+      const res = await authFetch("/api/support-chat/conversations");
       const contentType = res.headers.get("content-type") || "";
       if (res.ok && contentType.includes("application/json")) {
         const data = await res.json();
@@ -209,7 +210,7 @@ export default function CustomerSupportCenter({
     setSelectedId(conv.id);
     if (conv.unreadByAdmin > 0) {
       try {
-        const res = await fetch(`/api/admin/support-chat/${conv.id}`, {
+        const res = await authFetch(`/api/admin/support-chat/${conv.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ markRead: true }),
@@ -235,7 +236,7 @@ export default function CustomerSupportCenter({
       : [...activeConversation.topicTags, tagId];
 
     try {
-      const res = await fetch(`/api/admin/support-chat/${activeConversation.id}`, {
+      const res = await authFetch(`/api/admin/support-chat/${activeConversation.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topicTags: updatedTags }),
@@ -269,7 +270,7 @@ export default function CustomerSupportCenter({
     const updatedTags = [...activeConversation.topicTags, cleanTag];
     setCustomTagInput("");
     try {
-      const res = await fetch(`/api/admin/support-chat/${activeConversation.id}`, {
+      const res = await authFetch(`/api/admin/support-chat/${activeConversation.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topicTags: updatedTags }),
@@ -295,7 +296,7 @@ export default function CustomerSupportCenter({
   }) => {
     if (!activeConversation) return;
     try {
-      const res = await fetch(`/api/admin/support-chat/${activeConversation.id}`, {
+      const res = await authFetch(`/api/admin/support-chat/${activeConversation.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
@@ -342,8 +343,7 @@ export default function CustomerSupportCenter({
         ? "in_progress"
         : activeConversation.resolutionStatus;
 
-      const res = await fetch(
-        `/api/admin/support-chat/${activeConversation.id}/reply`,
+      const res = await authFetch(`/api/admin/support-chat/${activeConversation.id}/reply`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -379,7 +379,7 @@ export default function CustomerSupportCenter({
   // Delete Conversation
   const handleDeleteConversation = async (id: string) => {
     try {
-      const res = await fetch(`/api/admin/support-chat/${id}`, {
+      const res = await authFetch(`/api/admin/support-chat/${id}`, {
         method: "DELETE",
       });
       if (res.ok) {

@@ -165,7 +165,7 @@ export default function TopSmartSearch({ setCurrentTab, addToCart }: TopSmartSea
   useEffect(() => {
     const fetchCatalog = async () => {
       try {
-        const res = await fetch("/api/admin/products");
+        const res = await fetch("/api/products");
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.products) && data.products.length > 0) {

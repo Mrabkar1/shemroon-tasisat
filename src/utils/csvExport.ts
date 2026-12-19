@@ -27,8 +27,10 @@ const DEFAULT_PRESET_STOCKS: Record<
 };
 
 function escapeCsvCell(val: string | number | boolean | null | undefined): string {
-  const str = String(val ?? "").replace(/"/g, '""');
-  return `"${str}"`;
+  const raw = String(val ?? "");
+  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  const escaped = neutralized.replace(/"/g, '""');
+  return `"${escaped}"`;
 }
 
 function triggerCsvDownload(csvRows: string[][], filenamePrefix: string): void {

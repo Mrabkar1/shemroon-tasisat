@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   Sparkles,
   FileText,
@@ -117,16 +118,23 @@ export default function AdminSeoContentGenerator() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [previewTab, setPreviewTab] = useState<"markdown" | "serp" | "faq" | "schema">("markdown");
 
+  const toastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const copyToClipboard = (text: string, key: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    showToast(`${label} در کلیپ‌بورد کپی شد.`);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const copyToClipboard = async (text: string, key: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      showToast(`${label} در کلیپ‌بورد کپی شد.`);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      showToast("کپی خودکار انجام نشد. لطفاً متن را به صورت دستی کپی کنید.");
+    }
   };
 
   // Fetch presets on load
@@ -187,7 +195,7 @@ export default function AdminSeoContentGenerator() {
       .filter(Boolean);
 
     try {
-      const response = await fetch("/api/seo/generate-product-content", {
+      const response = await authFetch("/api/seo/generate-product-content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -231,7 +239,7 @@ export default function AdminSeoContentGenerator() {
       .filter(Boolean);
 
     try {
-      const response = await fetch("/api/seo/generate-blog-post", {
+      const response = await authFetch("/api/seo/generate-blog-post", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -268,6 +276,7 @@ export default function AdminSeoContentGenerator() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     showToast(`فایل ${filename} ذخیره شد.`);
   };
 

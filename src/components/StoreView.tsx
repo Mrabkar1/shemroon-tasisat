@@ -22,7 +22,7 @@ export default function StoreView({ addToCart, setCurrentTab }: StoreViewProps) 
   useEffect(() => {
     const loadLiveCatalog = async () => {
       try {
-        const res = await fetch("/api/admin/products");
+        const res = await fetch("/api/products");
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.products) && data.products.length > 0) {

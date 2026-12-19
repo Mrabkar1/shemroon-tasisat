@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   ShieldCheck,
   Megaphone,
@@ -140,8 +141,8 @@ export default function AdminSiteSupportControlCenter({
     try {
       const [settingsRes, ticketsRes, logsRes] = await Promise.all([
         fetch("/api/site-settings"),
-        fetch("/api/admin/support-tickets"),
-        fetch("/api/admin/system/audit-logs"),
+        authFetch("/api/admin/support-tickets"),
+        authFetch("/api/admin/system/audit-logs"),
       ]);
       if (settingsRes.ok) {
         const d = await settingsRes.json();
@@ -170,11 +171,11 @@ export default function AdminSiteSupportControlCenter({
     }
   }, [products]);
 
-  const handleSaveSiteSettings = async (customSettings?: any) => {
+  const handleSaveSiteSettings = async (customSettings?: any, previousSettings?: any) => {
     const payload = customSettings || siteSettings;
     setIsSavingSettings(true);
     try {
-      const res = await fetch("/api/admin/site-settings", {
+      const res = await authFetch("/api/admin/site-settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -189,15 +190,22 @@ export default function AdminSiteSupportControlCenter({
         );
         showToast("تنظیمات سراسری سایت و وضعیت ماژول‌ها با موفقیت ذخیره و در کل سایت اعمال شد.");
         fetchSupportCenterData();
+      } else {
+        if (previousSettings) setSiteSettings(previousSettings);
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData?.error || "خطا در ذخیره تنظیمات سایت.");
       }
     } catch (err) {
+      if (previousSettings) setSiteSettings(previousSettings);
       console.error(err);
+      showToast("خطا در ارتباط با سرور برای ذخیره تنظیمات.");
     } finally {
       setIsSavingSettings(false);
     }
   };
 
   const handleToggleModule = (moduleKey: string) => {
+    const prevSettings = siteSettings;
     const nextSettings = {
       ...siteSettings,
       modules: {
@@ -206,19 +214,21 @@ export default function AdminSiteSupportControlCenter({
       },
     };
     setSiteSettings(nextSettings);
-    handleSaveSiteSettings(nextSettings);
+    handleSaveSiteSettings(nextSettings, prevSettings);
   };
 
   const handleToggleMaintenanceMode = () => {
+    const prevSettings = siteSettings;
     const nextSettings = {
       ...siteSettings,
       maintenanceMode: !siteSettings.maintenanceMode,
     };
     setSiteSettings(nextSettings);
-    handleSaveSiteSettings(nextSettings);
+    handleSaveSiteSettings(nextSettings, prevSettings);
   };
 
   const handleToggleBanner = () => {
+    const prevSettings = siteSettings;
     const nextSettings = {
       ...siteSettings,
       announcementBanner: {
@@ -227,7 +237,7 @@ export default function AdminSiteSupportControlCenter({
       },
     };
     setSiteSettings(nextSettings);
-    handleSaveSiteSettings(nextSettings);
+    handleSaveSiteSettings(nextSettings, prevSettings);
   };
 
   // Ticket Handlers
@@ -235,7 +245,7 @@ export default function AdminSiteSupportControlCenter({
     e.preventDefault();
     if (!newTicketForm.customerName || !newTicketForm.subject) return;
     try {
-      const res = await fetch("/api/admin/support-tickets", {
+      const res = await authFetch("/api/admin/support-tickets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newTicketForm),
@@ -262,7 +272,7 @@ export default function AdminSiteSupportControlCenter({
   const handleReplyTicket = async (ticketId: string) => {
     if (!replyText.trim()) return;
     try {
-      const res = await fetch(`/api/admin/support-tickets/${ticketId}`, {
+      const res = await authFetch(`/api/admin/support-tickets/${ticketId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -286,7 +296,7 @@ export default function AdminSiteSupportControlCenter({
 
   const handleUpdateTicketStatus = async (ticketId: string, status: string) => {
     try {
-      const res = await fetch(`/api/admin/support-tickets/${ticketId}`, {
+      const res = await authFetch(`/api/admin/support-tickets/${ticketId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -305,7 +315,7 @@ export default function AdminSiteSupportControlCenter({
 
   const handleDeleteTicket = async (ticketId: string) => {
     try {
-      const res = await fetch(`/api/admin/support-tickets/${ticketId}`, {
+      const res = await authFetch(`/api/admin/support-tickets/${ticketId}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -320,7 +330,7 @@ export default function AdminSiteSupportControlCenter({
 
   const handleConvertTicketToService = async (ticket: any) => {
     try {
-      const res = await fetch("/api/admin/service-bookings", {
+      const res = await authFetch("/api/admin/service-bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -350,7 +360,7 @@ export default function AdminSiteSupportControlCenter({
     if (!pct || isNaN(pct)) return;
     setIsApplyingBulkPrice(true);
     try {
-      const res = await fetch("/api/admin/products/bulk-price", {
+      const res = await authFetch("/api/admin/products/bulk-price", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -377,7 +387,7 @@ export default function AdminSiteSupportControlCenter({
     e.preventDefault();
     if (!quickOrderForm.buyerName || !quickOrderForm.phone) return;
     try {
-      const res = await fetch("/api/admin/orders", {
+      const res = await authFetch("/api/admin/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(quickOrderForm),
@@ -407,7 +417,7 @@ export default function AdminSiteSupportControlCenter({
     e.preventDefault();
     if (!quickServiceForm.fullName || !quickServiceForm.phoneNumber) return;
     try {
-      const res = await fetch("/api/admin/service-bookings", {
+      const res = await authFetch("/api/admin/service-bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(quickServiceForm),
@@ -434,7 +444,7 @@ export default function AdminSiteSupportControlCenter({
   const handlePurgeCache = async () => {
     setIsPurgingCache(true);
     try {
-      const res = await fetch("/api/admin/system/clear-cache", {
+      const res = await authFetch("/api/admin/system/clear-cache", {
         method: "POST",
       });
       if (res.ok) {
@@ -452,7 +462,7 @@ export default function AdminSiteSupportControlCenter({
   const handleResetRateLimits = async () => {
     setIsResettingLimits(true);
     try {
-      const res = await fetch("/api/admin/system/reset-rate-limits", {
+      const res = await authFetch("/api/admin/system/reset-rate-limits", {
         method: "POST",
       });
       if (res.ok) {
@@ -469,8 +479,11 @@ export default function AdminSiteSupportControlCenter({
 
   const handleDownloadFullBackup = async () => {
     try {
-      const res = await fetch("/api/admin/system/full-backup");
-      if (!res.ok) return;
+      const res = await authFetch("/api/admin/system/full-backup");
+      if (!res.ok) {
+        showToast("خطا در دریافت نسخه پشتیبان کامل از سرور.");
+        return;
+      }
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");

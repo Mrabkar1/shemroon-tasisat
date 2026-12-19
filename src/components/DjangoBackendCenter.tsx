@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   Server,
   Database,
@@ -182,7 +183,7 @@ export default function DjangoBackendCenter() {
     setIsLoadingApi(true);
     setApiResponse(null);
     try {
-      const res = await fetch(endpoint, {
+      const res = await authFetch(endpoint, {
         method: endpoint.includes("hvac-advisor") ? "POST" : "GET",
         headers: { "Content-Type": "application/json" },
         body: endpoint.includes("hvac-advisor") ? JSON.stringify({ area: 120, usage: "مسکونی", city: "تهران" }) : undefined

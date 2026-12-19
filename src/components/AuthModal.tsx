@@ -25,6 +25,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import AlertBanner from "./common/AlertBanner";
+import { setAuthToken } from "../utils/authClient";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -401,10 +402,11 @@ export default function AuthModal({
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.user) {
+          if (data.token) setAuthToken(data.token);
           const authenticatedUser: User = {
             uid: data.user.userId,
             username: data.user.username,
-            email: data.user.email,
+            email: data.user.email || cleanId,
             displayName: data.user.displayName,
             phoneNumber: data.user.phoneNumber,
             role: data.user.role || "customer",
@@ -425,23 +427,7 @@ export default function AuthModal({
         return;
       }
     } catch {
-      if (demoOtpReceived && cleanCode !== demoOtpReceived) {
-        setError("کد تایید وارد شده صحیح نمی‌باشد.");
-        setLoading(false);
-        return;
-      }
-      const fallbackUser: User = {
-        uid: "usr_" + Date.now(),
-        email: cleanId.includes("@") ? cleanId : `${cleanId}@shemron-customer.ir`,
-        displayName: `کاربر شمرون (${cleanId})`,
-        phoneNumber: PHONE_REGEX.test(cleanId) ? cleanId : "",
-        role: "customer",
-      };
-      setSuccessMsg("ورود با موفقیت انجام شد!");
-      setTimeout(() => {
-        onLoginSuccess(fallbackUser);
-        onClose();
-      }, 700);
+      setError("ارتباط با سرور احراز هویت برقرار نشد. لطفاً دوباره تلاش کنید.");
     } finally {
       setLoading(false);
     }
@@ -615,6 +601,7 @@ export default function AuthModal({
             if (res.ok) {
               const data = await res.json();
               if (data.success && data.user) {
+                if (data.token) setAuthToken(data.token);
                 const authenticatedUser: User = {
                   uid: data.user.userId,
                   username: data.user.username,
@@ -639,62 +626,48 @@ export default function AuthModal({
               }
             } else {
               const errData = await res.json().catch(() => ({}));
+              // First-run setup flow when ADMIN_PASSWORD / SEO_ADMIN_PASSWORD env vars are not yet configured
+              if (res.status === 409 && errData.setupRequired && (errData.role === "admin" || errData.role === "seo_admin")) {
+                if (cleanPassword.length < 8) {
+                  setError("برای راه‌اندازی اولیه حساب مدیریت، رمز عبور باید حداقل ۸ کاراکتر باشد.");
+                  return;
+                }
+                const claimRes = await fetch("/api/auth/claim-admin", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    role: errData.role,
+                    username: cleanEmail,
+                    password: cleanPassword,
+                  }),
+                });
+                const claimData = await claimRes.json().catch(() => ({}));
+                if (claimRes.ok && claimData.success && claimData.user) {
+                  if (claimData.token) setAuthToken(claimData.token);
+                  const claimedUser: User = {
+                    uid: claimData.user.userId,
+                    username: claimData.user.username,
+                    email: claimData.user.email || cleanEmail,
+                    displayName: claimData.user.displayName,
+                    role: claimData.user.role,
+                  };
+                  setSuccessMsg("رمز عبور اولیه مدیر ثبت شد. در حال انتقال به پنل مدیریت...");
+                  setTimeout(() => {
+                    onLoginSuccess(claimedUser);
+                    onClose();
+                  }, 700);
+                  return;
+                }
+                setError(claimData.error || "راه‌اندازی اولیه حساب مدیریت ناموفق بود.");
+                return;
+              }
               setError(errData.error || "نام کاربری یا رمز عبور اشتباه است.");
               return;
             }
-          } catch (e) {
-            console.warn("Backend auth check error, falling back to local session", e);
+          } catch {
+            setError("خطا در ارتباط با سرور احراز هویت. لطفاً دوباره تلاش کنید.");
+            return;
           }
-
-          // Fallback to local registered users
-          if (cleanEmail.toLowerCase() === "admin") {
-            if (cleanPassword === "Asd471024@") {
-              const seoAdminUser: User = {
-                uid: "usr-seo-admin",
-                username: "admin",
-                email: "admin@shemron-tasisat.ir",
-                displayName: "مدیر سئو و هوش مصنوعی (SEO Admin)",
-                role: "seo_admin",
-              };
-              if (rememberMe) {
-                localStorage.setItem("behafarin_remembered_login", cleanEmail);
-              }
-              setSuccessMsg("ورود به پنل مدیریت سئو با موفقیت انجام شد. در حال انتقال...");
-              setTimeout(() => {
-                onLoginSuccess(seoAdminUser);
-                onClose();
-              }, 700);
-              return;
-            } else {
-              setError("کلمه عبور وارد شده برای حساب مدیریت سئو (admin) صحیح نمی‌باشد.");
-              return;
-            }
-          }
-
-          const storedUsersStr = localStorage.getItem("behafarin_registered_users");
-          const storedUsers: User[] = storedUsersStr ? JSON.parse(storedUsersStr) : [];
-          const found = storedUsers.find(
-            (u) => u.email.toLowerCase() === cleanEmail.toLowerCase()
-          );
-
-          const targetUser: User = found
-            ? { ...found, role: "customer" }
-            : {
-                uid: "usr_" + Date.now(),
-                email: cleanEmail,
-                displayName: cleanEmail.split("@")[0] || "کاربر گرامی",
-                phoneNumber: "09121112233",
-                role: "customer",
-              };
-
-          if (rememberMe) {
-            localStorage.setItem("behafarin_remembered_login", cleanEmail);
-          }
-          setSuccessMsg("ورود به سامانه با موفقیت انجام شد. در حال هدایت...");
-          setTimeout(() => {
-            onLoginSuccess(targetUser);
-            onClose();
-          }, 700);
         } else {
           // Signup
           try {
@@ -714,6 +687,7 @@ export default function AuthModal({
             if (res.ok) {
               const data = await res.json();
               if (data.success && data.user) {
+                if (data.token) setAuthToken(data.token);
                 const newUser: User = {
                   uid: data.user.userId,
                   username: data.user.username,
@@ -723,10 +697,6 @@ export default function AuthModal({
                   role: "customer",
                 };
 
-                const storedUsersStr = localStorage.getItem("behafarin_registered_users");
-                const storedUsers: User[] = storedUsersStr ? JSON.parse(storedUsersStr) : [];
-                storedUsers.push(newUser);
-                localStorage.setItem("behafarin_registered_users", JSON.stringify(storedUsers));
                 localStorage.setItem("behafarin_remembered_login", cleanEmail);
 
                 setSuccessMsg("حساب کاربری شما با موفقیت ایجاد گردید. خوش آمدید!");
@@ -741,33 +711,10 @@ export default function AuthModal({
               setError(errData.error || "خطایی در فرآیند ثبت‌نام رخ داد.");
               return;
             }
-          } catch (e) {
-            console.warn("Backend signup call failed, registering locally", e);
+          } catch {
+            setError("خطا در برقراری ارتباط با سرور برای ثبت‌نام.");
+            return;
           }
-
-          const finalName =
-            accountType === "corporate" && companyName.trim()
-              ? `${displayName.trim()} (${companyName.trim()})`
-              : displayName.trim();
-
-          const newUser: User = {
-            uid: "usr_" + Date.now(),
-            email: cleanEmail,
-            displayName: finalName,
-            phoneNumber: cleanPhone || "09120000000",
-            role: "customer",
-          };
-
-          const storedUsersStr = localStorage.getItem("behafarin_registered_users");
-          const storedUsers: User[] = storedUsersStr ? JSON.parse(storedUsersStr) : [];
-          storedUsers.push(newUser);
-          localStorage.setItem("behafarin_registered_users", JSON.stringify(storedUsers));
-
-          setSuccessMsg("حساب کاربری شما با موفقیت ایجاد گردید. خوش آمدید!");
-          setTimeout(() => {
-            onLoginSuccess(newUser);
-            onClose();
-          }, 700);
         }
       } catch {
         setError("خطا در برقراری ارتباط با سرور سامانه.");

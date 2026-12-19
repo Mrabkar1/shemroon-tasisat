@@ -18,6 +18,7 @@ import {
   Eye,
   SlidersHorizontal,
 } from "lucide-react";
+import { authFetch } from "../utils/authClient";
 
 interface KeywordMetric {
   keyword: string;
@@ -224,7 +225,7 @@ export default function AdminSeoContentAnalyzerWidget() {
 
   // Agentic AI SEO Protocol Console State
   const [showAgentProtocolPanel, setShowAgentProtocolPanel] = useState<boolean>(false);
-  const [agentApiKey, setAgentApiKey] = useState<string>("sk-shemron-seo-agent-v1");
+  const [agentApiKey, setAgentApiKey] = useState<string>("");
   const [selectedAgentTool, setSelectedAgentTool] = useState<string>("seo.audit_page");
   const [agentResponseJson, setAgentResponseJson] = useState<string>("");
   const [isExecutingAgentCall, setIsExecutingAgentCall] = useState<boolean>(false);
@@ -257,13 +258,16 @@ export default function AdminSeoContentAnalyzerWidget() {
         "seo.reindex": {},
       };
 
-      const res = await fetch("/api/seo/agent/execute", {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "X-Agent-Id": "admin-dashboard-agent-tester",
+      };
+      if (agentApiKey.trim()) {
+        headers.Authorization = `Bearer ${agentApiKey.trim()}`;
+      }
+      const res = await authFetch("/api/seo/agent/execute", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${agentApiKey}`,
-          "X-Agent-Id": "admin-dashboard-agent-tester",
-        },
+        headers,
         body: JSON.stringify({
           action: selectedAgentTool,
           params: payloadMap[selectedAgentTool] || {},

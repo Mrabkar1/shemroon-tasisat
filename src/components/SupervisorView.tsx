@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   Wrench,
   MapPin,

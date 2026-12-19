@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   django_backend:
     build:
@@ -9,8 +7,10 @@ services:
     restart: always
     environment:
       - DJANGO_DEBUG=False
-      - DJANGO_SECRET_KEY=shemron-production-ultra-secure-key-2026
-      - DATABASE_URL=postgres://shemron_user:shemron_pass@db:5432/shemron_db
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      - DATABASE_URL=postgres://${POSTGRES_USER:-shemron_user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-shemron_db}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
     ports:
       - "8000:8000"
@@ -23,9 +23,9 @@ services:
     container_name: shemron_postgres
     restart: always
     environment:
-      POSTGRES_DB: shemron_db
-      POSTGRES_USER: shemron_user
-      POSTGRES_PASSWORD: shemron_pass
+      POSTGRES_DB: ${POSTGRES_DB:-shemron_db}
+      POSTGRES_USER: ${POSTGRES_USER:-shemron_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -44,6 +44,16 @@ services:
       dockerfile: Dockerfile.web
     container_name: shemron_frontend_web
     restart: always
+    environment:
+      - NODE_ENV=production
+      - APP_URL=${APP_URL:-http://localhost:3000}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-mr.abkar}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - SEO_ADMIN_USERNAME=${SEO_ADMIN_USERNAME:-admin}
+      - SEO_ADMIN_PASSWORD=${SEO_ADMIN_PASSWORD:-}
+      - SEO_AGENT_API_KEY=${SEO_AGENT_API_KEY:-}
+      - MCP_SERVER_TOKEN=${MCP_SERVER_TOKEN:-}
     ports:
       - "3000:3000"
     depends_on:

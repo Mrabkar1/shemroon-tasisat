@@ -4,6 +4,7 @@ import { HVAC_PRODUCTS } from "../data";
 import OrderTimeline from "./OrderTimeline";
 import MaintenanceCalendar from "./MaintenanceCalendar";
 import SmartMaintenanceReminders from "./SmartMaintenanceReminders";
+import { authFetch } from "../utils/authClient";
 import {
   User as UserIcon,
   ShoppingBag,
@@ -585,8 +586,8 @@ export default function CustomerDashboard({
     setIsLoading(true);
     try {
       const [ordersRes, maintenanceRes] = await Promise.all([
-        fetch("/api/admin/orders"),
-        fetch("/api/maintenance-bookings"),
+        authFetch("/api/orders/mine"),
+        authFetch("/api/maintenance-bookings"),
       ]);
       if (ordersRes.ok) {
         const data = await ordersRes.json();
@@ -736,7 +737,7 @@ export default function CustomerDashboard({
   ) => {
     setIsUpdatingStatus(true);
     try {
-      const res = await fetch(`/api/maintenance-bookings/${encodeURIComponent(id)}`, {
+      const res = await authFetch(`/api/maintenance-bookings/${encodeURIComponent(id)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
@@ -813,9 +814,12 @@ export default function CustomerDashboard({
         : targetStage === "shipped"
         ? "shipped"
         : "delivered";
+    if (user.role !== "admin" && user.role !== "supervisor") {
+      return;
+    }
     setUpdatingOrderId(orderId);
     try {
-      const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+      const res = await authFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: backendStatus }),

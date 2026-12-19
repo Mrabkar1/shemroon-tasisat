@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { authFetch } from "../utils/authClient";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -360,15 +361,20 @@ function AdminDashboardContent({
   const handleReindexSeo = async () => {
     setIsReindexingSeo(true);
     try {
-      const res = await fetch("/api/seo/reindex", { method: "POST" });
+      const res = await authFetch("/api/seo/reindex", { method: "POST" });
       if (res.ok) {
         const data = await res.json();
         setSeoAudit(data.audit);
         setSeoToast("ایندکس سئو و داده‌های AEO موتورهای پاسخ هوشمند با موفقیت بازتولید و ثبت شدند.");
         setTimeout(() => setSeoToast(null), 4000);
+      } else {
+        setSeoToast("خطا در بازتولید ایندکس سئو. لطفاً سطح دسترسی یا نشست خود را بررسی کنید.");
+        setTimeout(() => setSeoToast(null), 4000);
       }
     } catch (err) {
       console.error("Reindex error:", err);
+      setSeoToast("خطا در ارتباط با سرور برای بازتولید ایندکس سئو.");
+      setTimeout(() => setSeoToast(null), 4000);
     } finally {
       setIsReindexingSeo(false);
     }
@@ -408,10 +414,15 @@ function AdminDashboardContent({
     }
   };
 
-  const handleCopyFeed = (url: string, label: string) => {
-    navigator.clipboard.writeText(url);
-    setCopiedFeedUrl(label);
-    setTimeout(() => setCopiedFeedUrl(null), 3000);
+  const handleCopyFeed = async (url: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedFeedUrl(label);
+      setTimeout(() => setCopiedFeedUrl(null), 3000);
+    } catch {
+      setSeoToast("کپی خودکار انجام نشد. لطفاً آدرس را دستی انتخاب کنید.");
+      setTimeout(() => setSeoToast(null), 3000);
+    }
   };
 
   // Data states from API
@@ -441,7 +452,7 @@ function AdminDashboardContent({
   const handleSimulate150Users = async () => {
     setIsSimulatingTraffic(true);
     try {
-      const res = await fetch("/api/traffic/simulate-load", {
+      const res = await authFetch("/api/traffic/simulate-load", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usersCount: 150 })
@@ -558,7 +569,7 @@ function AdminDashboardContent({
     reader.onload = async () => {
       if (typeof reader.result === "string") {
         try {
-          const res = await fetch(`/api/admin/products/${productId}`, {
+          const res = await authFetch(`/api/admin/products/${productId}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ image: reader.result, imageUrl: reader.result }),
@@ -569,6 +580,9 @@ function AdminDashboardContent({
             setProductCrudToast(`تصویر جدید برای محصول «${data.product.persianName}» با موفقیت درج و در فروشگاه به‌روزرسانی شد.`);
             setTimeout(() => setProductCrudToast(null), 4000);
             window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
+          } else {
+            setProductCrudToast("خطا در بارگذاری تصویر محصول. لطفاً مجدداً وارد شوید یا دوباره تلاش کنید.");
+            setTimeout(() => setProductCrudToast(null), 4000);
           }
         } catch (err) {
           console.error("Failed to upload product image:", err);
@@ -599,7 +613,7 @@ function AdminDashboardContent({
   const fetchReportPreview = async () => {
     setIsLoadingReportPreview(true);
     try {
-      const res = await fetch("/api/admin/reports/system-summary?format=json");
+      const res = await authFetch("/api/admin/reports/system-summary?format=json");
       if (res.ok) {
         const data = await res.json();
         setReportPreviewData(data.report);
@@ -620,7 +634,7 @@ function AdminDashboardContent({
   const handleDownloadReport = async (format: "json" | "csv") => {
     setIsDownloadingReport(true);
     try {
-      const res = await fetch(`/api/admin/reports/system-summary?format=${format}&download=true`);
+      const res = await authFetch(`/api/admin/reports/system-summary?format=${format}&download=true`);
       if (!res.ok) throw new Error("خطا در صدور گزارش سیستم");
 
       const blob = await res.blob();
@@ -639,7 +653,8 @@ function AdminDashboardContent({
       setTimeout(() => setDownloadSuccessToast(null), 4500);
     } catch (err) {
       console.error("Download report failed:", err);
-      alert("خطا در دانلود فایل گزارش سیستم رخ داد.");
+      setDownloadSuccessToast("خطا در دانلود فایل گزارش سیستم رخ داد.");
+      setTimeout(() => setDownloadSuccessToast(null), 4500);
     } finally {
       setIsDownloadingReport(false);
     }
@@ -648,44 +663,52 @@ function AdminDashboardContent({
   // Verified Admin Access guaranteed by AdminProtectedRouteWrapper
   const isAdmin = user.role === "admin" || user.role === "seo_admin";
 
-  // Fetch initial data
+  // Fetch initial data (avoid calling full-admin endpoints when logged in as seo_admin)
   const fetchAllAdminData = async () => {
     if (!isAdmin) return;
     setIsLoading(true);
     try {
       fetchTrafficTelemetry();
-      const [kpiRes, ordersRes, servicesRes, productsRes, ragRes, usersRes] = await Promise.all([
-        fetch("/api/admin/analytics"),
-        fetch("/api/admin/orders"),
-        fetch("/api/admin/service-bookings"),
-        fetch("/api/admin/products"),
-        fetch("/api/admin/rag-docs"),
-        fetch("/api/admin/users")
+      const canAccessFullAdmin = user.role === "admin" && !isSeoAdminExclusive;
+
+      const [kpiRes, productsRes] = await Promise.all([
+        authFetch("/api/admin/analytics"),
+        authFetch("/api/admin/products"),
       ]);
 
       if (kpiRes.ok) {
         const data = await kpiRes.json();
         setKpiData(data.kpi);
       }
-      if (ordersRes.ok) {
-        const data = await ordersRes.json();
-        setOrders(data.orders || []);
-      }
-      if (servicesRes.ok) {
-        const data = await servicesRes.json();
-        setServices(data.bookings || []);
-      }
       if (productsRes.ok) {
         const data = await productsRes.json();
         setProducts(data.products || []);
       }
-      if (ragRes.ok) {
-        const data = await ragRes.json();
-        setRagDocs(data.docs || []);
-      }
-      if (usersRes.ok) {
-        const data = await usersRes.json();
-        setUsersList(data.users || []);
+
+      if (canAccessFullAdmin) {
+        const [ordersRes, servicesRes, ragRes, usersRes] = await Promise.all([
+          authFetch("/api/admin/orders"),
+          authFetch("/api/admin/service-bookings"),
+          authFetch("/api/admin/rag-docs"),
+          authFetch("/api/admin/users"),
+        ]);
+
+        if (ordersRes.ok) {
+          const data = await ordersRes.json();
+          setOrders(data.orders || []);
+        }
+        if (servicesRes.ok) {
+          const data = await servicesRes.json();
+          setServices(data.bookings || []);
+        }
+        if (ragRes.ok) {
+          const data = await ragRes.json();
+          setRagDocs(data.docs || []);
+        }
+        if (usersRes.ok) {
+          const data = await usersRes.json();
+          setUsersList(data.users || []);
+        }
       }
       fetchSeoAudit();
     } catch (err) {
@@ -699,12 +722,12 @@ function AdminDashboardContent({
     if (isAdmin) {
       fetchAllAdminData();
     }
-  }, [isAdmin]);
+  }, [isAdmin, isSeoAdminExclusive, user.role]);
 
   // Update Order Status
   const handleUpdateOrderStatus = async (orderId: string, newStatus: Order["status"]) => {
     try {
-      const res = await fetch(`/api/admin/orders/${orderId}/status`, {
+      const res = await authFetch(`/api/admin/orders/${orderId}/status`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus })
@@ -725,7 +748,7 @@ function AdminDashboardContent({
     updates: { status?: string; assignedTechnician?: string; notes?: string }
   ) => {
     try {
-      const res = await fetch(`/api/admin/service-bookings/${serviceId}`, {
+      const res = await authFetch(`/api/admin/service-bookings/${serviceId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates)
@@ -757,33 +780,36 @@ function AdminDashboardContent({
     if (!productForm.persianName || !productForm.price) return;
 
     try {
-      if (editingProduct) {
-        const res = await fetch(`/api/admin/products/${editingProduct.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(productForm)
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(prev => prev.map(p => (p.id === editingProduct.id ? data.product : p)));
-          setProductCrudToast(`محصول «${data.product.persianName}» با موفقیت ویرایش و در کاتالوگ فروشگاه به‌روزرسانی شد.`);
-          setTimeout(() => setProductCrudToast(null), 4000);
-          window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
-        }
-      } else {
-        const res = await fetch("/api/admin/products", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(productForm)
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(prev => [data.product, ...prev]);
-          setProductCrudToast(`محصول جدید «${data.product.persianName}» با موفقیت به انبار و فروشگاه اضافه شد.`);
-          setTimeout(() => setProductCrudToast(null), 4000);
-          window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
-        }
+      const res = editingProduct
+        ? await authFetch(`/api/admin/products/${editingProduct.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(productForm),
+          })
+        : await authFetch("/api/admin/products", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(productForm),
+          });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setProductCrudToast(errData?.error || "خطا در ذخیره محصول. لطفاً مجدداً تلاش کنید.");
+        setTimeout(() => setProductCrudToast(null), 4000);
+        return;
       }
+
+      const data = await res.json();
+      if (editingProduct) {
+        setProducts(prev => prev.map(p => (p.id === editingProduct.id ? data.product : p)));
+        setProductCrudToast(`محصول «${data.product.persianName}» با موفقیت ویرایش و در کاتالوگ فروشگاه به‌روزرسانی شد.`);
+      } else {
+        setProducts(prev => [data.product, ...prev]);
+        setProductCrudToast(`محصول جدید «${data.product.persianName}» با موفقیت به انبار و فروشگاه اضافه شد.`);
+      }
+      setTimeout(() => setProductCrudToast(null), 4000);
+      window.dispatchEvent(new CustomEvent("behafarin-products-updated"));
+
       setIsProductModalOpen(false);
       setEditingProduct(null);
       setProductForm({
@@ -798,6 +824,8 @@ function AdminDashboardContent({
       });
     } catch (err) {
       console.error("Error saving product:", err);
+      setProductCrudToast("خطا در برقراری ارتباط با سرور برای ذخیره محصول.");
+      setTimeout(() => setProductCrudToast(null), 4000);
     }
   };
 
@@ -805,7 +833,7 @@ function AdminDashboardContent({
   const handleDeleteProduct = async (id: string) => {
     try {
       const target = products.find(p => p.id === id);
-      const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
+      const res = await authFetch(`/api/admin/products/${id}`, { method: "DELETE" });
       if (res.ok) {
         setProducts(prev => prev.filter(p => p.id !== id));
         setDeletingProductId(null);
@@ -821,7 +849,7 @@ function AdminDashboardContent({
   // Toggle Product Stock Status (1-Click)
   const handleToggleProductStock = async (id: string) => {
     try {
-      const res = await fetch(`/api/admin/products/${id}/toggle-stock`, { method: "PUT" });
+      const res = await authFetch(`/api/admin/products/${id}/toggle-stock`, { method: "PUT" });
       if (res.ok) {
         const data = await res.json();
         setProducts(prev => prev.map(p => (p.id === id ? data.product : p)));
@@ -839,7 +867,7 @@ function AdminDashboardContent({
   // Delete Order
   const handleDeleteOrder = async (orderId: string) => {
     try {
-      const res = await fetch(`/api/admin/orders/${orderId}`, { method: "DELETE" });
+      const res = await authFetch(`/api/admin/orders/${orderId}`, { method: "DELETE" });
       if (res.ok) {
         setOrders(prev => prev.filter(o => o.id !== orderId));
       }
@@ -851,7 +879,7 @@ function AdminDashboardContent({
   // Delete Service Request
   const handleDeleteService = async (serviceId: string) => {
     try {
-      const res = await fetch(`/api/admin/service-bookings/${serviceId}`, { method: "DELETE" });
+      const res = await authFetch(`/api/admin/service-bookings/${serviceId}`, { method: "DELETE" });
       if (res.ok) {
         setServices(prev => prev.filter(s => s.id !== serviceId));
       }
@@ -863,7 +891,7 @@ function AdminDashboardContent({
   // Update User Role (Live RBAC Control)
   const handleUpdateUserRole = async (uid: string, role: string) => {
     try {
-      const res = await fetch(`/api/admin/users/${uid}/role`, {
+      const res = await authFetch(`/api/admin/users/${uid}/role`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role }),
@@ -879,7 +907,7 @@ function AdminDashboardContent({
   // Delete User
   const handleDeleteUser = async (uid: string) => {
     try {
-      const res = await fetch(`/api/admin/users/${uid}`, { method: "DELETE" });
+      const res = await authFetch(`/api/admin/users/${uid}`, { method: "DELETE" });
       if (res.ok) {
         setUsersList(prev => prev.filter(u => u.uid !== uid));
       }
@@ -893,7 +921,7 @@ function AdminDashboardContent({
     e.preventDefault();
     if (!ragForm.title || !ragForm.content) return;
     try {
-      const res = await fetch("/api/admin/rag-docs", {
+      const res = await authFetch("/api/admin/rag-docs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(ragForm)
@@ -911,9 +939,8 @@ function AdminDashboardContent({
 
   // Delete RAG Doc
   const handleDeleteRagDoc = async (id: string) => {
-    if (!confirm("آیا از حذف این سند RAG مطمئن هستید؟")) return;
     try {
-      const res = await fetch(`/api/admin/rag-docs/${id}`, { method: "DELETE" });
+      const res = await authFetch(`/api/admin/rag-docs/${id}`, { method: "DELETE" });
       if (res.ok) {
         setRagDocs(prev => prev.filter(d => d.id !== id));
       }
@@ -927,7 +954,7 @@ function AdminDashboardContent({
     e.preventDefault();
     if (!userForm.displayName || !userForm.email) return;
     try {
-      const res = await fetch("/api/admin/users", {
+      const res = await authFetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(userForm)
@@ -964,7 +991,7 @@ function AdminDashboardContent({
     }
   };
 
-  // EXCLUSIVE SEO ADMIN VIEW: When logged in specifically with username "admin" & password "Asd471024@",
+  // EXCLUSIVE SEO ADMIN VIEW: When logged in specifically with the seo_admin account,
   // bring up ONLY these two SEO panels (SEOControlPanel & AdminSeoContentAnalyzerWidget).
   if (isSeoAdminExclusive) {
     return (
@@ -984,7 +1011,7 @@ function AdminDashboardContent({
                   <span>پنل اختصاصی سئو، هوش مصنوعی مولد و سرور ابزارهای MCP</span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-500/30 font-mono">
-                  MCP Protocol v2024-11-05 Ready • دسترسی فعال: admin
+                  MCP Protocol v2024-11-05 Ready • دسترسی فعال: {user.role}
                 </span>
               </div>
 
@@ -1018,7 +1045,7 @@ function AdminDashboardContent({
               <div className="bg-[#183142] px-4 py-2.5 rounded-2xl border border-[#88A5B7]/30 text-xs">
                 <span className="text-[#88A5B7] block text-[10px]">حساب متصل:</span>
                 <span className="font-bold text-white block">
-                  {user.displayName} (admin)
+                  {user.displayName} ({user.role})
                 </span>
               </div>
             </div>
@@ -3598,9 +3625,15 @@ function AdminDashboardContent({
               </span>
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(JSON.stringify(schemaGraphData, null, 2));
-                    alert("کد کامل JSON-LD کپی شد.");
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(JSON.stringify(schemaGraphData, null, 2));
+                      setSeoToast("کد کامل JSON-LD کپی شد.");
+                      setTimeout(() => setSeoToast(null), 3000);
+                    } catch {
+                      setSeoToast("کپی خودکار انجام نشد. لطفاً کد را دستی انتخاب کنید.");
+                      setTimeout(() => setSeoToast(null), 3000);
+                    }
                   }}
                   className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
                 >

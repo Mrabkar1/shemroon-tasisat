@@ -1,18 +1,20 @@
 import express, { Request, Response, NextFunction } from "express";
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import dotenv from "dotenv";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import { seoEngine } from "./seoEngine";
 import { generateProductSeoContent, generateBlogPostDraft } from "./geminiSeoEngine";
-import { createSeoRouter } from "./seo";
+import { createSeoRouter, registerSeoAdminSessionVerifier } from "./seo";
 import { maintenanceBookingsDb } from "./src/db/maintenanceBookingsDb";
 
 dotenv.config();
 
 // Initialize Express
 const app = express();
+app.set("trust proxy", 1);
 const PORT = 3000;
 
 // Body parser middleware (15mb limit to support base64 product image uploads)
@@ -31,14 +33,29 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+function resolveSafeBaseUrl(req: Request): string {
+  const configured = process.env.APP_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return `${parsed.protocol}//${parsed.host}`;
+      }
+    } catch {
+      // Fallback to validated host header
+    }
+  }
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const rawProto = typeof forwardedProto === "string" ? forwardedProto.split(",")[0].trim() : (req.protocol || "https");
+  const proto = rawProto === "http" ? "http" : "https";
+  const rawHost = String(req.headers.host || "localhost:3000").trim();
+  const isValidHost = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost);
+  return `${proto}://${isValidHost ? rawHost : "localhost:3000"}`;
+}
+
 // Dynamic Host Detection for SEO Canonical URLs, Sitemap & AEO links
 app.use((req: Request, res: Response, next: NextFunction) => {
-  const forwardedProto = req.headers["x-forwarded-proto"];
-  const proto = typeof forwardedProto === "string" ? forwardedProto.split(",")[0].trim() : (req.protocol || "https");
-  const host = req.headers.host;
-  if (host) {
-    seoEngine.setBaseUrl(`${proto}://${host}`);
-  }
+  seoEngine.setBaseUrl(resolveSafeBaseUrl(req));
   next();
 });
 
@@ -110,7 +127,7 @@ function createRateLimiter(options: {
 }
 
 // Garbage collection for expired rate limit entries every 5 minutes
-setInterval(() => {
+const rateLimitCleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const store of rateLimitStores.values()) {
     for (const [ip, record] of store.entries()) {
@@ -120,6 +137,7 @@ setInterval(() => {
     }
   }
 }, 5 * 60 * 1000);
+rateLimitCleanupTimer.unref?.();
 
 // Specialized rate limiters for high-concurrency production workloads (supports 150+ concurrent users)
 const globalApiLimiter = createRateLimiter({
@@ -190,6 +208,10 @@ function microCacheMiddleware(ttlMs: number = 5000) {
     const originalJson = res.json.bind(res);
     res.json = (body: any) => {
       if (res.statusCode >= 200 && res.statusCode < 300) {
+        if (apiResponseCache.size >= 200) {
+          const oldestKey = apiResponseCache.keys().next().value;
+          if (oldestKey !== undefined) apiResponseCache.delete(oldestKey);
+        }
         apiResponseCache.set(cacheKey, {
           data: body,
           expiresAt: now + ttlMs,
@@ -216,11 +238,10 @@ function getActiveOnlineUsersCount(): number {
   return Math.max(timeBasedFluctuation, activeClientHeartbeats.size + 145);
 }
 
-// Security & Traffic telemetry middleware
+// Security headers middleware (iframe-safe for embedded previews)
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "SAMEORIGIN");
-  res.setHeader("X-XSS-Protection", "1; mode=block");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-Traffic-Manager", "Shemron-ConcurrencyGuard-150Users-Safe");
 
   activeInflightRequests++;
@@ -256,7 +277,7 @@ interface RegisteredAccount {
   displayName: string;
   email: string;
   phoneNumber: string;
-  password: string;
+  passwordHash: string;
   accountType: "individual" | "corporate" | "partner";
   companyName?: string;
   role: "admin" | "seo_admin" | "supervisor" | "customer";
@@ -278,30 +299,94 @@ function normalizeDigitsToEnglish(input: string): string {
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 }
 
-// Seed system authentication credentials (Strict Admin Gate: ONLY mr.abkar)
-const MOCK_USERS = [
-  {
-    userId: "usr-admin-abkar",
-    username: "mr.abkar",
-    password: "Msd781623@",
-    role: "admin" as const,
-    displayName: "مهندس ابکار (مدیریت کل و مالک سیستم)",
-    email: "MR1.ABKAR@gmail.com"
-  },
-];
+function hashPassword(plain: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(plain, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(plain: string, storedHash: string): boolean {
+  if (!storedHash || !storedHash.includes(":")) return false;
+  const [salt, keyHex] = storedHash.split(":");
+  if (!salt || !keyHex) return false;
+  try {
+    const derived = crypto.scryptSync(plain, salt, 64);
+    const storedBuf = Buffer.from(keyHex, "hex");
+    if (derived.length !== storedBuf.length) return false;
+    return crypto.timingSafeEqual(derived, storedBuf);
+  } catch {
+    return false;
+  }
+}
+
+function safeCompareSecret(provided: string, expected: string): boolean {
+  const a = Buffer.from(String(provided || ""), "utf8");
+  const b = Buffer.from(String(expected || ""), "utf8");
+  if (!expected || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function generateSecureToken(prefix: string): string {
+  return `${prefix}_${crypto.randomBytes(32).toString("hex")}`;
+}
+
+function generateOtpCode(): string {
+  return String(crypto.randomInt(10000, 100000));
+}
+
+// First-run atomic credential claim store (used ONLY when ADMIN_PASSWORD / SEO_ADMIN_PASSWORD env vars are unset)
+let claimedAdminPasswordHash: string | null = null;
+let claimedSeoAdminPasswordHash: string | null = null;
+
+function isAdminConfigured(): boolean {
+  return Boolean(process.env.ADMIN_PASSWORD?.trim() || claimedAdminPasswordHash);
+}
+
+function isSeoAdminConfigured(): boolean {
+  return Boolean(process.env.SEO_ADMIN_PASSWORD?.trim() || claimedSeoAdminPasswordHash);
+}
+
+function verifyAdminPassword(plain: string): boolean {
+  const envPass = process.env.ADMIN_PASSWORD?.trim();
+  if (envPass) return safeCompareSecret(plain, envPass);
+  if (claimedAdminPasswordHash) return verifyPassword(plain, claimedAdminPasswordHash);
+  return false;
+}
+
+function verifySeoAdminPassword(plain: string): boolean {
+  const envPass = process.env.SEO_ADMIN_PASSWORD?.trim();
+  if (envPass) return safeCompareSecret(plain, envPass);
+  if (claimedSeoAdminPasswordHash) return verifyPassword(plain, claimedSeoAdminPasswordHash);
+  return false;
+}
 
 // Authentication Middleware
-function authenticateToken(req: Request & { user?: UserSession }, res: Response, next: NextFunction) {
+function extractBearerToken(req: Request): string {
   const authHeader = req.headers["authorization"];
-  const token = authHeader && authHeader.split(" ")[1];
+  if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return "";
+}
 
+function getActiveSessionFromToken(token: string): UserSession | null {
+  if (!token) return null;
+  const session = activeSessions.get(token);
+  if (!session || Date.now() > session.expiresAt) {
+    if (session) activeSessions.delete(token);
+    return null;
+  }
+  return session;
+}
+
+function authenticateToken(req: Request & { user?: UserSession }, res: Response, next: NextFunction) {
+  const token = extractBearerToken(req);
   if (!token) {
     return res.status(401).json({ success: false, error: "دسترسی غیرمجاز. احراز هویت الزامی است (Unauthorized)." });
   }
 
-  const session = activeSessions.get(token);
-  if (!session || Date.now() > session.expiresAt) {
-    if (session) activeSessions.delete(token);
+  const session = getActiveSessionFromToken(token);
+  if (!session) {
     return res.status(401).json({ success: false, error: "نشست کاری شما منقضی شده است. لطفاً مجدداً وارد شوید (Token Expired)." });
   }
 
@@ -318,9 +403,124 @@ function requireRole(allowedRoles: ("admin" | "seo_admin" | "supervisor" | "cust
   };
 }
 
+const requireAdmin = [authenticateToken, requireRole(["admin"])];
+const requireSeoOrAdmin = [authenticateToken, requireRole(["admin", "seo_admin"])];
+const requireSupervisorOrAdmin = [authenticateToken, requireRole(["admin", "supervisor"])];
+
+// Wire SEO agent router so verified admin/seo_admin sessions work without exposing static API keys
+registerSeoAdminSessionVerifier((token: string) => {
+  const session = getActiveSessionFromToken(token);
+  return Boolean(session && (session.role === "admin" || session.role === "seo_admin"));
+});
+
+// Setup status & atomic first-run admin claim routes (prevents hardcoded credentials while preserving preview usability)
+app.get("/api/auth/setup-status", (_req: Request, res: Response) => {
+  const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
+  const seoAdminUsernameEnv = (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase();
+  return res.json({
+    success: true,
+    adminConfigured: isAdminConfigured(),
+    seoAdminConfigured: isSeoAdminConfigured(),
+    adminUsernameHint: adminUsernameEnv,
+    seoAdminUsernameHint: seoAdminUsernameEnv,
+  });
+});
+
+app.post("/api/auth/claim-admin", authLoginLimiter, (req: Request, res: Response) => {
+  const role = req.body?.role === "seo_admin" ? "seo_admin" : "admin";
+  const newPassword = normalizeDigitsToEnglish(String(req.body?.password || "").trim());
+  const usernameInput = normalizeDigitsToEnglish(String(req.body?.username || "").trim()).toLowerCase();
+
+  if (newPassword.length < 8) {
+    return res.status(400).json({
+      success: false,
+      error: "رمز عبور مدیر باید حداقل ۸ کاراکتر باشد.",
+    });
+  }
+
+  if (role === "seo_admin") {
+    if (isSeoAdminConfigured()) {
+      return res.status(409).json({
+        success: false,
+        error: "حساب مدیر سئو قبلاً راه‌اندازی شده است.",
+      });
+    }
+    const seoAdminUsernameEnv = (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase();
+    if (usernameInput && usernameInput !== seoAdminUsernameEnv) {
+      return res.status(400).json({
+        success: false,
+        error: `نام کاربری مدیر سئو باید «${seoAdminUsernameEnv}» باشد.`,
+      });
+    }
+    claimedSeoAdminPasswordHash = hashPassword(newPassword);
+    const token = generateSecureToken("ses_seo");
+    const session: UserSession = {
+      userId: "usr-seo-admin",
+      username: seoAdminUsernameEnv,
+      role: "seo_admin",
+      token,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    };
+    activeSessions.set(token, session);
+    return res.json({
+      success: true,
+      isAdmin: true,
+      isSeoAdmin: true,
+      token,
+      redirectTo: "admin",
+      user: {
+        userId: "usr-seo-admin",
+        username: seoAdminUsernameEnv,
+        displayName: "مدیر سئو و هوش مصنوعی (SEO Admin)",
+        email: "admin@shemron-tasisat.ir",
+        role: "seo_admin",
+      },
+    });
+  }
+
+  if (isAdminConfigured()) {
+    return res.status(409).json({
+      success: false,
+      error: "حساب مدیریت ارشد قبلاً راه‌اندازی شده است.",
+    });
+  }
+
+  const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
+  if (usernameInput && usernameInput !== adminUsernameEnv && usernameInput !== "mr1.abkar@gmail.com") {
+    return res.status(400).json({
+      success: false,
+      error: `نام کاربری مدیریت ارشد باید «${adminUsernameEnv}» باشد.`,
+    });
+  }
+
+  claimedAdminPasswordHash = hashPassword(newPassword);
+  const token = generateSecureToken("ses_adm");
+  const session: UserSession = {
+    userId: "usr-admin-abkar",
+    username: adminUsernameEnv,
+    role: "admin",
+    token,
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+  };
+  activeSessions.set(token, session);
+  return res.json({
+    success: true,
+    isAdmin: true,
+    token,
+    redirectTo: "admin",
+    user: {
+      userId: "usr-admin-abkar",
+      username: adminUsernameEnv,
+      displayName: "مدیریت ارشد",
+      email: "MR1.ABKAR@gmail.com",
+      role: "admin",
+    },
+  });
+});
+
 // Auth Routes: Strict Admin vs Customer Redirection
 app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Request, res: Response) => {
-  const { username, password } = req.body;
+  const { username, password } = req.body || {};
   if (!username || !password) {
     return res.status(400).json({ success: false, error: "نام کاربری و رمز عبور الزامی است." });
   }
@@ -328,22 +528,26 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
   const trimmedUsername = normalizeDigitsToEnglish(String(username).trim());
   const trimmedPassword = normalizeDigitsToEnglish(String(password).trim());
 
-  // 1. EXCLUSIVE SEO ADMIN ACCESS: username "admin" and password "Asd471024@"
+  // 1. SEO ADMIN ACCESS
   const seoAdminUsernameEnv = (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase();
-  const seoAdminPasswordEnv = (process.env.SEO_ADMIN_PASSWORD || "Asd471024@").trim();
-  const isSeoAdminUsername = trimmedUsername.toLowerCase() === seoAdminUsernameEnv;
-
-  if (isSeoAdminUsername) {
-    if (trimmedPassword === seoAdminPasswordEnv) {
-      const seoAdminToken = `jwt_seo_admin_${Date.now()}`;
+  if (trimmedUsername.toLowerCase() === seoAdminUsernameEnv) {
+    if (!isSeoAdminConfigured()) {
+      return res.status(409).json({
+        success: false,
+        setupRequired: true,
+        role: "seo_admin",
+        error: "حساب مدیر سئو هنوز راه‌اندازی نشده است. لطفاً ابتدا یک رمز عبور (حداقل ۸ کاراکتر) تعیین کنید یا SEO_ADMIN_PASSWORD را در تنظیمات سرور قرار دهید.",
+      });
+    }
+    if (verifySeoAdminPassword(trimmedPassword)) {
+      const seoAdminToken = generateSecureToken("ses_seo");
       const seoAdminSession: UserSession = {
         userId: "usr-seo-admin",
-        username: "admin",
+        username: seoAdminUsernameEnv,
         role: "seo_admin",
         token: seoAdminToken,
         expiresAt: Date.now() + 24 * 60 * 60 * 1000,
       };
-
       activeSessions.set(seoAdminToken, seoAdminSession);
 
       return res.json({
@@ -354,37 +558,42 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
         redirectTo: "admin",
         user: {
           userId: "usr-seo-admin",
-          username: "admin",
+          username: seoAdminUsernameEnv,
           displayName: "مدیر سئو و هوش مصنوعی (SEO Admin)",
           email: "admin@shemron-tasisat.ir",
           role: "seo_admin",
         },
       });
-    } else {
-      return res.status(401).json({
-        success: false,
-        error: "کلمه عبور وارد شده برای حساب مدیریت سئو (admin) صحیح نمی‌باشد.",
-      });
     }
+    return res.status(401).json({
+      success: false,
+      error: "کلمه عبور وارد شده برای حساب مدیریت سئو صحیح نمی‌باشد.",
+    });
   }
 
-  // 2. EXCLUSIVE SENIOR SYSTEM ADMIN ACCESS - ONLY mr.abkar
+  // 2. SENIOR SYSTEM ADMIN ACCESS
   const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
-  const adminPasswordEnv = (process.env.ADMIN_PASSWORD || "Msd781623@").trim();
-  const isAdminUsername =
-    trimmedUsername.toLowerCase() === adminUsernameEnv || trimmedUsername.toLowerCase() === "mr1.abkar@gmail.com";
-
-  if (isAdminUsername) {
-    if (trimmedPassword === adminPasswordEnv) {
-      const adminToken = `jwt_admin_abkar_${Date.now()}`;
+  if (
+    trimmedUsername.toLowerCase() === adminUsernameEnv ||
+    trimmedUsername.toLowerCase() === "mr1.abkar@gmail.com"
+  ) {
+    if (!isAdminConfigured()) {
+      return res.status(409).json({
+        success: false,
+        setupRequired: true,
+        role: "admin",
+        error: "حساب مدیریت ارشد هنوز راه‌اندازی نشده است. لطفاً ابتدا یک رمز عبور (حداقل ۸ کاراکتر) تعیین کنید یا ADMIN_PASSWORD را در تنظیمات سرور قرار دهید.",
+      });
+    }
+    if (verifyAdminPassword(trimmedPassword)) {
+      const adminToken = generateSecureToken("ses_adm");
       const adminSession: UserSession = {
         userId: "usr-admin-abkar",
-        username: "mr.abkar",
+        username: adminUsernameEnv,
         role: "admin",
         token: adminToken,
-        expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24 Hours valid
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
       };
-
       activeSessions.set(adminToken, adminSession);
 
       return res.json({
@@ -394,21 +603,20 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
         redirectTo: "admin",
         user: {
           userId: "usr-admin-abkar",
-          username: "mr.abkar",
+          username: adminUsernameEnv,
           displayName: "مدیریت ارشد",
           email: "MR1.ABKAR@gmail.com",
-          role: "admin"
+          role: "admin",
         },
       });
-    } else {
-      return res.status(401).json({
-        success: false,
-        error: "کلمه عبور وارد شده برای حساب مدیریت صحیح نمی‌باشد."
-      });
     }
+    return res.status(401).json({
+      success: false,
+      error: "کلمه عبور وارد شده برای حساب مدیریت صحیح نمی‌باشد.",
+    });
   }
 
-  // Check if user exists in registeredAccounts (by email or phone)
+  // 3. Check registered customer accounts ONLY (no auto-login for unknown passwords)
   const lookupKey = trimmedUsername.toLowerCase();
   const existingAccount =
     registeredAccounts.get(lookupKey) ||
@@ -416,52 +624,21 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
       (acc) => acc.phoneNumber && acc.phoneNumber === trimmedUsername
     );
 
-  if (existingAccount) {
-    if (existingAccount.password && existingAccount.password !== trimmedPassword) {
-      return res.status(401).json({
-        success: false,
-        error: "رمز عبور وارد شده با اطلاعات حساب کاربری شما مطابقت ندارد.",
-      });
-    }
-
-    const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
-    const customerSession: UserSession = {
-      userId: existingAccount.userId,
-      username: existingAccount.email,
-      role: existingAccount.role,
-      token: customerToken,
-      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
-    };
-    activeSessions.set(customerToken, customerSession);
-
-    return res.json({
-      success: true,
-      isAdmin: false,
-      token: customerToken,
-      redirectTo: "customer",
-      message: `خوش آمدید، ${existingAccount.displayName}`,
-      user: {
-        userId: existingAccount.userId,
-        username: existingAccount.email,
-        displayName: existingAccount.displayName,
-        email: existingAccount.email,
-        phoneNumber: existingAccount.phoneNumber,
-        role: existingAccount.role,
-      },
+  if (!existingAccount || !verifyPassword(trimmedPassword, existingAccount.passwordHash)) {
+    return res.status(401).json({
+      success: false,
+      error: "نام کاربری یا رمز عبور اشتباه است. در صورت نداشتن حساب، لطفاً ثبت‌نام کنید یا از ورود با کد یک‌بارمصرف (OTP) استفاده نمایید.",
     });
   }
 
-  // ALL OTHER USERS: Strictly Customer Role (تنها دسترسی مشتریان)
-  const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
-  const cleanName = trimmedUsername.includes("@") ? trimmedUsername.split("@")[0] : trimmedUsername;
+  const customerToken = generateSecureToken("ses_cust");
   const customerSession: UserSession = {
-    userId: `usr_cust_${Math.random().toString(36).substring(2, 7)}`,
-    username: trimmedUsername,
-    role: "customer",
+    userId: existingAccount.userId,
+    username: existingAccount.email,
+    role: existingAccount.role,
     token: customerToken,
     expiresAt: Date.now() + 24 * 60 * 60 * 1000,
   };
-
   activeSessions.set(customerToken, customerSession);
 
   return res.json({
@@ -469,19 +646,20 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
     isAdmin: false,
     token: customerToken,
     redirectTo: "customer",
-    message: "ورود موفق به عنوان مشتری گرامی.",
+    message: `خوش آمدید، ${existingAccount.displayName}`,
     user: {
-      userId: customerSession.userId,
-      username: customerSession.username,
-      displayName: `مشتری گرامی (${cleanName})`,
-      email: trimmedUsername.includes("@") ? trimmedUsername : `${trimmedUsername}@shemron-customer.ir`,
-      role: "customer"
+      userId: existingAccount.userId,
+      username: existingAccount.email,
+      displayName: existingAccount.displayName,
+      email: existingAccount.email,
+      phoneNumber: existingAccount.phoneNumber,
+      role: existingAccount.role,
     },
   });
 });
 
-app.post(["/api/auth/signup", "/api/auth/register"], (req: Request, res: Response) => {
-  const { displayName, email, phoneNumber, password, accountType, companyName } = req.body;
+app.post(["/api/auth/signup", "/api/auth/register"], authLoginLimiter, (req: Request, res: Response) => {
+  const { displayName, email, phoneNumber, password, accountType, companyName } = req.body || {};
   const cleanEmail = normalizeDigitsToEnglish(String(email || "").trim()).toLowerCase();
   const cleanPhone = normalizeDigitsToEnglish(String(phoneNumber || "").trim());
   const cleanPassword = normalizeDigitsToEnglish(String(password || "").trim());
@@ -489,6 +667,12 @@ app.post(["/api/auth/signup", "/api/auth/register"], (req: Request, res: Respons
 
   if (!cleanDisplayName || !cleanEmail || !cleanPassword) {
     return res.status(400).json({ success: false, error: "نام، ایمیل و رمز عبور الزامی است." });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ success: false, error: "فرمت ایمیل معتبر نیست." });
+  }
+  if (cleanPassword.length < 6) {
+    return res.status(400).json({ success: false, error: "رمز عبور باید حداقل ۶ کاراکتر باشد." });
   }
 
   if (registeredAccounts.has(cleanEmail)) {
@@ -499,8 +683,8 @@ app.post(["/api/auth/signup", "/api/auth/register"], (req: Request, res: Respons
   }
 
   // ALL new registrants are strictly customers
-  const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
-  const userId = `usr_cust_${Math.random().toString(36).substring(2, 7)}`;
+  const customerToken = generateSecureToken("ses_cust");
+  const userId = `usr_cust_${crypto.randomBytes(6).toString("hex")}`;
   const customerSession: UserSession = {
     userId,
     username: cleanEmail,
@@ -511,8 +695,10 @@ app.post(["/api/auth/signup", "/api/auth/register"], (req: Request, res: Respons
 
   activeSessions.set(customerToken, customerSession);
 
+  const safeAccountType: "individual" | "corporate" | "partner" =
+    accountType === "corporate" || accountType === "partner" ? accountType : "individual";
   const finalDisplayName =
-    accountType === "corporate" && companyName
+    safeAccountType === "corporate" && companyName
       ? `${cleanDisplayName} (${String(companyName).trim()})`
       : cleanDisplayName;
 
@@ -522,8 +708,8 @@ app.post(["/api/auth/signup", "/api/auth/register"], (req: Request, res: Respons
     displayName: finalDisplayName,
     email: cleanEmail,
     phoneNumber: cleanPhone,
-    password: cleanPassword,
-    accountType: accountType || "individual",
+    passwordHash: hashPassword(cleanPassword),
+    accountType: safeAccountType,
     companyName: companyName ? String(companyName).trim() : undefined,
     role: "customer",
     createdAt: new Date().toISOString(),
@@ -561,23 +747,27 @@ app.post("/api/auth/send-otp", authLoginLimiter, (req: Request, res: Response) =
     });
   }
 
-  // Generate 5-digit OTP
-  const code = String(Math.floor(10000 + Math.random() * 90000));
+  // Generate cryptographically secure 5-digit OTP
+  const code = generateOtpCode();
   otpChallenges.set(identifier, {
     identifier,
     code,
     expiresAt: Date.now() + 3 * 60 * 1000, // 3 minutes validity
   });
 
-  return res.json({
+  const payload: Record<string, any> = {
     success: true,
     identifier,
-    demoOtpCode: code,
     expiresInSeconds: 180,
     message: isPhone
       ? `کد تایید ۵ رقمی به شماره همراه «${identifier}» پیامک شد.`
       : `کد تایید ۵ رقمی به آدرس ایمیل «${identifier}» ارسال شد.`,
-  });
+  };
+  if (process.env.NODE_ENV !== "production") {
+    payload.demoOtpCode = code;
+  }
+
+  return res.json(payload);
 });
 
 app.post("/api/auth/verify-otp", authLoginLimiter, (req: Request, res: Response) => {
@@ -593,13 +783,14 @@ app.post("/api/auth/verify-otp", authLoginLimiter, (req: Request, res: Response)
 
   const challenge = otpChallenges.get(identifier);
   if (!challenge || Date.now() > challenge.expiresAt) {
+    otpChallenges.delete(identifier);
     return res.status(400).json({
       success: false,
       error: "کد تایید منقضی شده است. لطفاً مجدداً درخواست ارسال کد نمایید.",
     });
   }
 
-  if (challenge.code !== code) {
+  if (!safeCompareSecret(code, challenge.code)) {
     return res.status(401).json({
       success: false,
       error: "کد تایید وارد شده صحیح نمی‌باشد.",
@@ -612,8 +803,8 @@ app.post("/api/auth/verify-otp", authLoginLimiter, (req: Request, res: Response)
     registeredAccounts.get(identifier) ||
     Array.from(registeredAccounts.values()).find((acc) => acc.phoneNumber === identifier);
 
-  const customerToken = `jwt_customer_${Math.random().toString(36).substring(2)}${Date.now()}`;
-  const userId = existingAccount?.userId || `usr_cust_${Math.random().toString(36).substring(2, 7)}`;
+  const customerToken = generateSecureToken("ses_cust");
+  const userId = existingAccount?.userId || `usr_cust_${crypto.randomBytes(6).toString("hex")}`;
   const displayName =
     existingAccount?.displayName ||
     (identifier.includes("@") ? `مشتری گرامی (${identifier.split("@")[0]})` : `کاربر شمرون (${identifier})`);
@@ -647,14 +838,13 @@ app.post("/api/auth/verify-otp", authLoginLimiter, (req: Request, res: Response)
 interface PasswordResetRecord {
   email: string;
   token: string;
-  resetLink: string;
   expiresAt: number;
   used: boolean;
 }
 const passwordResetTokens = new Map<string, PasswordResetRecord>();
 
 app.post("/api/auth/forgot-password", authLoginLimiter, (req: Request, res: Response) => {
-  const { email } = req.body;
+  const { email } = req.body || {};
   const cleanEmail = String(email || "").trim().toLowerCase();
 
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -664,57 +854,71 @@ app.post("/api/auth/forgot-password", authLoginLimiter, (req: Request, res: Resp
     });
   }
 
-  const token = `rst_${Math.random().toString(36).substring(2, 10)}_${Date.now().toString(36)}`;
+  const token = generateSecureToken("rst");
   const expiresAt = Date.now() + 15 * 60 * 1000; // 15 minutes validity
-  const forwardedProto = req.headers["x-forwarded-proto"];
-  const proto = typeof forwardedProto === "string" ? forwardedProto.split(",")[0].trim() : (req.protocol || "https");
-  const host = req.headers.host || "shemron-tasisat.ir";
-  const resetLink = `${proto}://${host}/?reset_token=${encodeURIComponent(token)}&email=${encodeURIComponent(cleanEmail)}`;
+  const safeBaseUrl = resolveSafeBaseUrl(req);
+  const resetLink = `${safeBaseUrl}/?reset_token=${encodeURIComponent(token)}&email=${encodeURIComponent(cleanEmail)}`;
 
   passwordResetTokens.set(token, {
     email: cleanEmail,
     token,
-    resetLink,
     expiresAt,
     used: false,
   });
 
-  return res.json({
+  const responsePayload: Record<string, any> = {
     success: true,
-    message: `لینک بازیابی و بازنشانی رمز عبور با موفقیت به آدرس ایمیل «${cleanEmail}» ارسال گردید.`,
+    message: `اگر حسابی با آدرس ایمیل «${cleanEmail}» ثبت شده باشد، لینک بازیابی رمز عبور ارسال می‌گردد.`,
     email: cleanEmail,
-    resetToken: token,
-    resetLink,
     expiresInMinutes: 15,
-  });
+  };
+  if (process.env.NODE_ENV !== "production") {
+    responsePayload.resetToken = token;
+    responsePayload.resetLink = resetLink;
+  }
+
+  return res.json(responsePayload);
 });
 
 app.post("/api/auth/reset-password", authLoginLimiter, (req: Request, res: Response) => {
-  const { token, email, newPassword } = req.body;
+  const { token, email, newPassword } = req.body || {};
+  const cleanToken = String(token || "").trim();
   const cleanPassword = normalizeDigitsToEnglish(String(newPassword || "").trim());
   const cleanEmail = normalizeDigitsToEnglish(String(email || "").trim()).toLowerCase();
 
-  if (!cleanPassword || cleanPassword.length < 4) {
+  if (!cleanToken) {
     return res.status(400).json({
       success: false,
-      error: "رمز عبور جدید باید حداقل شامل ۴ کاراکتر باشد.",
+      error: "توکن بازیابی رمز عبور الزامی است.",
+    });
+  }
+  if (!cleanEmail) {
+    return res.status(400).json({
+      success: false,
+      error: "آدرس ایمیل حساب کاربری الزامی است.",
+    });
+  }
+  if (!cleanPassword || cleanPassword.length < 6) {
+    return res.status(400).json({
+      success: false,
+      error: "رمز عبور جدید باید حداقل شامل ۶ کاراکتر باشد.",
     });
   }
 
-  if (token && passwordResetTokens.has(token)) {
-    const record = passwordResetTokens.get(token)!;
-    if (record.used || Date.now() > record.expiresAt) {
-      return res.status(400).json({
-        success: false,
-        error: "لینک بازیابی رمز عبور منقضی شده یا قبلاً استفاده شده است.",
-      });
-    }
-    record.used = true;
+  const record = passwordResetTokens.get(cleanToken);
+  if (!record || record.used || Date.now() > record.expiresAt || !safeCompareSecret(record.email, cleanEmail)) {
+    return res.status(400).json({
+      success: false,
+      error: "لینک بازیابی رمز عبور نامعتبر، منقضی‌شده یا قبلاً استفاده شده است.",
+    });
   }
 
-  if (cleanEmail && registeredAccounts.has(cleanEmail)) {
+  record.used = true;
+  passwordResetTokens.delete(cleanToken);
+
+  if (registeredAccounts.has(cleanEmail)) {
     const existing = registeredAccounts.get(cleanEmail)!;
-    existing.password = cleanPassword;
+    existing.passwordHash = hashPassword(cleanPassword);
     registeredAccounts.set(cleanEmail, existing);
   }
 
@@ -725,8 +929,26 @@ app.post("/api/auth/reset-password", authLoginLimiter, (req: Request, res: Respo
   });
 });
 
+app.post("/api/auth/logout", (req: Request, res: Response) => {
+  const token = extractBearerToken(req);
+  if (token) {
+    activeSessions.delete(token);
+  }
+  return res.json({ success: true });
+});
+
 app.get("/api/auth/me", authenticateToken, (req: Request & { user?: UserSession }, res: Response) => {
-  return res.json({ success: true, user: req.user });
+  return res.json({
+    success: true,
+    user: req.user
+      ? {
+          userId: req.user.userId,
+          username: req.user.username,
+          role: req.user.role,
+          expiresAt: req.user.expiresAt,
+        }
+      : null,
+  });
 });
 
 // ============================================================================
@@ -1188,12 +1410,31 @@ syncServiceBookingsFromDb();
 // Maintenance Visits & Service Bookings API (Backed by 'maintenance_bookings' database table)
 app.get("/api/maintenance-bookings", (req, res) => {
   const { phone, status, city } = req.query as Record<string, string | undefined>;
-  const normalizedPhone = phone ? toEnglishDigits(phone) : undefined;
-  const rows = maintenanceBookingsDb.getAll({
-    phone: normalizedPhone,
+  const session = getActiveSessionFromToken(extractBearerToken(req));
+  const isPrivileged = Boolean(session && (session.role === "admin" || session.role === "supervisor"));
+  const normalizedPhone = phone ? toEnglishDigits(phone).trim() : undefined;
+
+  let rows = maintenanceBookingsDb.getAll({
     status,
     city,
   });
+
+  if (!isPrivileged) {
+    if (normalizedPhone && normalizedPhone.length >= 10) {
+      rows = rows.filter((r) => toEnglishDigits(r.phone_number) === normalizedPhone);
+    } else {
+      // Mask PII for unauthenticated aggregate schedule view
+      rows = rows.map((r) => ({
+        ...r,
+        phone_number: r.phone_number ? `${r.phone_number.slice(0, 4)}****${r.phone_number.slice(-2)}` : "",
+        phoneNumber: r.phoneNumber ? `${r.phoneNumber.slice(0, 4)}****${r.phoneNumber.slice(-2)}` : "",
+        address: r.city ? `${r.city} (آدرس محرمانه)` : "آدرس محرمانه",
+      }));
+    }
+  } else if (normalizedPhone) {
+    rows = rows.filter((r) => toEnglishDigits(r.phone_number).includes(normalizedPhone));
+  }
+
   syncServiceBookingsFromDb();
   return res.json({
     success: true,
@@ -1275,17 +1516,19 @@ function handleCreateMaintenanceBooking(req: Request, res: Response) {
 app.post("/api/maintenance-bookings", handleCreateMaintenanceBooking);
 app.post("/api/service-booking", handleCreateMaintenanceBooking);
 
-app.put("/api/maintenance-bookings/:id", (req, res) => {
+app.put("/api/maintenance-bookings/:id", ...requireSupervisorOrAdmin, (req, res) => {
   const { id } = req.params;
   const { status, assignedTechnician, notes, preferredDate, preferredTime, maintenancePlan, urgencyLevel } = req.body || {};
+  const allowedStatuses = new Set(["pending", "scheduled", "in_progress", "completed", "cancelled"]);
+  const safeStatus = status && allowedStatuses.has(status) ? status : undefined;
   const updated = maintenanceBookingsDb.update(toEnglishDigits(id.trim()), {
-    status,
-    assignedTechnician,
-    preferredDate,
-    preferredTime,
+    status: safeStatus,
+    assignedTechnician: typeof assignedTechnician === "string" ? assignedTechnician.trim() : undefined,
+    preferredDate: typeof preferredDate === "string" ? preferredDate.trim() : undefined,
+    preferredTime: typeof preferredTime === "string" ? preferredTime.trim() : undefined,
     maintenancePlan,
     urgencyLevel,
-    description: notes,
+    description: typeof notes === "string" ? notes.trim() : undefined,
   });
   if (!updated) {
     return res.status(404).json({ success: false, error: "رکورد در جدول maintenance_bookings یافت نشد." });
@@ -1295,7 +1538,7 @@ app.put("/api/maintenance-bookings/:id", (req, res) => {
   return res.json({ success: true, table: "maintenance_bookings", booking: updated });
 });
 
-app.delete("/api/maintenance-bookings/:id", (req, res) => {
+app.delete("/api/maintenance-bookings/:id", ...requireSupervisorOrAdmin, (req, res) => {
   const { id } = req.params;
   const deleted = maintenanceBookingsDb.delete(toEnglishDigits(id.trim()));
   if (deleted) {
@@ -1347,18 +1590,28 @@ function writeMaintenanceReminders(reminders: any[]): boolean {
 
 app.get("/api/maintenance-reminders", (req, res) => {
   const { phone } = req.query;
+  const session = getActiveSessionFromToken(extractBearerToken(req));
+  const isPrivileged = Boolean(session && (session.role === "admin" || session.role === "supervisor"));
   const allReminders = readMaintenanceReminders();
+
   if (phone && typeof phone === "string") {
     const normPhone = toEnglishDigits(phone.trim());
+    if (!isPrivileged && normPhone.length < 10) {
+      return res.status(400).json({ success: false, error: "برای مشاهده یادآورها، شماره تماس کامل (حداقل ۱۰ رقم) را وارد کنید." });
+    }
     const filtered = allReminders.filter(
-      (r) => toEnglishDigits(r.phoneNumber || "").includes(normPhone) || normPhone.includes(toEnglishDigits(r.phoneNumber || ""))
+      (r) => toEnglishDigits(r.phoneNumber || "") === normPhone
     );
     return res.json({ success: true, reminders: filtered });
+  }
+
+  if (!isPrivileged) {
+    return res.status(401).json({ success: false, error: "دسترسی به فهرست کامل یادآورها نیازمند ورود به پنل مدیریت است." });
   }
   return res.json({ success: true, reminders: allReminders });
 });
 
-app.post("/api/maintenance-reminders", (req, res) => {
+app.post("/api/maintenance-reminders", ...requireSupervisorOrAdmin, (req, res) => {
   const {
     customerName,
     phoneNumber,
@@ -1404,7 +1657,7 @@ app.post("/api/maintenance-reminders", (req, res) => {
   return res.json({ success: true, reminder: newReminder, message: "یادآور هوشمند با موفقیت ثبت شد." });
 });
 
-app.put("/api/maintenance-reminders/:id", (req, res) => {
+app.put("/api/maintenance-reminders/:id", ...requireSupervisorOrAdmin, (req, res) => {
   const { id } = req.params;
   const updates = req.body || {};
   const allReminders = readMaintenanceReminders();
@@ -1414,9 +1667,20 @@ app.put("/api/maintenance-reminders/:id", (req, res) => {
     return res.status(404).json({ success: false, error: "یادآور مورد نظر یافت نشد." });
   }
 
+  const current = allReminders[idx];
+  const allowedStatuses = new Set(["active", "due_soon", "overdue", "completed"]);
   allReminders[idx] = {
-    ...allReminders[idx],
-    ...updates,
+    ...current,
+    ...(updates.customerName !== undefined ? { customerName: String(updates.customerName).trim() } : {}),
+    ...(updates.phoneNumber !== undefined ? { phoneNumber: toEnglishDigits(String(updates.phoneNumber).trim()) } : {}),
+    ...(updates.equipmentName !== undefined ? { equipmentName: String(updates.equipmentName).trim() } : {}),
+    ...(updates.serviceType !== undefined ? { serviceType: String(updates.serviceType).trim() } : {}),
+    ...(updates.frequencyMonths !== undefined ? { frequencyMonths: Math.max(1, Math.min(60, Number(updates.frequencyMonths) || 6)) } : {}),
+    ...(updates.lastServiceDate !== undefined ? { lastServiceDate: String(updates.lastServiceDate).trim() } : {}),
+    ...(updates.nextDueDate !== undefined ? { nextDueDate: String(updates.nextDueDate).trim() } : {}),
+    ...(updates.smsNotificationEnabled !== undefined ? { smsNotificationEnabled: Boolean(updates.smsNotificationEnabled) } : {}),
+    ...(updates.notes !== undefined ? { notes: String(updates.notes).trim() } : {}),
+    ...(updates.status && allowedStatuses.has(updates.status) ? { status: updates.status } : {}),
     updatedAt: new Date().toLocaleDateString("fa-IR"),
   };
 
@@ -1424,7 +1688,7 @@ app.put("/api/maintenance-reminders/:id", (req, res) => {
   return res.json({ success: true, reminder: allReminders[idx] });
 });
 
-app.post("/api/maintenance-reminders/:id/send-sms", (req, res) => {
+app.post("/api/maintenance-reminders/:id/send-sms", ...requireSupervisorOrAdmin, (req, res) => {
   const { id } = req.params;
   const allReminders = readMaintenanceReminders();
   const reminder = allReminders.find((r) => r.id === id);
@@ -1454,7 +1718,7 @@ app.post("/api/maintenance-reminders/:id/send-sms", (req, res) => {
   });
 });
 
-app.delete("/api/maintenance-reminders/:id", (req, res) => {
+app.delete("/api/maintenance-reminders/:id", ...requireSupervisorOrAdmin, (req, res) => {
   const { id } = req.params;
   const allReminders = readMaintenanceReminders();
   const filtered = allReminders.filter((r) => r.id !== id);
@@ -1467,7 +1731,7 @@ app.delete("/api/maintenance-reminders/:id", (req, res) => {
   return res.json({ success: true, message: "یادآور با موفقیت حذف گردید." });
 });
 
-app.get("/api/admin/maintenance-analytics", (req, res) => {
+app.get("/api/admin/maintenance-analytics", ...requireAdmin, (req, res) => {
   const allReminders = readMaintenanceReminders();
   const allBookings = maintenanceBookingsDb.getAll() || [];
 
@@ -1527,73 +1791,67 @@ app.get("/api/admin/maintenance-analytics", (req, res) => {
   });
 });
 
-// Orders & Service Booking API
-app.post("/api/service-booking", (req, res) => {
-  const { fullName, phoneNumber, city, serviceType, serviceTypeLabel, preferredDate, preferredTime, address, description } = req.body;
-
-  if (!fullName || !phoneNumber || !preferredDate || !address || !serviceType) {
-    return res.status(400).json({ error: "لطفاً تمامی فیلدهای الزامی را پر کنید." });
-  }
-
-  const normalizedPhone = toEnglishDigits(phoneNumber.trim());
-  const trackingCode = `BF-${Math.floor(100000 + Math.random() * 900000)}`;
-
-  const newBooking: ServiceBooking = {
-    id: Math.random().toString(36).substring(2, 9),
-    fullName: fullName.trim(),
-    phoneNumber: normalizedPhone,
-    city: city || "تهران",
-    serviceType,
-    serviceTypeLabel: serviceTypeLabel || "خدمات فنی",
-    preferredDate,
-    preferredTime: preferredTime || "ساعت ۹ الی ۱۷",
-    address: address.trim(),
-    description: description ? description.trim() : "",
-    trackingCode,
-    status: "pending",
-    createdAt: new Date().toLocaleDateString("fa-IR-u-nu-latn")
-  };
-
-  serviceBookings.unshift(newBooking);
-  return res.json({ success: true, booking: newBooking });
-});
-
-app.get("/api/service-booking/:code", (req, res) => {
-  const { code } = req.params;
-  const englishCode = toEnglishDigits(code.trim()).toLowerCase();
-  const booking = serviceBookings.find(b => b.trackingCode.toLowerCase() === englishCode);
-  if (booking) return res.json({ success: true, booking });
-  return res.status(404).json({ success: false, error: "درخواستی پیدا نشد." });
-});
-
+// Orders API (Server-side authoritative price calculation; duplicate /api/service-booking routes removed)
 app.post("/api/orders", (req, res) => {
-  const { buyerName, nationalId, phone, address, items, totalAmount } = req.body;
-  if (!buyerName || !nationalId || !phone || !address || !items || !items.length) {
+  const { buyerName, nationalId, phone, address, items } = req.body || {};
+  if (!buyerName || !nationalId || !phone || !address || !Array.isArray(items) || !items.length) {
     return res.status(400).json({ error: "اطلاعات خریدار یا اقلام سبد خرید معتبر نیست." });
   }
 
-  const orderId = `BF-ORD-${Math.floor(10000 + Math.random() * 90000)}`;
+  const normalizedItems = [];
+  let computedTotal = 0;
+
+  for (const rawItem of items) {
+    const qty = Math.floor(Number(rawItem?.quantity));
+    if (!Number.isFinite(qty) || qty < 1 || qty > 500) {
+      return res.status(400).json({ error: "تعداد اقلام سفارش نامعتبر است." });
+    }
+    const product = serverProducts.find((p) => p.id === rawItem?.productId);
+    if (!product) {
+      return res.status(400).json({ error: "یکی از محصولات انتخاب‌شده در کاتالوگ موجود نیست." });
+    }
+    const unitPrice = Number(product.price) || 0;
+    computedTotal += unitPrice * qty;
+    normalizedItems.push({
+      productId: product.id,
+      persianName: product.persianName,
+      capacity: product.capacity || "کاتالوگ",
+      quantity: qty,
+      price: unitPrice,
+    });
+  }
+
+  const orderId = `BF-ORD-${crypto.randomInt(10000, 100000)}`;
   const newOrder: Order = {
     id: orderId,
-    buyerName: buyerName.trim(),
-    nationalId: toEnglishDigits(nationalId.trim()),
-    phone: toEnglishDigits(phone.trim()),
-    address: address.trim(),
-    items: items.map((i: any) => ({
-      productId: i.productId || "unknown",
-      persianName: i.persianName || "دستگاه HVAC",
-      capacity: i.capacity || "کاتالوگ",
-      quantity: Number(i.quantity) || 1,
-      price: Number(i.price) || 0,
-    })),
-    totalAmount: Number(totalAmount) || 0,
+    buyerName: String(buyerName).trim(),
+    nationalId: toEnglishDigits(String(nationalId).trim()),
+    phone: toEnglishDigits(String(phone).trim()),
+    address: String(address).trim(),
+    items: normalizedItems,
+    totalAmount: computedTotal,
     status: "pending_review",
-    createdAt: new Date().toLocaleDateString("fa-IR-u-nu-latn")
+    createdAt: new Date().toLocaleDateString("fa-IR-u-nu-latn"),
   };
 
   orders.unshift(newOrder);
   invalidateApiCache();
   return res.json({ success: true, order: newOrder });
+});
+
+app.get("/api/orders/mine", authenticateToken, (req: Request & { user?: UserSession }, res: Response) => {
+  const user = req.user;
+  if (!user) return res.status(401).json({ success: false, error: "Unauthorized" });
+  if (user.role === "admin" || user.role === "supervisor") {
+    return res.json({ success: true, orders });
+  }
+  const normalizedUsername = toEnglishDigits(String(user.username || "").trim()).toLowerCase();
+  const matched = orders.filter((o) => {
+    const orderPhone = toEnglishDigits(String(o.phone || "")).replace(/\D/g, "");
+    const userPhone = normalizedUsername.replace(/\D/g, "");
+    return Boolean(userPhone && userPhone.length >= 10 && orderPhone === userPhone);
+  });
+  return res.json({ success: true, orders: matched });
 });
 
 app.get("/api/orders/:id", (req, res) => {
@@ -1606,11 +1864,17 @@ app.get("/api/orders/:id", (req, res) => {
 });
 
 app.get("/api/track-all/:phone", (req, res) => {
-  const phone = toEnglishDigits(req.params.phone.trim());
+  const phone = toEnglishDigits(String(req.params.phone || "").trim()).replace(/\D/g, "");
+  if (phone.length < 10) {
+    return res.status(400).json({
+      success: false,
+      error: "برای پیگیری سوابق، لطفاً شماره تماس کامل (حداقل ۱۰ رقم) را وارد نمایید.",
+    });
+  }
   return res.json({
     success: true,
-    bookings: serviceBookings.filter(b => b.phoneNumber.includes(phone)),
-    orders: orders.filter(o => o.phone.includes(phone))
+    bookings: serviceBookings.filter((b) => toEnglishDigits(b.phoneNumber).replace(/\D/g, "") === phone),
+    orders: orders.filter((o) => toEnglishDigits(o.phone).replace(/\D/g, "") === phone),
   });
 });
 
@@ -1932,9 +2196,10 @@ app.get("/api/traffic/status", microCacheMiddleware(2000), (req, res) => {
   });
 });
 
-// Synthetic 150-User High Concurrency Load Test Simulation
-app.post("/api/traffic/simulate-load", async (req, res) => {
-  const targetUsersCount = req.body?.usersCount || 150;
+// Synthetic High Concurrency Load Test Simulation (Admin only, bounded 1..500)
+app.post("/api/traffic/simulate-load", ...requireAdmin, async (req, res) => {
+  const rawCount = Math.floor(Number(req.body?.usersCount));
+  const targetUsersCount = Number.isFinite(rawCount) && rawCount > 0 ? Math.min(rawCount, 500) : 150;
   const startTime = Date.now();
   
   // Simulate 150 asynchronous concurrent tasks internally
@@ -1970,7 +2235,7 @@ app.post("/api/traffic/simulate-load", async (req, res) => {
 });
 
 // Admin Analytics KPI Endpoint
-app.get("/api/admin/analytics", microCacheMiddleware(3000), (req, res) => {
+app.get("/api/admin/analytics", ...requireSeoOrAdmin, microCacheMiddleware(3000), (req, res) => {
   const totalOrdersAmount = orders.reduce((sum, o) => sum + o.totalAmount, 0);
   const pendingOrdersCount = orders.filter(o => o.status === "pending_review").length;
   const inProductionOrdersCount = orders.filter(o => o.status === "in_production").length;
@@ -2003,7 +2268,7 @@ app.get("/api/admin/analytics", microCacheMiddleware(3000), (req, res) => {
 
 // Admin System Statistics Summary Report Endpoint (JSON & CSV Export)
 // Internal only: aggregate summary kept strictly away from user perspective
-app.get("/api/admin/reports/system-summary", (req, res) => {
+app.get("/api/admin/reports/system-summary", ...requireAdmin, (req, res) => {
   const format = ((req.query.format as string) || "json").toLowerCase();
   const isDirectDownload = req.query.download === "true" || req.query.download === "1" || format === "csv";
 
@@ -2113,8 +2378,12 @@ app.get("/api/admin/reports/system-summary", (req, res) => {
   };
 
   if (format === "csv") {
-    // Generate RFC 4180 compliant CSV with UTF-8 BOM (\uFEFF) for Excel
-    const escapeCsv = (str: any) => `"${String(str ?? "").replace(/"/g, '""')}"`;
+    // Generate RFC 4180 compliant CSV with formula-injection protection and UTF-8 BOM (\uFEFF) for Excel
+    const escapeCsv = (val: any) => {
+      const raw = String(val ?? "");
+      const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
 
     const rows: string[][] = [
       ["دسته‌بندی", "شاخص آماری (KPI)", "مقدار / وضعیت", "توضیحات تکمیلی"],
@@ -2181,13 +2450,17 @@ app.get("/api/admin/reports/system-summary", (req, res) => {
 });
 
 // Admin Orders API
-app.get("/api/admin/orders", microCacheMiddleware(3000), (req, res) => {
+app.get("/api/admin/orders", ...requireAdmin, microCacheMiddleware(3000), (req, res) => {
   return res.json({ success: true, orders });
 });
 
-app.put("/api/admin/orders/:id/status", (req, res) => {
+app.put("/api/admin/orders/:id/status", ...requireAdmin, (req, res) => {
   const { id } = req.params;
-  const { status } = req.body;
+  const { status } = req.body || {};
+  const allowedOrderStatuses = new Set(["pending_review", "in_production", "shipped", "delivered", "cancelled"]);
+  if (status && !allowedOrderStatuses.has(status)) {
+    return res.status(400).json({ success: false, error: "وضعیت سفارش نامعتبر است." });
+  }
   const order = orders.find(o => o.id === id);
   if (!order) return res.status(404).json({ success: false, error: "سفارش پیدا نشد." });
   if (status) {
@@ -2200,18 +2473,19 @@ app.put("/api/admin/orders/:id/status", (req, res) => {
   return res.json({ success: true, order });
 });
 
-app.delete("/api/admin/orders/:id", (req, res) => {
+app.delete("/api/admin/orders/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const idx = orders.findIndex(o => o.id === id);
   if (idx !== -1) {
     orders.splice(idx, 1);
+    invalidateApiCache();
     return res.json({ success: true, message: "سفارش حذف شد." });
   }
   return res.status(404).json({ success: false, error: "سفارش پیدا نشد." });
 });
 
 // Admin Service Bookings API (Backed by 'maintenance_bookings' table)
-app.get("/api/admin/service-bookings", (req, res) => {
+app.get("/api/admin/service-bookings", ...requireAdmin, (req, res) => {
   syncServiceBookingsFromDb();
   return res.json({
     success: true,
@@ -2221,11 +2495,12 @@ app.get("/api/admin/service-bookings", (req, res) => {
   });
 });
 
-app.put("/api/admin/service-bookings/:id", (req, res) => {
+app.put("/api/admin/service-bookings/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
-  const { status, assignedTechnician, notes, preferredDate, preferredTime, maintenancePlan, urgencyLevel } = req.body;
+  const { status, assignedTechnician, notes, preferredDate, preferredTime, maintenancePlan, urgencyLevel } = req.body || {};
+  const allowedBookingStatuses = new Set(["pending", "scheduled", "in_progress", "completed", "cancelled"]);
   const updated = maintenanceBookingsDb.update(id, {
-    status,
+    status: status && allowedBookingStatuses.has(status) ? status : undefined,
     assignedTechnician,
     preferredDate,
     preferredTime,
@@ -2240,7 +2515,7 @@ app.put("/api/admin/service-bookings/:id", (req, res) => {
   return res.json({ success: true, table: "maintenance_bookings", booking: updated });
 });
 
-app.delete("/api/admin/service-bookings/:id", (req, res) => {
+app.delete("/api/admin/service-bookings/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const deleted = maintenanceBookingsDb.delete(id);
   if (deleted) {
@@ -2251,8 +2526,13 @@ app.delete("/api/admin/service-bookings/:id", (req, res) => {
   return res.status(404).json({ success: false, error: "درخواست پیدا نشد." });
 });
 
+// Public Store Catalog API
+app.get("/api/products", microCacheMiddleware(5000), (req, res) => {
+  return res.json({ success: true, products: serverProducts });
+});
+
 // Admin Products Catalog API
-app.get("/api/admin/products", (req, res) => {
+app.get("/api/admin/products", ...requireSeoOrAdmin, (req, res) => {
   return res.json({ success: true, products: serverProducts });
 });
 
@@ -2265,7 +2545,7 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   automation: "هوشمندسازی و ترموستات",
 };
 
-app.post("/api/admin/products", (req, res) => {
+app.post("/api/admin/products", ...requireAdmin, (req, res) => {
   const {
     persianName,
     category,
@@ -2331,7 +2611,7 @@ app.post("/api/admin/products", (req, res) => {
   return res.json({ success: true, product: newProduct });
 });
 
-app.put("/api/admin/products/:id", (req, res) => {
+app.put("/api/admin/products/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const prod = serverProducts.find((p) => p.id === id);
   if (!prod)
@@ -2379,7 +2659,7 @@ app.put("/api/admin/products/:id", (req, res) => {
   return res.json({ success: true, product: prod });
 });
 
-app.delete("/api/admin/products/:id", (req, res) => {
+app.delete("/api/admin/products/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const idx = serverProducts.findIndex(p => p.id === id);
   if (idx !== -1) {
@@ -2390,11 +2670,11 @@ app.delete("/api/admin/products/:id", (req, res) => {
 });
 
 // Admin RAG Knowledge Base API
-app.get("/api/admin/rag-docs", (req, res) => {
+app.get("/api/admin/rag-docs", ...requireAdmin, (req, res) => {
   return res.json({ success: true, docs: ragKnowledgeBase });
 });
 
-app.post("/api/admin/rag-docs", (req, res) => {
+app.post("/api/admin/rag-docs", ...requireAdmin, (req, res) => {
   const { title, content } = req.body;
   if (!title || !content) {
     return res.status(400).json({ success: false, error: "عنوان و متن سند الزامی است." });
@@ -2409,7 +2689,7 @@ app.post("/api/admin/rag-docs", (req, res) => {
   return res.json({ success: true, doc: newDoc });
 });
 
-app.delete("/api/admin/rag-docs/:id", (req, res) => {
+app.delete("/api/admin/rag-docs/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const idx = ragKnowledgeBase.findIndex(d => d.id === id);
   if (idx !== -1) {
@@ -2420,39 +2700,40 @@ app.delete("/api/admin/rag-docs/:id", (req, res) => {
 });
 
 // Admin Users API
-app.get("/api/admin/users", (req, res) => {
+app.get("/api/admin/users", ...requireAdmin, (req, res) => {
   return res.json({ success: true, users: adminUsers });
 });
 
-app.put("/api/admin/users/:uid/role", (req, res) => {
+app.put("/api/admin/users/:uid/role", ...requireAdmin, (req, res) => {
   const { uid } = req.params;
-  const { role } = req.body;
+  const { role } = req.body || {};
+  const allowedRoles = new Set(["admin", "seo_admin", "supervisor", "engineer", "client", "customer"]);
   const u = adminUsers.find(usr => usr.uid === uid);
   if (!u) return res.status(404).json({ success: false, error: "کاربر پیدا نشد." });
-  if (role) u.role = role;
+  if (role && allowedRoles.has(role)) u.role = role;
   return res.json({ success: true, user: u });
 });
 
-app.post("/api/admin/users", (req, res) => {
-  const { displayName, email, role, phoneNumber } = req.body;
+app.post("/api/admin/users", ...requireAdmin, (req, res) => {
+  const { displayName, email, role, phoneNumber } = req.body || {};
   if (!displayName || !email) {
     return res.status(400).json({ success: false, error: "نام و ایمیل الزامی است." });
   }
   const newUser = {
     uid: "usr-" + Math.random().toString(36).substring(2, 7),
-    displayName,
-    email,
+    displayName: String(displayName).trim(),
+    email: String(email).trim(),
     role: role || "client",
-    phoneNumber: phoneNumber || "09120000000"
+    phoneNumber: String(phoneNumber || "09120000000").trim()
   };
   adminUsers.push(newUser);
   recordAdminAuditLog("USER_CREATED", `تعریف کاربر جدید: ${displayName} (${role || "client"})`);
   return res.json({ success: true, user: newUser });
 });
 
-app.put("/api/admin/users/:uid", (req, res) => {
+app.put("/api/admin/users/:uid", ...requireAdmin, (req, res) => {
   const { uid } = req.params;
-  const { displayName, email, role, phoneNumber } = req.body;
+  const { displayName, email, role, phoneNumber } = req.body || {};
   const u = adminUsers.find((usr) => usr.uid === uid);
   if (!u) return res.status(404).json({ success: false, error: "کاربر پیدا نشد." });
   if (displayName !== undefined) u.displayName = String(displayName).trim();
@@ -2463,7 +2744,7 @@ app.put("/api/admin/users/:uid", (req, res) => {
   return res.json({ success: true, user: u });
 });
 
-app.delete("/api/admin/users/:uid", (req, res) => {
+app.delete("/api/admin/users/:uid", ...requireAdmin, (req, res) => {
   const { uid } = req.params;
   const idx = adminUsers.findIndex((usr) => usr.uid === uid);
   if (idx !== -1) {
@@ -2637,22 +2918,38 @@ app.get("/api/site-settings", (req, res) => {
   return res.json({ success: true, settings: globalSiteSettings });
 });
 
-app.put("/api/admin/site-settings", (req, res) => {
+app.put("/api/admin/site-settings", ...requireAdmin, (req, res) => {
   const updates = req.body || {};
+  const nextBanner = updates.announcementBanner || {};
+  const nextModules = updates.modules || {};
+  const nextContact = updates.supportContact || {};
+
   globalSiteSettings = {
     ...globalSiteSettings,
-    ...updates,
+    ...(typeof updates.maintenanceMode === "boolean" ? { maintenanceMode: updates.maintenanceMode } : {}),
+    ...(typeof updates.maintenanceMessage === "string" ? { maintenanceMessage: updates.maintenanceMessage.trim() } : {}),
     announcementBanner: {
       ...globalSiteSettings.announcementBanner,
-      ...(updates.announcementBanner || {}),
+      ...(typeof nextBanner.enabled === "boolean" ? { enabled: nextBanner.enabled } : {}),
+      ...(typeof nextBanner.text === "string" ? { text: nextBanner.text.trim() } : {}),
+      ...(typeof nextBanner.badge === "string" ? { badge: nextBanner.badge.trim() } : {}),
+      ...(typeof nextBanner.color === "string" ? { color: nextBanner.color.trim() } : {}),
     },
     modules: {
       ...globalSiteSettings.modules,
-      ...(updates.modules || {}),
+      ...(typeof nextModules.store === "boolean" ? { store: nextModules.store } : {}),
+      ...(typeof nextModules.serviceBooking === "boolean" ? { serviceBooking: nextModules.serviceBooking } : {}),
+      ...(typeof nextModules.aiCalculator === "boolean" ? { aiCalculator: nextModules.aiCalculator } : {}),
+      ...(typeof nextModules.onlineChat === "boolean" ? { onlineChat: nextModules.onlineChat } : {}),
+      ...(typeof nextModules.tracking === "boolean" ? { tracking: nextModules.tracking } : {}),
     },
     supportContact: {
       ...globalSiteSettings.supportContact,
-      ...(updates.supportContact || {}),
+      ...(typeof nextContact.phone === "string" ? { phone: nextContact.phone.trim() } : {}),
+      ...(typeof nextContact.whatsapp === "string" ? { whatsapp: nextContact.whatsapp.trim() } : {}),
+      ...(typeof nextContact.email === "string" ? { email: nextContact.email.trim() } : {}),
+      ...(typeof nextContact.workingHours === "string" ? { workingHours: nextContact.workingHours.trim() } : {}),
+      ...(typeof nextContact.factoryAddress === "string" ? { factoryAddress: nextContact.factoryAddress.trim() } : {}),
     },
     updatedAt: new Date().toLocaleTimeString("fa-IR-u-nu-latn"),
   };
@@ -2665,18 +2962,18 @@ app.put("/api/admin/site-settings", (req, res) => {
 });
 
 // Support Tickets Endpoints
-app.get("/api/admin/support-tickets", (req, res) => {
+app.get("/api/admin/support-tickets", ...requireAdmin, (req, res) => {
   return res.json({ success: true, tickets: supportTickets });
 });
 
-app.post("/api/admin/support-tickets", (req, res) => {
+app.post("/api/admin/support-tickets", ...requireAdmin, (req, res) => {
   const { customerName, phone, subject, category, priority, message } = req.body || {};
   if (!customerName || !subject) {
     return res.status(400).json({ success: false, error: "نام مشتری و موضوع تیکت الزامی است." });
   }
   const newTicket: SupportTicketItem = {
     id: "tkt-" + Math.random().toString(36).substring(2, 7),
-    ticketCode: "SUP-" + Math.floor(10000 + Math.random() * 90000),
+    ticketCode: "SUP-" + crypto.randomInt(10000, 100000),
     customerName: String(customerName).trim(),
     phone: String(phone || "09120000000").trim(),
     subject: String(subject).trim(),
@@ -2691,7 +2988,7 @@ app.post("/api/admin/support-tickets", (req, res) => {
   return res.json({ success: true, ticket: newTicket });
 });
 
-app.put("/api/admin/support-tickets/:id", (req, res) => {
+app.put("/api/admin/support-tickets/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const ticket = supportTickets.find((t) => t.id === id);
   if (!ticket) {
@@ -2712,7 +3009,7 @@ app.put("/api/admin/support-tickets/:id", (req, res) => {
   return res.json({ success: true, ticket });
 });
 
-app.delete("/api/admin/support-tickets/:id", (req, res) => {
+app.delete("/api/admin/support-tickets/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const idx = supportTickets.findIndex((t) => t.id === id);
   if (idx !== -1) {
@@ -2960,8 +3257,8 @@ function inferTopicTagsFromText(text: string): string[] {
   return detected;
 }
 
-// Get all aggregated SupportChat conversations + KPI stats
-app.get("/api/support-chat/conversations", (req, res) => {
+// Get all aggregated SupportChat conversations + KPI stats (Admin only)
+app.get("/api/support-chat/conversations", ...requireAdmin, (req, res) => {
   const totalCount = supportChatConversations.length;
   const openCount = supportChatConversations.filter((c) => c.resolutionStatus === "open").length;
   const inProgressCount = supportChatConversations.filter((c) => c.resolutionStatus === "in_progress").length;
@@ -3107,7 +3404,7 @@ app.post("/api/support-chat/messages", (req, res) => {
 });
 
 // Admin replies to a SupportChat conversation from CustomerSupportCenter
-app.post("/api/admin/support-chat/:id/reply", (req, res) => {
+app.post("/api/admin/support-chat/:id/reply", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const { replyText, adminName, resolutionStatus, topicTags } = req.body || {};
 
@@ -3151,7 +3448,7 @@ app.post("/api/admin/support-chat/:id/reply", (req, res) => {
 });
 
 // Admin updates tags, resolution status, priority, or assignee of a conversation
-app.put("/api/admin/support-chat/:id", (req, res) => {
+app.put("/api/admin/support-chat/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const conv = supportChatConversations.find((c) => c.id === id);
   if (!conv) {
@@ -3186,7 +3483,7 @@ app.put("/api/admin/support-chat/:id", (req, res) => {
 });
 
 // Admin deletes a SupportChat conversation
-app.delete("/api/admin/support-chat/:id", (req, res) => {
+app.delete("/api/admin/support-chat/:id", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const idx = supportChatConversations.findIndex((c) => c.id === id);
   if (idx !== -1) {
@@ -3199,7 +3496,7 @@ app.delete("/api/admin/support-chat/:id", (req, res) => {
 });
 
 // Product Quick Stock Toggle & Bulk Percentage Price Adjustment
-app.put("/api/admin/products/:id/toggle-stock", (req, res) => {
+app.put("/api/admin/products/:id/toggle-stock", ...requireAdmin, (req, res) => {
   const { id } = req.params;
   const prod = serverProducts.find((p) => p.id === id);
   if (!prod) return res.status(404).json({ success: false, error: "محصول یافت نشد." });
@@ -3212,7 +3509,7 @@ app.put("/api/admin/products/:id/toggle-stock", (req, res) => {
   return res.json({ success: true, product: prod });
 });
 
-app.post("/api/admin/products/bulk-price", (req, res) => {
+app.post("/api/admin/products/bulk-price", ...requireAdmin, (req, res) => {
   const { percentChange, category } = req.body || {};
   const pct = Number(percentChange);
   if (isNaN(pct) || pct === 0 || pct < -80 || pct > 200) {
@@ -3245,7 +3542,7 @@ app.post("/api/admin/products/bulk-price", (req, res) => {
 });
 
 // Admin Manual Order & Service Creation Endpoints (Phone Support Desk)
-app.post("/api/admin/orders", (req, res) => {
+app.post("/api/admin/orders", ...requireAdmin, (req, res) => {
   const { buyerName, phone, nationalId, productId, quantity, status } = req.body || {};
   if (!buyerName || !phone) {
     return res.status(400).json({ success: false, error: "نام خریدار و شماره تماس الزامی است." });
@@ -3279,7 +3576,7 @@ app.post("/api/admin/orders", (req, res) => {
   return res.json({ success: true, order: newOrder });
 });
 
-app.post("/api/admin/service-bookings", (req, res) => {
+app.post("/api/admin/service-bookings", ...requireAdmin, (req, res) => {
   const { fullName, phoneNumber, city, serviceTypeLabel, preferredDate, assignedTechnician } = req.body || {};
   if (!fullName || !phoneNumber) {
     return res.status(400).json({ success: false, error: "نام متقاضی و شماره تلفن الزامی است." });
@@ -3307,7 +3604,7 @@ app.post("/api/admin/service-bookings", (req, res) => {
 });
 
 // System Maintenance: Cache Purge, Firewall Unblock, Audit Logs & Full JSON Backup
-app.post("/api/admin/system/clear-cache", (req, res) => {
+app.post("/api/admin/system/clear-cache", ...requireAdmin, (req, res) => {
   const previousSize = apiResponseCache.size;
   invalidateApiCache();
   recordAdminAuditLog("CACHE_PURGED", `پاکسازی کامل کش میکروسکوپی سرور (${previousSize} کلید فعال آزاد شد)`);
@@ -3318,7 +3615,7 @@ app.post("/api/admin/system/clear-cache", (req, res) => {
   });
 });
 
-app.post("/api/admin/system/reset-rate-limits", (req, res) => {
+app.post("/api/admin/system/reset-rate-limits", ...requireAdmin, (req, res) => {
   let clearedIps = 0;
   for (const store of rateLimitStores.values()) {
     clearedIps += store.size;
@@ -3333,11 +3630,11 @@ app.post("/api/admin/system/reset-rate-limits", (req, res) => {
   });
 });
 
-app.get("/api/admin/system/audit-logs", (req, res) => {
+app.get("/api/admin/system/audit-logs", ...requireAdmin, (req, res) => {
   return res.json({ success: true, logs: adminAuditLogs });
 });
 
-app.get("/api/admin/system/full-backup", (req, res) => {
+app.get("/api/admin/system/full-backup", ...requireAdmin, (req, res) => {
   const backupPayload = {
     backupMeta: {
       system: "Shemron Tasisat & Arun HVAC Enterprise Platform",
@@ -3396,11 +3693,11 @@ const supervisorReports: SupervisorReport[] = [
   }
 ];
 
-app.get("/api/supervisor/reports", (req, res) => {
+app.get("/api/supervisor/reports", ...requireSupervisorOrAdmin, (req, res) => {
   return res.json({ success: true, reports: supervisorReports });
 });
 
-app.post("/api/supervisor/rag-query", async (req, res) => {
+app.post("/api/supervisor/rag-query", ...requireSupervisorOrAdmin, async (req, res) => {
   const { query } = req.body;
   if (!query || typeof query !== "string") {
     return res.status(400).json({ error: "لطفاً سوال خود را وارد کنید." });
@@ -3447,11 +3744,11 @@ app.post("/api/supervisor/rag-query", async (req, res) => {
   });
 });
 
-app.get("/api/supervisor/redis-data", (req, res) => {
+app.get("/api/supervisor/redis-data", ...requireSupervisorOrAdmin, (req, res) => {
   return res.json({ success: true, redisData: redisStore });
 });
 
-app.get("/api/supervisor/rag-docs", (req, res) => {
+app.get("/api/supervisor/rag-docs", ...requireSupervisorOrAdmin, (req, res) => {
   return res.json({ success: true, docs: ragKnowledgeBase });
 });
 
@@ -3846,7 +4143,7 @@ app.post("/api/aeo/simulate-query", (req: Request, res: Response) => {
 });
 
 // Trigger dynamic re-indexation of all SEO & AEO feeds
-app.post("/api/seo/reindex", (req: Request, res: Response) => {
+app.post("/api/seo/reindex", ...requireSeoOrAdmin, (req: Request, res: Response) => {
   const audit = seoEngine.audit(serverProducts as any);
   res.json({
     success: true,
@@ -3861,7 +4158,7 @@ app.post("/api/seo/reindex", (req: Request, res: Response) => {
 // ============================================================================
 
 // 1. Generate SEO-optimized product descriptions & Schema.org JSON-LD based on technical specifications
-app.post("/api/seo/generate-product-content", aiEngineLimiter, async (req: Request, res: Response) => {
+app.post("/api/seo/generate-product-content", ...requireSeoOrAdmin, aiEngineLimiter, async (req: Request, res: Response) => {
   try {
     const { productName, brand, category, technicalSpecs, targetKeywords, tone } = req.body || {};
 
@@ -3890,13 +4187,12 @@ app.post("/api/seo/generate-product-content", aiEngineLimiter, async (req: Reque
     res.status(500).json({
       success: false,
       error: "خطا در پردازش درخواست تولید محتوای سئو محصول در بک‌اند.",
-      message: error?.message,
     });
   }
 });
 
 // 2. Generate SEO & AEO Blog Post Draft based on technical specifications
-app.post("/api/seo/generate-blog-post", aiEngineLimiter, async (req: Request, res: Response) => {
+app.post("/api/seo/generate-blog-post", ...requireSeoOrAdmin, aiEngineLimiter, async (req: Request, res: Response) => {
   try {
     const { topic, targetKeywords, productContext, technicalSpecs, targetAudience, contentLength } = req.body || {};
 
@@ -3925,7 +4221,6 @@ app.post("/api/seo/generate-blog-post", aiEngineLimiter, async (req: Request, re
     res.status(500).json({
       success: false,
       error: "خطا در پردازش پیش‌نویس مقاله وبلاگ در بک‌اند.",
-      message: error?.message,
     });
   }
 });
@@ -4078,7 +4373,18 @@ export interface GenAiProviderConnector {
   lastUsedAt: string;
 }
 
-const MCP_SERVER_TOKEN = process.env.MCP_SERVER_TOKEN || "mcp_live_shemron_arun_2026_agent_key";
+const MCP_SERVER_TOKEN = process.env.MCP_SERVER_TOKEN?.trim() || crypto.randomBytes(32).toString("hex");
+const MCP_TOKEN_CONFIGURED_FROM_ENV = Boolean(process.env.MCP_SERVER_TOKEN?.trim());
+
+function isAuthorizedMcpRequest(req: Request): boolean {
+  const bearerToken = extractBearerToken(req);
+  const headerMcpToken = String(req.headers["x-mcp-token"] || "").trim();
+  const candidate = headerMcpToken || bearerToken;
+  if (!candidate) return false;
+  if (safeCompareSecret(candidate, MCP_SERVER_TOKEN)) return true;
+  const session = getActiveSessionFromToken(candidate);
+  return Boolean(session && (session.role === "admin" || session.role === "seo_admin"));
+}
 
 const genAiProviders: GenAiProviderConnector[] = [
   {
@@ -4709,9 +5015,7 @@ async function executeMcpSiteTool(
 
 // 9.1 Discovery Manifest for MCP Clients (/.well-known/mcp.json & /api/mcp/manifest)
 const handleMcpManifest = (req: Request, res: Response) => {
-  const forwardedProto = req.headers["x-forwarded-proto"];
-  const proto = typeof forwardedProto === "string" ? forwardedProto.split(",")[0].trim() : req.protocol || "https";
-  const baseUrl = `${proto}://${req.headers.host || "localhost:3000"}`;
+  const baseUrl = resolveSafeBaseUrl(req);
 
   res.json({
     schemaVersion: "2024-11-05",
@@ -4734,7 +5038,8 @@ const handleMcpManifest = (req: Request, res: Response) => {
       headerName: "Authorization",
       tokenPrefix: "Bearer ",
       altHeaderName: "X-MCP-Token",
-      activeTokenPreview: MCP_SERVER_TOKEN,
+      tokenConfigured: MCP_TOKEN_CONFIGURED_FROM_ENV,
+      envVariable: "MCP_SERVER_TOKEN",
     },
     capabilities: {
       tools: { listChanged: true },
@@ -4791,12 +5096,12 @@ const handleMcpManifest = (req: Request, res: Response) => {
           "shemron-arun-hvac-site": {
             url: `${baseUrl}/api/mcp`,
             headers: {
-              Authorization: `Bearer ${MCP_SERVER_TOKEN}`,
+              Authorization: "Bearer <MCP_SERVER_TOKEN>",
             },
           },
         },
       },
-      curlJsonRpcExample: `curl -X POST "${baseUrl}/api/mcp" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer ${MCP_SERVER_TOKEN}" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"site_list_products","arguments":{"category":"all"}}}'`,
+      curlJsonRpcExample: `curl -X POST "${baseUrl}/api/mcp" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer <MCP_SERVER_TOKEN>" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"site_list_products","arguments":{"category":"all"}}}'`,
     },
   });
 };
@@ -4811,6 +5116,17 @@ app.post("/api/mcp", async (req: Request, res: Response) => {
   const method = String(body.method || "").trim();
   const params = body.params || {};
   const clientAgentName = String(req.headers["x-agent-name"] || req.headers["user-agent"] || "External MCP Client").slice(0, 60);
+
+  if ((method === "tools/call" || method === "resources/read") && !isAuthorizedMcpRequest(req)) {
+    return res.status(401).json({
+      jsonrpc: "2.0",
+      id: rpcId,
+      error: {
+        code: -32001,
+        message: "احراز هویت الزامی است. توکن MCP معتبر یا نشست مدیریت را در هدر Authorization ارسال نمایید.",
+      },
+    });
+  }
 
   try {
     if (method === "initialize") {
@@ -4957,7 +5273,8 @@ app.post("/api/mcp", async (req: Request, res: Response) => {
 });
 
 // 9.3 Generative AI Hub Status & Connectors Management
-app.get("/api/ai-hub/status", (req: Request, res: Response) => {
+app.get("/api/ai-hub/status", ...requireSeoOrAdmin, (req: Request, res: Response) => {
+  const tokenPreview = `${MCP_SERVER_TOKEN.slice(0, 4)}...${MCP_SERVER_TOKEN.slice(-4)}`;
   res.json({
     success: true,
     mcpServer: {
@@ -4966,7 +5283,8 @@ app.get("/api/ai-hub/status", (req: Request, res: Response) => {
       serverName: "shemron-arun-hvac-mcp-server",
       endpoint: "/api/mcp",
       manifestEndpoint: "/api/mcp/manifest",
-      token: MCP_SERVER_TOKEN,
+      tokenConfigured: MCP_TOKEN_CONFIGURED_FROM_ENV,
+      tokenPreview,
       toolsCount: mcpToolsCatalog.length,
     },
     providers: genAiProviders,
@@ -4975,7 +5293,7 @@ app.get("/api/ai-hub/status", (req: Request, res: Response) => {
   });
 });
 
-app.post("/api/ai-hub/providers", (req: Request, res: Response) => {
+app.post("/api/ai-hub/providers", ...requireSeoOrAdmin, (req: Request, res: Response) => {
   const { providerId, autonomousMode, modelId, endpointUrl, status } = req.body || {};
   const target = genAiProviders.find((p) => p.id === providerId);
   if (!target) {
@@ -4992,7 +5310,7 @@ app.post("/api/ai-hub/providers", (req: Request, res: Response) => {
 });
 
 // 9.4 Natural-Language Generative AI Command Execution Engine (Executes real MCP tools on the site!)
-app.post("/api/ai-hub/execute-command", async (req: Request, res: Response) => {
+app.post("/api/ai-hub/execute-command", ...requireSeoOrAdmin, async (req: Request, res: Response) => {
   const { command, providerId } = req.body || {};
   if (!command || !String(command).trim()) {
     return res.status(400).json({ success: false, error: "لطفاً دستور مورد نظر برای هوش مصنوعی را وارد نمایید." });
@@ -6185,7 +6503,7 @@ app.get("/api/django/health", (req: Request, res: Response) => {
     },
     django_version: "5.2.18",
     drf_version: "3.15.2",
-    python_runtime: "3.10.12",
+    python_runtime: "3.11.2",
     admin_url: "/admin/",
     features: [
       "Django ORM Active",
@@ -6226,13 +6544,32 @@ app.get("/api/django/products", (req: Request, res: Response) => {
   });
 });
 
-app.post("/api/django/products", (req: Request, res: Response) => {
-  const newProduct = {
-    id: `prod_${Date.now()}`,
-    ...req.body,
-    inStock: req.body.inStock !== false,
+app.post("/api/django/products", ...requireAdmin, (req: Request, res: Response) => {
+  const { name, persianName, category, price, brand, capacity, description, inStock, image } = req.body || {};
+  if (!persianName || !category) {
+    return res.status(400).json({ detail: "persianName and category are required." });
+  }
+  const numericPrice = Number(price) || 0;
+  const newProduct: any = {
+    id: `prod_${crypto.randomBytes(4).toString("hex")}`,
+    name: String(name || persianName).trim(),
+    persianName: String(persianName).trim(),
+    category: String(category).trim(),
+    categoryLabel: CATEGORY_LABELS_MAP[category] || "تجهیزات تاسیساتی",
+    price: numericPrice,
+    priceFormatted: `${numericPrice.toLocaleString("fa-IR-u-nu-latn")} تومان`,
+    brand: String(brand || "شمرون تاسیسات").trim(),
+    capacity: String(capacity || "استاندارد").trim(),
+    description: String(description || "").trim(),
+    detailedDescription: String(description || "").trim(),
+    specs: [],
+    features: [],
+    rating: 5.0,
+    image: typeof image === "string" && image.trim() ? image.trim() : "fancoil",
+    inStock: inStock !== false,
   };
   serverProducts.unshift(newProduct);
+  invalidateApiCache();
   return res.status(201).json({ success: true, product: newProduct });
 });
 
@@ -6242,7 +6579,7 @@ app.get("/api/django/products/:id", (req: Request, res: Response) => {
   return res.json(product);
 });
 
-app.get("/api/django/bookings", (req: Request, res: Response) => {
+app.get("/api/django/bookings", ...requireSupervisorOrAdmin, (req: Request, res: Response) => {
   return res.json({
     count: serviceBookings.length,
     next: null,
@@ -6252,11 +6589,23 @@ app.get("/api/django/bookings", (req: Request, res: Response) => {
 });
 
 app.post("/api/django/bookings", (req: Request, res: Response) => {
-  const code = `BF-${Math.floor(100000 + Math.random() * 900000)}`;
+  const { fullName, phoneNumber, city, serviceType, serviceTypeLabel, preferredDate, preferredTime, address, description } = req.body || {};
+  if (!fullName || !phoneNumber || !address) {
+    return res.status(400).json({ detail: "fullName, phoneNumber, and address are required." });
+  }
+  const code = `BF-${crypto.randomInt(100000, 1000000)}`;
   const booking: any = {
-    id: `bk_${Date.now()}`,
+    id: `bk_${crypto.randomBytes(4).toString("hex")}`,
     trackingCode: code,
-    ...req.body,
+    fullName: String(fullName).trim(),
+    phoneNumber: toEnglishDigits(String(phoneNumber).trim()),
+    city: String(city || "تهران").trim(),
+    serviceType: String(serviceType || "maintenance").trim(),
+    serviceTypeLabel: String(serviceTypeLabel || "خدمات فنی").trim(),
+    preferredDate: String(preferredDate || new Date().toLocaleDateString("fa-IR-u-nu-latn")).trim(),
+    preferredTime: String(preferredTime || "ساعت ۹ الی ۱۷").trim(),
+    address: String(address).trim(),
+    description: String(description || "").trim(),
     status: "pending",
     createdAt: new Date().toISOString(),
   };
@@ -6272,7 +6621,7 @@ app.get("/api/django/bookings/:code", (req: Request, res: Response) => {
   return res.json(booking);
 });
 
-app.get("/api/django/maintenance-bookings", (req: Request, res: Response) => {
+app.get("/api/django/maintenance-bookings", ...requireSupervisorOrAdmin, (req: Request, res: Response) => {
   const list = maintenanceBookingsDb.getAll();
   return res.json({
     count: list.length,
@@ -6282,12 +6631,9 @@ app.get("/api/django/maintenance-bookings", (req: Request, res: Response) => {
   });
 });
 
-app.post("/api/django/maintenance-bookings", (req: Request, res: Response) => {
-  const item = maintenanceBookingsDb.insert(req.body);
-  return res.status(201).json({ success: true, booking: item });
-});
+app.post("/api/django/maintenance-bookings", handleCreateMaintenanceBooking);
 
-app.get("/api/django/maintenance-reminders", (req: Request, res: Response) => {
+app.get("/api/django/maintenance-reminders", ...requireSupervisorOrAdmin, (req: Request, res: Response) => {
   const remList = readMaintenanceReminders();
   return res.json({
     count: remList.length,
@@ -6297,7 +6643,7 @@ app.get("/api/django/maintenance-reminders", (req: Request, res: Response) => {
   });
 });
 
-app.post("/api/django/maintenance-reminders/:id/send-sms", (req: Request, res: Response) => {
+app.post("/api/django/maintenance-reminders/:id/send-sms", ...requireSupervisorOrAdmin, (req: Request, res: Response) => {
   const allReminders = readMaintenanceReminders();
   const rem = allReminders.find((r: any) => r.id === req.params.id);
   if (!rem) return res.status(404).json({ detail: "Reminder not found" });
@@ -6310,7 +6656,7 @@ app.post("/api/django/maintenance-reminders/:id/send-sms", (req: Request, res: R
   });
 });
 
-app.get("/api/django/orders", (req: Request, res: Response) => {
+app.get("/api/django/orders", ...requireAdmin, (req: Request, res: Response) => {
   return res.json({
     count: orders.length,
     next: null,
@@ -6320,15 +6666,43 @@ app.get("/api/django/orders", (req: Request, res: Response) => {
 });
 
 app.post("/api/django/orders", (req: Request, res: Response) => {
-  const orderId = `BF-ORD-${Math.floor(10000 + Math.random() * 90000)}`;
+  const { buyerName, nationalId, phone, address, items } = req.body || {};
+  if (!buyerName || !phone || !address || !Array.isArray(items) || !items.length) {
+    return res.status(400).json({ detail: "buyerName, phone, address, and non-empty items are required." });
+  }
+  let computedTotal = 0;
+  const normalizedItems = [];
+  for (const rawItem of items) {
+    const qty = Math.floor(Number(rawItem?.quantity));
+    const product = serverProducts.find((p) => p.id === rawItem?.productId);
+    if (!product || !Number.isFinite(qty) || qty < 1 || qty > 500) {
+      return res.status(400).json({ detail: "Invalid order item or quantity." });
+    }
+    const unitPrice = Number(product.price) || 0;
+    computedTotal += unitPrice * qty;
+    normalizedItems.push({
+      productId: product.id,
+      persianName: product.persianName,
+      capacity: product.capacity || "کاتالوگ",
+      quantity: qty,
+      price: unitPrice,
+    });
+  }
+  const orderId = `BF-ORD-${crypto.randomInt(10000, 100000)}`;
   const newOrder: any = {
-    id: `ord_${Date.now()}`,
+    id: orderId,
     orderId,
-    ...req.body,
+    buyerName: String(buyerName).trim(),
+    nationalId: toEnglishDigits(String(nationalId || "").trim()),
+    phone: toEnglishDigits(String(phone).trim()),
+    address: String(address).trim(),
+    items: normalizedItems,
+    totalAmount: computedTotal,
     status: "pending_review",
     createdAt: new Date().toISOString(),
   };
   orders.unshift(newOrder);
+  invalidateApiCache();
   return res.status(201).json({ success: true, order_id: orderId, order: newOrder });
 });
 
@@ -6345,8 +6719,12 @@ app.get("/api/django/site-settings", (req: Request, res: Response) => {
   });
 });
 
-app.put("/api/django/site-settings", (req: Request, res: Response) => {
-  Object.assign(globalSiteSettings, req.body);
+app.put("/api/django/site-settings", ...requireAdmin, (req: Request, res: Response) => {
+  const updates = req.body || {};
+  if (typeof updates.maintenanceMode === "boolean") globalSiteSettings.maintenanceMode = updates.maintenanceMode;
+  if (typeof updates.maintenanceMessage === "string") globalSiteSettings.maintenanceMessage = updates.maintenanceMessage.trim();
+  globalSiteSettings.updatedAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn");
+  invalidateApiCache();
   return res.json({ success: true, settings: globalSiteSettings });
 });
 
@@ -6424,6 +6802,10 @@ async function setupServer() {
     console.log("[Dev Mode] Vite development middleware integrated.");
   } else {
     const distPath = path.join(process.cwd(), "dist");
+    const srcImagesPath = path.join(process.cwd(), "src", "assets", "images");
+    if (fs.existsSync(srcImagesPath)) {
+      app.use("/src/assets/images", express.static(srcImagesPath));
+    }
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));

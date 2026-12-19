@@ -18,7 +18,10 @@ export function initPersianValidation() {
       let labelText = "";
       try {
         if (target.id) {
-          const matchingLabel = document.querySelector(`label[for="${target.id}"]`);
+          const escapedId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+            ? CSS.escape(target.id)
+            : target.id.replace(/["\\]/g, "\\$&");
+          const matchingLabel = document.querySelector(`label[for="${escapedId}"]`);
           if (matchingLabel) {
             labelText = matchingLabel.textContent || "";
           }
