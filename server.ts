@@ -7,7 +7,13 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import { seoEngine } from "./seoEngine";
 import { generateProductSeoContent, generateBlogPostDraft } from "./geminiSeoEngine";
-import { createSeoRouter, registerSeoAdminSessionVerifier } from "./seo";
+import {
+  createSeoRouter,
+  registerSeoAdminSessionVerifier,
+  isSafeExternalUrl,
+  setRuntimeSeoAgentKeyOverride,
+  getConfiguredSeoAgentKey,
+} from "./seo";
 import { maintenanceBookingsDb } from "./src/db/maintenanceBookingsDb";
 
 dotenv.config();
@@ -73,14 +79,158 @@ const rateLimitStores = new Map<string, Map<string, RateLimitRecord>>();
  * Creates a configurable sliding-window rate limiting middleware.
  * Supports custom windows, max requests, standard HTTP headers, and automatic garbage collection.
  */
+interface ApiGroupControl {
+  id:
+    | "public_catalog"
+    | "orders_checkout"
+    | "service_maintenance"
+    | "ai_hvac_assistant"
+    | "seo_aeo_api"
+    | "mcp_ai_hub"
+    | "django_bridge"
+    | "support_chat";
+  title: string;
+  prefix: string;
+  methodSummary: string;
+  authLevel: "Public" | "Authenticated" | "Admin / Key";
+  enabled: boolean;
+  hitCount: number;
+  lastHitAt: string | null;
+}
+
+const apiGatewayConfig = {
+  globalReadOnlyMode: false,
+  microCacheEnabled: true,
+  rateLimitingEnabled: true,
+  globalLimitPerMin: 600,
+  aiLimitPerMin: 15,
+  apiRequestLogging: true,
+};
+
+const apiGroupControls: ApiGroupControl[] = [
+  {
+    id: "public_catalog",
+    title: "کاتالوگ محصولات و تنظیمات عمومی سایت",
+    prefix: "/api/products , /api/site-settings",
+    methodSummary: "GET",
+    authLevel: "Public",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+  {
+    id: "orders_checkout",
+    title: "ثبت سفارش، پیش‌فاکتور و رهگیری خرید",
+    prefix: "/api/orders , /api/track-all",
+    methodSummary: "GET / POST",
+    authLevel: "Authenticated",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+  {
+    id: "service_maintenance",
+    title: "خدمات فنی، قراردادهای PM و یادآور پیامکی",
+    prefix: "/api/service-booking , /api/maintenance-*",
+    methodSummary: "GET / POST / PUT / DELETE",
+    authLevel: "Authenticated",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+  {
+    id: "ai_hvac_assistant",
+    title: "مشاور هوشمند بار برودتی و دستیار سایت",
+    prefix: "/api/hvac-advisor , /api/public-ai/*",
+    methodSummary: "GET / POST",
+    authLevel: "Public",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+  {
+    id: "seo_aeo_api",
+    title: "موتور سئو، اسکیما، AEO و ایجنت سئو",
+    prefix: "/api/seo/* , /api/aeo/*",
+    methodSummary: "GET / POST",
+    authLevel: "Admin / Key",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+  {
+    id: "mcp_ai_hub",
+    title: "سرور ابزارهای MCP و فرماندهی هوش مصنوعی",
+    prefix: "/api/mcp , /api/ai-hub/*",
+    methodSummary: "GET / POST",
+    authLevel: "Admin / Key",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+  {
+    id: "django_bridge",
+    title: "پل ارتباطی Django REST Framework 5.2",
+    prefix: "/api/django/*",
+    methodSummary: "GET / POST / PUT",
+    authLevel: "Authenticated",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+  {
+    id: "support_chat",
+    title: "گفتگوی آنلاین و تیکتینگ پشتیبانی",
+    prefix: "/api/support-chat/*",
+    methodSummary: "GET / POST",
+    authLevel: "Authenticated",
+    enabled: true,
+    hitCount: 0,
+    lastHitAt: null,
+  },
+];
+
+interface ApiTrafficLogEntry {
+  id: string;
+  timestamp: string;
+  method: string;
+  path: string;
+  groupId: string;
+  statusCode: number;
+  durationMs: number;
+}
+
+const recentApiTrafficLogs: ApiTrafficLogEntry[] = [];
+const apiTrafficTotals = {
+  totalRequests: 0,
+  blockedRequests: 0,
+  serverErrors: 0,
+};
+
+function resolveApiGroupId(reqPath: string): ApiGroupControl["id"] | "system_admin" {
+  if (reqPath.startsWith("/api/admin") || reqPath.startsWith("/api/auth") || reqPath.startsWith("/api/system") || reqPath.startsWith("/api/traffic")) {
+    return "system_admin";
+  }
+  if (reqPath.startsWith("/api/products") || reqPath.startsWith("/api/site-settings")) return "public_catalog";
+  if (reqPath.startsWith("/api/orders") || reqPath.startsWith("/api/track-all")) return "orders_checkout";
+  if (reqPath.startsWith("/api/service-booking") || reqPath.startsWith("/api/maintenance-")) return "service_maintenance";
+  if (reqPath.startsWith("/api/hvac-advisor") || reqPath.startsWith("/api/public-ai")) return "ai_hvac_assistant";
+  if (reqPath.startsWith("/api/seo") || reqPath.startsWith("/api/aeo")) return "seo_aeo_api";
+  if (reqPath.startsWith("/api/mcp") || reqPath.startsWith("/api/ai-hub")) return "mcp_ai_hub";
+  if (reqPath.startsWith("/api/django")) return "django_bridge";
+  if (reqPath.startsWith("/api/support-chat")) return "support_chat";
+  return "system_admin";
+}
+
 function createRateLimiter(options: {
   windowMs?: number;
   maxRequests?: number;
+  getDynamicMaxRequests?: () => number;
   keyPrefix?: string;
   errorMessage?: string;
 }) {
   const windowMs = options.windowMs || 60 * 1000;
-  const maxRequests = options.maxRequests || 60;
+  const fallbackMax = options.maxRequests || 60;
   const keyPrefix = options.keyPrefix || "global";
   const errorMessage = options.errorMessage || "درخواست‌های بیش از حد مجاز. لطفاً چند لحظه بعد مجدداً تلاش کنید (Rate Limit Exceeded).";
 
@@ -90,6 +240,11 @@ function createRateLimiter(options: {
   const store = rateLimitStores.get(keyPrefix)!;
 
   return (req: Request, res: Response, next: NextFunction) => {
+    if (!apiGatewayConfig.rateLimitingEnabled) {
+      return next();
+    }
+
+    const maxRequests = options.getDynamicMaxRequests ? options.getDynamicMaxRequests() : fallbackMax;
     const ip = req.ip || req.socket.remoteAddress || "127.0.0.1";
     const now = Date.now();
     let record = store.get(ip);
@@ -142,7 +297,8 @@ rateLimitCleanupTimer.unref?.();
 // Specialized rate limiters for high-concurrency production workloads (supports 150+ concurrent users)
 const globalApiLimiter = createRateLimiter({
   windowMs: 60 * 1000,
-  maxRequests: 600, // Elevated for high traffic (150+ active users)
+  maxRequests: 600,
+  getDynamicMaxRequests: () => apiGatewayConfig.globalLimitPerMin,
   keyPrefix: "global_api",
   errorMessage: "تعداد درخواست‌های شما به سرویس بیش از حد مجاز است (Global Rate Limit).",
 });
@@ -150,6 +306,7 @@ const globalApiLimiter = createRateLimiter({
 const aiEngineLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   maxRequests: 15,
+  getDynamicMaxRequests: () => apiGatewayConfig.aiLimitPerMin,
   keyPrefix: "ai_engine",
   errorMessage: "تعداد درخواست‌های تحلیل هوش مصنوعی به سقف مجاز دقیقه رسیده است (AI Rate Limit).",
 });
@@ -161,8 +318,65 @@ const authLoginLimiter = createRateLimiter({
   errorMessage: "تلاش‌های ورود غیرمجاز متوالی. حساب شما موقتاً به مدت ۱۵ دقیقه محدود شد (Auth Security Limit).",
 });
 
-// Apply global rate limiter to all API endpoints
+// Apply global rate limiter and API gateway controls to all API endpoints
 app.use("/api", globalApiLimiter);
+
+app.use("/api", (req: Request, res: Response, next: NextFunction) => {
+  const fullPath = req.originalUrl.split("?")[0] || `/api${req.path}`;
+  const groupId = resolveApiGroupId(fullPath);
+  const startNs = process.hrtime.bigint();
+  apiTrafficTotals.totalRequests++;
+
+  res.on("finish", () => {
+    const durationMs = Math.max(0.4, Number(process.hrtime.bigint() - startNs) / 1_000_000);
+    if (res.statusCode === 429 || res.statusCode === 503) {
+      apiTrafficTotals.blockedRequests++;
+    }
+    if (res.statusCode >= 500) {
+      apiTrafficTotals.serverErrors++;
+    }
+    if (apiGatewayConfig.apiRequestLogging && !fullPath.startsWith("/api/admin/connections")) {
+      recentApiTrafficLogs.unshift({
+        id: `api-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        method: req.method,
+        path: fullPath,
+        groupId,
+        statusCode: res.statusCode,
+        durationMs: Number(durationMs.toFixed(1)),
+      });
+      if (recentApiTrafficLogs.length > 40) {
+        recentApiTrafficLogs.pop();
+      }
+    }
+  });
+
+  if (groupId !== "system_admin") {
+    const ctrl = apiGroupControls.find((g) => g.id === groupId);
+    if (ctrl) {
+      ctrl.hitCount++;
+      ctrl.lastHitAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      if (!ctrl.enabled) {
+        return res.status(503).json({
+          success: false,
+          gatewayBlocked: true,
+          groupId: ctrl.id,
+          error: `سرویس API «${ctrl.title}» موقتاً از پنل اتصالات ادمین غیرفعال شده است.`,
+        });
+      }
+    }
+
+    if (apiGatewayConfig.globalReadOnlyMode && req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS") {
+      return res.status(503).json({
+        success: false,
+        gatewayReadOnly: true,
+        error: "حالت فقط-خواندنی API سایت (Read-Only Gateway) توسط مدیر فعال شده است.",
+      });
+    }
+  }
+
+  next();
+});
 
 // ============================================================================
 // HIGH-TRAFFIC ENGINE FOR 150+ CONCURRENT USERS (Micro-Caching & Telemetry)
@@ -186,6 +400,10 @@ function invalidateApiCache() {
 /** Micro-cache middleware to serve read-only APIs in <2ms under heavy 150+ user load */
 function microCacheMiddleware(ttlMs: number = 5000) {
   return (req: Request, res: Response, next: NextFunction) => {
+    if (!apiGatewayConfig.microCacheEnabled) {
+      return next();
+    }
+
     if (req.method !== "GET") {
       invalidateApiCache();
       return next();
@@ -984,6 +1202,12 @@ class AICircuitBreaker {
       this.state = "OPEN";
       console.warn(`[AI Circuit Breaker] Tripped! AI service unavailable for ${this.cooldownMs / 1000} seconds due to repeated failures.`);
     }
+  }
+
+  public reset() {
+    this.failureCount = 0;
+    this.lastFailureTime = 0;
+    this.state = "CLOSED";
   }
 
   public getMetrics() {
@@ -4373,8 +4597,8 @@ export interface GenAiProviderConnector {
   lastUsedAt: string;
 }
 
-const MCP_SERVER_TOKEN = process.env.MCP_SERVER_TOKEN?.trim() || crypto.randomBytes(32).toString("hex");
-const MCP_TOKEN_CONFIGURED_FROM_ENV = Boolean(process.env.MCP_SERVER_TOKEN?.trim());
+let MCP_SERVER_TOKEN = process.env.MCP_SERVER_TOKEN?.trim() || crypto.randomBytes(32).toString("hex");
+let MCP_TOKEN_CONFIGURED_FROM_ENV = Boolean(process.env.MCP_SERVER_TOKEN?.trim());
 
 function isAuthorizedMcpRequest(req: Request): boolean {
   const bearerToken = extractBearerToken(req);
@@ -6765,6 +6989,362 @@ app.get("/api/django/knowledge", (req: Request, res: Response) => {
     count: ragKnowledgeBase.length,
     results: ragKnowledgeBase,
   });
+});
+
+// ============================================================================
+// 11. API CONNECTIONS & GATEWAY CONTROL CENTER (/api/admin/connections/*)
+// ============================================================================
+
+interface WebhookTarget {
+  id: string;
+  name: string;
+  url: string;
+  events: string[];
+  enabled: boolean;
+  lastStatus: number | null;
+  lastDeliveryAt: string | null;
+  createdAt: string;
+}
+
+const webhookTargets: WebhookTarget[] = [];
+const externalConnectorStates = {
+  geminiEnabled: Boolean(ai),
+  djangoBridgeEnabled: true,
+  fastapiGatewayEnabled: true,
+  smsGatewayEnabled: true,
+  mcpExternalAuthEnabled: true,
+  seoAgentEnabled: true,
+};
+
+app.get("/api/admin/connections/overview", ...requireAdmin, (req: Request, res: Response) => {
+  const baseUrl = resolveSafeBaseUrl(req);
+  const cbMetrics = aiCircuitBreaker.getMetrics();
+  const seoKey = getConfiguredSeoAgentKey();
+
+  return res.json({
+    success: true,
+    baseUrl,
+    policy: { ...apiGatewayConfig },
+    totals: {
+      ...apiTrafficTotals,
+      cacheSize: apiResponseCache.size,
+      cacheHits: cacheHitsCount,
+      cacheMisses: cacheMissesCount,
+      uptimeSeconds: Math.floor(process.uptime()),
+      circuitBreakerState: cbMetrics.state,
+      circuitBreakerFailures: cbMetrics.failureCount,
+    },
+    groups: apiGroupControls,
+    connectors: [
+      {
+        id: "gemini_genai",
+        name: "Google Gemini AI Engine",
+        endpoint: "server://@google/genai",
+        authMode: "GEMINI_API_KEY (Env)",
+        configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+        enabled: externalConnectorStates.geminiEnabled && cbMetrics.state !== "OPEN",
+        status: !process.env.GEMINI_API_KEY?.trim()
+          ? "FALLBACK"
+          : cbMetrics.state === "OPEN"
+          ? "CIRCUIT_OPEN"
+          : "CONNECTED",
+        canToggle: false,
+        canResetBreaker: true,
+      },
+      {
+        id: "mcp_server",
+        name: "Model Context Protocol (MCP) Server",
+        endpoint: `${baseUrl}/api/mcp`,
+        authMode: "Bearer MCP_SERVER_TOKEN",
+        configured: MCP_TOKEN_CONFIGURED_FROM_ENV,
+        tokenPreview: `${MCP_SERVER_TOKEN.slice(0, 4)}...${MCP_SERVER_TOKEN.slice(-4)}`,
+        enabled: apiGroupControls.find((g) => g.id === "mcp_ai_hub")?.enabled ?? true,
+        status: apiGroupControls.find((g) => g.id === "mcp_ai_hub")?.enabled ? "ONLINE" : "PAUSED",
+        canRotateToken: true,
+      },
+      {
+        id: "seo_agent_api",
+        name: "Agentic AI SEO Protocol",
+        endpoint: `${baseUrl}/api/seo/agent/execute`,
+        authMode: "Bearer SEO_AGENT_API_KEY",
+        configured: Boolean(process.env.SEO_AGENT_API_KEY?.trim()),
+        tokenPreview: `${seoKey.slice(0, 4)}...${seoKey.slice(-4)}`,
+        enabled: apiGroupControls.find((g) => g.id === "seo_aeo_api")?.enabled ?? true,
+        status: apiGroupControls.find((g) => g.id === "seo_aeo_api")?.enabled ? "ONLINE" : "PAUSED",
+        canRotateToken: true,
+      },
+      {
+        id: "django_orm_backend",
+        name: "Django 5.2 REST Framework Gateway",
+        endpoint: `${baseUrl}/api/django/health`,
+        authMode: "Admin / Session Token",
+        configured: true,
+        enabled: apiGroupControls.find((g) => g.id === "django_bridge")?.enabled ?? true,
+        status: apiGroupControls.find((g) => g.id === "django_bridge")?.enabled ? "ONLINE" : "PAUSED",
+        canToggle: true,
+        groupId: "django_bridge",
+      },
+      {
+        id: "fastapi_gateway",
+        name: "FastAPI LangGraph Service",
+        endpoint: process.env.FASTAPI_URL?.trim() || "http://127.0.0.1:8001",
+        authMode: "Internal Service Link",
+        configured: Boolean(process.env.FASTAPI_URL?.trim()),
+        enabled: externalConnectorStates.fastapiGatewayEnabled,
+        status: externalConnectorStates.fastapiGatewayEnabled ? "STANDBY" : "PAUSED",
+        canToggle: true,
+      },
+      {
+        id: "sms_gateway",
+        name: "سامانه پیامکی یادآور سرویس (۹۰۰۰۳۶۵۸)",
+        endpoint: "/api/maintenance-reminders/:id/send-sms",
+        authMode: "Admin / Supervisor Session",
+        configured: true,
+        enabled: externalConnectorStates.smsGatewayEnabled,
+        status: externalConnectorStates.smsGatewayEnabled ? "ACTIVE" : "PAUSED",
+        canToggle: true,
+      },
+    ],
+    webhooks: webhookTargets,
+    recentLogs: recentApiTrafficLogs,
+  });
+});
+
+app.put("/api/admin/connections/policy", ...requireAdmin, (req: Request, res: Response) => {
+  const {
+    globalReadOnlyMode,
+    microCacheEnabled,
+    rateLimitingEnabled,
+    globalLimitPerMin,
+    aiLimitPerMin,
+    apiRequestLogging,
+    groupId,
+    groupEnabled,
+  } = req.body || {};
+
+  if (typeof globalReadOnlyMode === "boolean") {
+    apiGatewayConfig.globalReadOnlyMode = globalReadOnlyMode;
+  }
+  if (typeof microCacheEnabled === "boolean") {
+    apiGatewayConfig.microCacheEnabled = microCacheEnabled;
+    if (!microCacheEnabled) invalidateApiCache();
+  }
+  if (typeof rateLimitingEnabled === "boolean") {
+    apiGatewayConfig.rateLimitingEnabled = rateLimitingEnabled;
+  }
+  if (typeof apiRequestLogging === "boolean") {
+    apiGatewayConfig.apiRequestLogging = apiRequestLogging;
+  }
+  if (typeof globalLimitPerMin === "number" && !Number.isNaN(globalLimitPerMin)) {
+    apiGatewayConfig.globalLimitPerMin = Math.min(2000, Math.max(60, Math.round(globalLimitPerMin)));
+  }
+  if (typeof aiLimitPerMin === "number" && !Number.isNaN(aiLimitPerMin)) {
+    apiGatewayConfig.aiLimitPerMin = Math.min(120, Math.max(3, Math.round(aiLimitPerMin)));
+  }
+  if (typeof groupId === "string" && typeof groupEnabled === "boolean") {
+    const targetGroup = apiGroupControls.find((g) => g.id === groupId);
+    if (!targetGroup) {
+      return res.status(404).json({ success: false, error: "گروه مسیر API یافت نشد." });
+    }
+    targetGroup.enabled = groupEnabled;
+    invalidateApiCache();
+  }
+
+  recordAdminAuditLog(
+    "API_GATEWAY_POLICY_UPDATED",
+    `تغییر سیاست درگاه API (فقط-خواندنی: ${apiGatewayConfig.globalReadOnlyMode ? "فعال" : "غیرفعال"} | کش: ${apiGatewayConfig.microCacheEnabled ? "فعال" : "غیرفعال"} | محدودیت نرخ: ${apiGatewayConfig.rateLimitingEnabled ? `${apiGatewayConfig.globalLimitPerMin}/دقیقه` : "خاموش"})`
+  );
+
+  return res.json({
+    success: true,
+    policy: { ...apiGatewayConfig },
+    groups: apiGroupControls,
+  });
+});
+
+app.post("/api/admin/connections/connectors/:id/toggle", ...requireAdmin, (req: Request, res: Response) => {
+  const { id } = req.params;
+  if (id === "gemini_genai" && req.body?.action === "reset_breaker") {
+    aiCircuitBreaker.reset();
+    recordAdminAuditLog("AI_CIRCUIT_BREAKER_RESET", "بازنشانی دستی Circuit Breaker موتور هوش مصنوعی از پنل اتصالات");
+    return res.json({ success: true, message: "مدار شکن هوش مصنوعی با موفقیت بازنشانی شد." });
+  }
+  if (id === "fastapi_gateway") {
+    externalConnectorStates.fastapiGatewayEnabled = !externalConnectorStates.fastapiGatewayEnabled;
+    return res.json({ success: true, enabled: externalConnectorStates.fastapiGatewayEnabled });
+  }
+  if (id === "sms_gateway") {
+    externalConnectorStates.smsGatewayEnabled = !externalConnectorStates.smsGatewayEnabled;
+    return res.json({ success: true, enabled: externalConnectorStates.smsGatewayEnabled });
+  }
+  const group = apiGroupControls.find((g) => g.id === id || (id === "django_orm_backend" && g.id === "django_bridge"));
+  if (group) {
+    group.enabled = !group.enabled;
+    invalidateApiCache();
+    return res.json({ success: true, enabled: group.enabled });
+  }
+  return res.status(404).json({ success: false, error: "اتصال مورد نظر یافت نشد." });
+});
+
+app.post("/api/admin/connections/rotate-token", ...requireAdmin, (req: Request, res: Response) => {
+  const target = String(req.body?.target || "").trim();
+  const nextToken = `shm_${crypto.randomBytes(24).toString("hex")}`;
+
+  if (target === "mcp_server") {
+    MCP_SERVER_TOKEN = nextToken;
+    MCP_TOKEN_CONFIGURED_FROM_ENV = true;
+    recordAdminAuditLog("MCP_TOKEN_ROTATED", "تولید و چرخش کلید جدید سرور MCP از پنل اتصالات API");
+    return res.json({
+      success: true,
+      target,
+      newToken: nextToken,
+      tokenPreview: `${nextToken.slice(0, 4)}...${nextToken.slice(-4)}`,
+      message: "توکن جدید سرور MCP صادر شد. این توکن فقط یک بار نمایش داده می‌شود.",
+    });
+  }
+
+  if (target === "seo_agent_api") {
+    setRuntimeSeoAgentKeyOverride(nextToken);
+    recordAdminAuditLog("SEO_AGENT_KEY_ROTATED", "تولید و چرخش کلید جدید پروتکل سئو هوشمند");
+    return res.json({
+      success: true,
+      target,
+      newToken: nextToken,
+      tokenPreview: `${nextToken.slice(0, 4)}...${nextToken.slice(-4)}`,
+      message: "کلید جدید ایجنت سئو صادر شد. این کلید فقط یک بار نمایش داده می‌شود.",
+    });
+  }
+
+  return res.status(400).json({ success: false, error: "هدف چرخش توکن نامعتبر است." });
+});
+
+app.post("/api/admin/connections/probe", ...requireAdmin, async (req: Request, res: Response) => {
+  const baseUrl = `http://127.0.0.1:${PORT}`;
+  const adminToken = extractBearerToken(req);
+  const endpointsToProbe = [
+    { name: "کاتالوگ محصولات", path: "/api/products" },
+    { name: "تنظیمات سایت", path: "/api/site-settings" },
+    { name: "ممیزی سئو", path: "/api/seo/audit" },
+    { name: "مانیفست MCP", path: "/api/mcp/manifest" },
+    { name: "سلامت جنگو DRF", path: "/api/django/health" },
+    { name: "سلامت زیرساخت", path: "/api/system/infrastructure-health" },
+  ];
+
+  const results = await Promise.all(
+    endpointsToProbe.map(async (ep) => {
+      const start = process.hrtime.bigint();
+      try {
+        const response = await fetch(`${baseUrl}${ep.path}`, {
+          headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : undefined,
+        });
+        const latencyMs = Number((Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1));
+        return {
+          name: ep.name,
+          path: ep.path,
+          status: response.status,
+          ok: response.ok,
+          latencyMs,
+        };
+      } catch {
+        const latencyMs = Number((Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1));
+        return {
+          name: ep.name,
+          path: ep.path,
+          status: 0,
+          ok: false,
+          latencyMs,
+        };
+      }
+    })
+  );
+
+  return res.json({
+    success: true,
+    probedAt: new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    results,
+  });
+});
+
+app.post("/api/admin/connections/webhooks", ...requireAdmin, async (req: Request, res: Response) => {
+  const { name, url, events } = req.body || {};
+  const cleanName = String(name || "").trim();
+  const cleanUrl = String(url || "").trim();
+  if (!cleanName || !cleanUrl) {
+    return res.status(400).json({ success: false, error: "نام و آدرس وب‌هوک الزامی است." });
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(cleanUrl);
+  } catch {
+    return res.status(400).json({ success: false, error: "فرمت آدرس وب‌هوک معتبر نیست." });
+  }
+  const safe = await isSafeExternalUrl(parsed);
+  if (!safe) {
+    return res.status(400).json({ success: false, error: "نشانی وب‌هوک باید یک آدرس عمومی معتبر اینترنتی باشد." });
+  }
+
+  const webhook: WebhookTarget = {
+    id: `wh-${crypto.randomBytes(4).toString("hex")}`,
+    name: cleanName.slice(0, 80),
+    url: parsed.toString(),
+    events: Array.isArray(events) && events.length > 0 ? events.map((e: any) => String(e).trim()).slice(0, 6) : ["order.created"],
+    enabled: true,
+    lastStatus: null,
+    lastDeliveryAt: null,
+    createdAt: new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit" }),
+  };
+  webhookTargets.unshift(webhook);
+  recordAdminAuditLog("WEBHOOK_ADDED", `افزودن وب‌هوک خروجی جدید: ${webhook.name}`);
+  return res.json({ success: true, webhook, webhooks: webhookTargets });
+});
+
+app.delete("/api/admin/connections/webhooks/:id", ...requireAdmin, (req: Request, res: Response) => {
+  const idx = webhookTargets.findIndex((w) => w.id === req.params.id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: "وب‌هوک یافت نشد." });
+  }
+  const [removed] = webhookTargets.splice(idx, 1);
+  recordAdminAuditLog("WEBHOOK_DELETED", `حذف وب‌هوک: ${removed.name}`);
+  return res.json({ success: true, webhooks: webhookTargets });
+});
+
+app.post("/api/admin/connections/webhooks/:id/test", ...requireAdmin, async (req: Request, res: Response) => {
+  const target = webhookTargets.find((w) => w.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({ success: false, error: "وب‌هوک یافت نشد." });
+  }
+  try {
+    const parsed = new URL(target.url);
+    const safe = await isSafeExternalUrl(parsed);
+    if (!safe) {
+      return res.status(400).json({ success: false, error: "آدرس وب‌هوک مجاز نیست." });
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    try {
+      const response = await fetch(parsed.toString(), {
+        method: "POST",
+        signal: controller.signal,
+        redirect: "error",
+        headers: { "Content-Type": "application/json", "X-Shemron-Event": "webhook.ping" },
+        body: JSON.stringify({ event: "webhook.ping", timestamp: new Date().toISOString(), source: "shemron-tasisat" }),
+      });
+      target.lastStatus = response.status;
+      target.lastDeliveryAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      return res.json({ success: response.ok, status: response.status, webhook: target });
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    target.lastStatus = 0;
+    target.lastDeliveryAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return res.status(502).json({ success: false, error: "ارسال پینگ آزمایشی به وب‌هوک ناموفق بود.", webhook: target });
+  }
+});
+
+app.post("/api/admin/connections/clear-logs", ...requireAdmin, (_req: Request, res: Response) => {
+  recentApiTrafficLogs.length = 0;
+  return res.json({ success: true });
 });
 
 // Global Error Handler Boundary

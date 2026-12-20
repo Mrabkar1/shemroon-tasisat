@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, Home, Sparkles, Building2, Calculator, ShoppingBag, Wrench, Search, ShieldCheck, HelpCircle, GraduationCap } from "lucide-react";
+import { ChevronLeft, Home, Sparkles, Building2, Calculator, ShoppingBag, Wrench, Search, ShieldCheck, HelpCircle, GraduationCap, PlugZap } from "lucide-react";
 
 interface BreadcrumbsProps {
   currentTab: string;
@@ -19,6 +19,8 @@ const TAB_META: Record<string, { label: string; icon: React.ElementType; subtitl
   supervisor: { label: "دریافت نمایندگی", icon: Wrench, subtitle: "اعطای نمایندگی فروش، نصب و خدمات پس از فروش ویژه تاسیساتی‌ها، نصاب‌ها و پیمانکاران استان تهران" },
   customer: { label: "پنل کاربری من", icon: Building2, subtitle: "مدیریت و پیگیری سفارشات، درخواست‌های سرویس و فاکتورها" },
   admin: { label: "پنل مدیریت اتوماسیون", icon: ShieldCheck, subtitle: "مدیریت سفارشات، پیش‌فاکتورها، اعزام تکنسین و پایگاه دانش فنی" },
+  seo_panel: { label: "پنل سئو و هوش مصنوعی (AI+MCP)", icon: Sparkles, subtitle: "مدیریت سئو، ابزارهای MCP و اتصال مدل‌های هوش مصنوعی به سایت" },
+  connections_panel: { label: "پنل اتصالات و کنترل API", icon: PlugZap, subtitle: "مدیریت درگاه‌های API سایت، توکن‌های امنیتی، محدودیت ترافیک و وب‌هوک‌ها" },
   cart: { label: "سبد خرید و ثبت سفارش", icon: ShoppingBag, subtitle: "بررسی اقلام انتخابی، خرید عادی فروشگاهی یا صدور پیش‌فاکتور شمرون تاسیسات" },
 };
 

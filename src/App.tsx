@@ -130,10 +130,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Guard: If someone attempts to view admin or seo_panel tab without admin or seo_admin role & active token, redirect away.
+  // Guard: If someone attempts to view admin, seo_panel, or connections_panel tab without admin or seo_admin role & active token, redirect away.
   useEffect(() => {
     const hasAdminAccess = user?.role === "admin" || user?.role === "seo_admin";
-    if (currentTab === "admin" || currentTab === "seo_panel") {
+    if (currentTab === "admin" || currentTab === "seo_panel" || currentTab === "connections_panel") {
       if (!hasAdminAccess) {
         setCurrentTab(user ? "customer" : "home");
       } else if (!getAuthToken()) {
@@ -318,10 +318,16 @@ export default function App() {
                 addToCart={addToCart}
               />
             )}
-            {(currentTab === "admin" || currentTab === "seo_panel") && (
+            {(currentTab === "admin" || currentTab === "seo_panel" || currentTab === "connections_panel") && (
               <AdminView
                 user={user}
-                panelMode={currentTab === "seo_panel" ? "seo" : "admin"}
+                panelMode={
+                  currentTab === "seo_panel"
+                    ? "seo"
+                    : currentTab === "connections_panel"
+                    ? "connections"
+                    : "admin"
+                }
                 onNavigateSiteTab={handleSetCurrentTab}
                 onOpenAuth={() => setIsAuthModalOpen(true)}
                 onRedirectToCustomer={() => {

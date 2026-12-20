@@ -1015,10 +1015,15 @@ function recordAgentLog(
 }
 
 const EPHEMERAL_SEO_AGENT_KEY = crypto.randomBytes(32).toString("hex");
+let runtimeSeoAgentKeyOverride: string | null = null;
 let adminSessionVerifier: ((token: string) => boolean) | null = null;
 
 export function registerSeoAdminSessionVerifier(fn: (token: string) => boolean): void {
   adminSessionVerifier = fn;
+}
+
+export function setRuntimeSeoAgentKeyOverride(nextKey: string | null): void {
+  runtimeSeoAgentKeyOverride = nextKey && nextKey.trim() ? nextKey.trim() : null;
 }
 
 function isVerifiedAdminSessionToken(token: string): boolean {
@@ -1078,10 +1083,10 @@ export async function isSafeExternalUrl(parsedUrl: URL): Promise<boolean> {
 }
 
 /**
- * Returns the configured Agent API Key from environment or boot-time ephemeral secret
+ * Returns the configured Agent API Key from runtime rotation, environment, or boot-time ephemeral secret
  */
 export function getConfiguredSeoAgentKey(): string {
-  return process.env.SEO_AGENT_API_KEY?.trim() || EPHEMERAL_SEO_AGENT_KEY;
+  return runtimeSeoAgentKeyOverride || process.env.SEO_AGENT_API_KEY?.trim() || EPHEMERAL_SEO_AGENT_KEY;
 }
 
 /**

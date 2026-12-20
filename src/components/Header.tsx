@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { ShoppingCart, Phone, Cpu, ShieldCheck, HelpCircle, Briefcase, Menu, X, Hammer, Sun, Moon, User as UserIcon, LogOut, LogIn } from "lucide-react";
+import { ShoppingCart, Phone, Cpu, ShieldCheck, HelpCircle, Briefcase, Menu, X, Hammer, Sun, Moon, User as UserIcon, LogOut, LogIn, PlugZap } from "lucide-react";
 import { Product, User } from "../types";
 import TopSmartSearch from "./TopSmartSearch";
 
@@ -165,7 +165,7 @@ export default function Header({
                   type="button"
                   onClick={() => setCurrentTab("admin")}
                   className={`p-1 rounded-xl text-xs lg:text-[13px] font-bold transition-all duration-200 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border ${
-                    currentTab === "admin" || currentTab === "seo_panel"
+                    currentTab === "admin" || currentTab === "seo_panel" || currentTab === "connections_panel"
                       ? "bg-[#183142] border-[#E0680E]/60 shadow-md"
                       : "bg-[#183142]/70 border-[#88A5B7]/25 hover:border-[#88A5B7]/45"
                   }`}
@@ -177,7 +177,7 @@ export default function Header({
                       window.dispatchEvent(new CustomEvent("behafarin-open-admin-gateway"));
                     }}
                     title="پنل ادمین و درگاه مدیریت محصولات (افزودن، ویرایش و حذف کالا)"
-                    className={`px-2.5 py-1 rounded-lg transition-all ${
+                    className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap shrink-0 ${
                       currentTab === "admin"
                         ? "bg-[#E0680E] text-white font-bold shadow-sm"
                         : "text-slate-200 hover:text-white hover:bg-[#88A5B7]/15"
@@ -185,14 +185,14 @@ export default function Header({
                   >
                     پنل ادمین
                   </span>
-                  <span className="w-px h-4 bg-[#88A5B7]/30" aria-hidden="true" />
+                  <span className="w-px h-4 bg-[#88A5B7]/30 shrink-0" aria-hidden="true" />
                   <span
                     onClick={(e) => {
                       e.stopPropagation();
                       setCurrentTab("seo_panel");
                     }}
                     title="پنل سئو، اتصال به هوش مصنوعی مولد (Generative AI) و درگاه ابزارهای MCP"
-                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                       currentTab === "seo_panel"
                         ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold shadow-md shadow-emerald-600/30 ring-1 ring-emerald-400/50"
                         : "text-[#F4B044] hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30"
@@ -201,6 +201,24 @@ export default function Header({
                     <span>پنل سئو (SEO)</span>
                     <span className="px-1.5 py-0.5 rounded-md bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-mono font-extrabold">
                       AI+MCP
+                    </span>
+                  </span>
+                  <span className="w-px h-4 bg-[#88A5B7]/30 shrink-0" aria-hidden="true" />
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentTab("connections_panel");
+                    }}
+                    title="پنل اتصالات و کنترل متمرکز API سایت، توکن‌ها، محدودیت ترافیک، کش و وب‌هوک‌ها"
+                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                      currentTab === "connections_panel"
+                        ? "bg-sky-600 text-white font-bold shadow-md shadow-sky-600/30 ring-1 ring-sky-400/50"
+                        : "text-sky-300 hover:text-white bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30"
+                    }`}
+                  >
+                    <span>پنل اتصالات</span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-sky-400/20 text-sky-200 border border-sky-400/40 text-[9px] font-mono font-extrabold">
+                      API
                     </span>
                   </span>
                 </button>
@@ -296,17 +314,30 @@ export default function Header({
                       <p className="text-[10px] text-[#88A5B7] font-mono truncate">{user.email}</p>
                     </div>
                     {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCurrentTab("admin");
-                          setShowUserMenu(false);
-                        }}
-                        className="w-full text-right px-3 py-2 text-xs text-[#F4B044] hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        <span>پنل مدیریت سیستم</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentTab("admin");
+                            setShowUserMenu(false);
+                          }}
+                          className="w-full text-right px-3 py-2 text-xs text-[#F4B044] hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>پنل مدیریت سیستم</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentTab("connections_panel");
+                            setShowUserMenu(false);
+                          }}
+                          className="w-full text-right px-3 py-2 text-xs text-sky-300 hover:bg-[#183142] rounded-xl flex items-center gap-2 transition-colors cursor-pointer font-bold"
+                        >
+                          <PlugZap className="w-3.5 h-3.5 text-sky-400" />
+                          <span>پنل اتصالات و کنترل API</span>
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"

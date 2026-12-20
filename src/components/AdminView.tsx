@@ -54,12 +54,14 @@ import {
   Image as ImageIcon,
   Upload,
   Headphones,
-  Cpu
+  Cpu,
+  PlugZap
 } from "lucide-react";
 import { User, Order, ServiceRequest, Product, RagDocument } from "../types";
 import AdminSeoContentGenerator from "./AdminSeoContentGenerator";
 import AdminSeoContentAnalyzerWidget from "./AdminSeoContentAnalyzerWidget";
 import SEOControlPanel from "./SEOControlPanel";
+import ApiConnectionsControlPanel from "./ApiConnectionsControlPanel";
 import AdminMonthlySalesChart from "./AdminMonthlySalesChart";
 import AdminAdvancedSalesReports from "./AdminAdvancedSalesReports";
 import AdminDemandForecastingWidget from "./AdminDemandForecastingWidget";
@@ -80,12 +82,13 @@ interface AdminViewProps {
   onOpenAuth: () => void;
   onLoginAsAdmin?: (adminUser?: User) => void;
   onRedirectToCustomer?: () => void;
-  panelMode?: "admin" | "seo";
+  panelMode?: "admin" | "seo" | "connections";
   onNavigateSiteTab?: (tab: string) => void;
 }
 
 interface AdminProtectedRouteWrapperProps {
   user: User | null;
+  panelMode?: "admin" | "seo" | "connections";
   onOpenAuth: () => void;
   onRedirectToCustomer?: () => void;
   children: (adminUser: User) => React.ReactNode;
@@ -93,12 +96,16 @@ interface AdminProtectedRouteWrapperProps {
 
 function AdminProtectedRouteWrapper({
   user,
+  panelMode = "admin",
   onOpenAuth,
   onRedirectToCustomer,
   children,
 }: AdminProtectedRouteWrapperProps) {
   const isAdmin = Boolean(
-    user && (user.role === "admin" || user.role === "seo_admin")
+    user &&
+      (panelMode === "connections"
+        ? user.role === "admin"
+        : user.role === "admin" || user.role === "seo_admin")
   );
 
   useEffect(() => {
@@ -110,7 +117,13 @@ function AdminProtectedRouteWrapper({
   return (
     <ProtectedRoute
       user={user}
-      requiredRole={user?.role === "seo_admin" ? "seo_admin" : "admin"}
+      requiredRole={
+        panelMode === "connections"
+          ? "admin"
+          : user?.role === "seo_admin"
+          ? "seo_admin"
+          : "admin"
+      }
       onOpenAuth={onOpenAuth}
       onUnauthorizedRedirect={onRedirectToCustomer}
       title="احراز هویت مدیریت ارشد و سئو سامانه"
@@ -132,6 +145,7 @@ export default function AdminView({
   return (
     <AdminProtectedRouteWrapper
       user={user}
+      panelMode={panelMode}
       onOpenAuth={onOpenAuth}
       onRedirectToCustomer={onRedirectToCustomer}
     >
@@ -156,10 +170,11 @@ function AdminDashboardContent({
   onNavigateSiteTab,
 }: AdminViewProps & { user: User }) {
   const isSeoAdminExclusive = panelMode === "seo";
+  const isConnectionsExclusive = panelMode === "connections";
 
   const [activeSubTab, setActiveSubTab] = useState<
-    "overview" | "site_support" | "customer_support" | "ai_mcp_hub" | "django_backend" | "notifications" | "demand_forecast" | "sales_reports" | "maintenance_analytics" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator"
-  >(isSeoAdminExclusive ? "seo" : "overview");
+    "overview" | "site_support" | "customer_support" | "ai_mcp_hub" | "django_backend" | "notifications" | "demand_forecast" | "sales_reports" | "maintenance_analytics" | "orders" | "services" | "products" | "discounts" | "rag" | "users" | "diagnostics" | "traffic" | "seo" | "ai_seo_generator" | "connections"
+  >(isSeoAdminExclusive ? "seo" : isConnectionsExclusive ? "connections" : "overview");
 
   // Independent Admin Dashboard Theme State (stored separately from global behafarin_dark_mode)
   type AdminDashboardTheme = "dark" | "light" | "midnight" | "global";
@@ -1067,6 +1082,87 @@ function AdminDashboardContent({
     );
   }
 
+  // EXCLUSIVE API CONNECTIONS CONTROL PANEL VIEW
+  if (isConnectionsExclusive) {
+    return (
+      <div
+        data-admin-theme={adminTheme}
+        className={`min-h-screen ${getAdminThemeContainerClass()} text-right dir-rtl py-5 sm:py-8 px-3 sm:px-6 lg:px-8 transition-colors duration-300`}
+      >
+        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 min-w-0">
+          <div className="bg-[#112532] text-white p-5 sm:p-7 rounded-3xl border border-[#88A5B7]/25 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 text-sky-300 font-bold">
+                  <PlugZap className="w-4 h-4 shrink-0" />
+                  <span>مرکز کنترل اتصالات و درگاه‌های API سایت</span>
+                </span>
+                <span className="text-[#88A5B7]">•</span>
+                <span className="font-mono text-[11px] text-emerald-300">
+                  دسترسی فعال: {user.role}
+                </span>
+              </div>
+              <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.75rem)] font-black tracking-tight leading-snug">
+                پنل اتصالات و کنترل متمرکز API سایت
+              </h1>
+              <p className="text-xs text-[#88A5B7] max-w-2xl leading-relaxed">
+                مدیریت لحظه‌ای درگاه‌های API، تنظیم سیاست‌های کش و محدودیت ترافیک، مسدودسازی یا بازگشایی گروه‌های مسیر، چرخش کلیدهای امنیتی، تست سلامت سرویس‌ها و مدیریت وب‌هوک‌های خروجی.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {onNavigateSiteTab && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateSiteTab("admin")}
+                    className="px-3.5 py-2 rounded-xl bg-[#183142] hover:bg-[#234358] text-slate-200 border border-[#88A5B7]/30 transition-colors cursor-pointer text-xs font-bold"
+                  >
+                    بازگشت به پنل ادمین
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateSiteTab("seo_panel")}
+                    className="px-3.5 py-2 rounded-xl bg-[#183142] hover:bg-[#234358] text-emerald-300 border border-emerald-500/30 transition-colors cursor-pointer text-xs font-bold"
+                  >
+                    پنل سئو (AI+MCP)
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={handleToggleQuickAdminTheme}
+                className="px-3.5 py-2 rounded-xl bg-[#183142] hover:bg-[#234358] text-[#F4B044] border border-[#88A5B7]/30 transition-colors cursor-pointer flex items-center gap-2 text-xs font-bold"
+              >
+                {adminTheme === "light" ? (
+                  <>
+                    <Sun className="w-4 h-4 text-amber-400" />
+                    <span>پوسته روشن</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-4 h-4 text-cyan-400" />
+                    <span>پوسته تیره</span>
+                  </>
+                )}
+              </button>
+
+              <div className="bg-[#183142] px-3.5 py-2 rounded-xl border border-[#88A5B7]/30 text-xs">
+                <span className="text-[#88A5B7] block text-[10px]">حساب متصل:</span>
+                <span className="font-bold text-white block">
+                  {user.displayName} ({user.role})
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <ApiConnectionsControlPanel />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       data-admin-theme={adminTheme}
@@ -1587,6 +1683,19 @@ function AdminDashboardContent({
           >
             <Sparkles className="w-4 h-4 text-amber-400 fill-amber-400" />
             <span>تولید محتوا با Gemini (بک‌اند)</span>
+          </button>
+
+          <button
+            id="admin-api-connections-tab-btn"
+            onClick={() => setActiveSubTab("connections")}
+            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              activeSubTab === "connections"
+                ? "bg-sky-600 text-white shadow-lg shadow-sky-600/25"
+                : "bg-white dark:bg-[#112532] text-sky-600 dark:text-sky-300 border border-sky-500/30 hover:bg-slate-100 dark:hover:bg-[#183142]"
+            }`}
+          >
+            <PlugZap className="w-4 h-4" />
+            <span>اتصالات و کنترل API</span>
           </button>
         </div>
 
@@ -3586,6 +3695,13 @@ function AdminDashboardContent({
         {activeSubTab === "ai_seo_generator" && (
           <div className="animate-fade-in">
             <AdminSeoContentGenerator />
+          </div>
+        )}
+
+        {/* TAB 11: API CONNECTIONS & GATEWAY CONTROL PANEL */}
+        {activeSubTab === "connections" && (
+          <div className="animate-fade-in">
+            <ApiConnectionsControlPanel />
           </div>
         )}
 

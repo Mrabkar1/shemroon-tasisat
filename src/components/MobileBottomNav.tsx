@@ -326,6 +326,25 @@ export default function MobileBottomNav({
                   >
                     <span>خروج از حساب</span>
                   </button>
+
+                  {isAdmin && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleNavClick("seo_panel")}
+                        className="p-2.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <span>پنل سئو (AI+MCP)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNavClick("connections_panel")}
+                        className="p-2.5 rounded-2xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <span>پنل اتصالات API</span>
+                      </button>
+                    </>
+                  )}
                 </>
               ) : (
                 <button
