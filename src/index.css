@@ -1,15 +1,12 @@
-@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Round-Dots/misc/Farsi-Digits/Vazirmatn-RD-FD-font-face.css');
-@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/Vazirmatn-FD-font-face.css');
-@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Round-Dots/Vazirmatn-RD-font-face.css');
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap');
 @import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *):not(:where(.admin-theme-light, .admin-theme-light *)));
 
 @theme {
-  --font-sans: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", system-ui, -apple-system, sans-serif;
-  --font-mono: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", system-ui, -apple-system, sans-serif;
-  --font-serif: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-display: "Estedad", "Vazirmatn FD", system-ui, -apple-system, sans-serif;
+  --font-sans: "Vazirmatn FD", "Estedad", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "Vazirmatn FD", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Estedad", "Vazirmatn FD", system-ui, sans-serif;
 
   /* Palette from Image */
   --color-warm-gold: #F4B044;
@@ -60,15 +57,15 @@ body,
 #root {
   direction: rtl;
   text-align: right;
-  font-family: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", sans-serif !important;
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  font-feature-settings: "ss01", "tnum";
+  font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
-  line-height: 1.8;
-  letter-spacing: 0 !important;
+  line-height: 1.75;
+  letter-spacing: 0;
   position: relative;
 }
 
@@ -78,12 +75,16 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Force every element, pseudo-element, form control, SVG chart text, and utility class to use the exact same Persian font */
-html *,
-body *,
-*::before,
-*::after,
-button,
+/* Display & Architectural Headings: Estedad for crisp geometric Persian presence */
+h1, h2, h3, h4, h5, h6,
+header nav,
+header nav button,
+button {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+/* Readable Body & Form Controls: Vazirmatn FD for balanced Persian legibility & native Farsi digits */
 input,
 select,
 option,
@@ -92,45 +93,35 @@ textarea,
 table,
 th,
 td,
-span,
 p,
-a,
 li,
-div,
-label,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
 svg text,
-svg tspan,
+svg tspan {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  font-feature-settings: "tnum";
+}
+
+/* Crisp Technical Monospace with Persian fallback so mixed RTL/numeric strings stay clean */
 code,
 pre,
-.font-mono,
-.font-sans,
-.font-serif {
-  font-family: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", sans-serif !important;
-  letter-spacing: 0 !important;
-  font-feature-settings: "ss01", "tnum";
+.font-mono {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 input::placeholder,
 textarea::placeholder {
-  font-family: "Vazirmatn RD FD", "Vazirmatn FD", "Vazirmatn RD", "Vazirmatn", sans-serif !important;
-  letter-spacing: 0 !important;
+  font-family: var(--font-sans);
+  letter-spacing: 0;
 }
 
-/* Make body and secondary text crisp and medium-weighted like the product price font */
-.font-light,
+/* Keep ultra-thin weights optically readable on Persian strokes (especially dark mode) without flattening 400 vs 500 */
 .font-thin,
-.font-extralight {
-  font-weight: 500 !important;
-}
-
-.font-normal {
-  font-weight: 500 !important;
+.font-extralight,
+.font-light {
+  font-weight: 400 !important;
 }
 
 /* Fluidly scaled small text utilities maintaining strict hierarchy across 50%-200% zoom */
@@ -164,13 +155,14 @@ textarea::placeholder {
 
 h1, h2, h3, h4, h5, h6 {
   font-weight: 800;
-  line-height: 1.45;
-  letter-spacing: 0 !important;
+  line-height: 1.38;
+  letter-spacing: 0;
+  text-wrap: balance;
   overflow-wrap: break-word;
 }
 
 p {
-  line-height: 1.85;
+  line-height: 1.82;
   overflow-wrap: break-word;
 }
 
