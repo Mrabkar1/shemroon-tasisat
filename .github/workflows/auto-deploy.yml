@@ -1,0 +1,92 @@
+name: Auto Build & Deploy (Shemron Tasisat)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: production-auto-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Type-check & Build Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Mrabkar1/shemroon-tasisat
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: TypeScript check (lint)
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
+
+  deploy:
+    name: Auto-Deploy to Live Server
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deployment secrets
+        id: check_secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_USER" ] && [ -n "$DEPLOY_SSH_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "INFO: SSH deploy secrets (DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY) are not configured yet. Build verification passed; skipping remote deploy."
+          fi
+
+      - name: Trigger remote auto-update over SSH
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_MODE: ${{ secrets.DEPLOY_MODE }}
+          DEPLOY_BRANCH: main
+        run: |
+          set -euo pipefail
+          PORT="${DEPLOY_PORT:-22}"
+          TARGET_DIR="${DEPLOY_PATH:-/var/www/shemroon-tasisat}"
+          MODE="${DEPLOY_MODE:-auto}"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o StrictHostKeyChecking=accept-new \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_DIR='$TARGET_DIR' DEPLOY_BRANCH='$DEPLOY_BRANCH' DEPLOY_MODE='$MODE' REPO_URL='https://github.com/Mrabkar1/shemroon-tasisat.git' bash -s" <<'REMOTE_EOF'
+          set -euo pipefail
+          if [ ! -d "$DEPLOY_DIR/.git" ]; then
+            mkdir -p "$(dirname "$DEPLOY_DIR")"
+            git clone -b "$DEPLOY_BRANCH" "$REPO_URL" "$DEPLOY_DIR"
+          fi
+          chmod +x "$DEPLOY_DIR/scripts/auto-update.sh"
+          DEPLOY_MODE="$DEPLOY_MODE" DEPLOY_BRANCH="$DEPLOY_BRANCH" "$DEPLOY_DIR/scripts/auto-update.sh" --force
+          REMOTE_EOF
+
+          rm -f ~/.ssh/deploy_key
