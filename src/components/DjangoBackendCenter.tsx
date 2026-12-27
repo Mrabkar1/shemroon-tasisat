@@ -654,20 +654,17 @@ export default function DjangoBackendCenter() {
               </div>
             </div>
 
-            {/* Mock Django Admin UI */}
             <div className="border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden shadow-md font-sans">
-              {/* Django Admin Top Bar */}
               <div className="bg-[#417690] text-white p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="font-bold text-sm flex items-center gap-2">
                   <span className="bg-white/20 px-2 py-0.5 rounded text-xs">Django</span>
                   سامانه مدیریت شمرون تاسیسات
                 </div>
                 <div className="text-xs text-white/80">
-                  خوش آمدید، <span className="font-bold text-white">مدیر ارشد (admin)</span> | مشاهده سایت | خروج
+                  شمای مدل‌های ثبت‌شده در Django ORM و آمار هم‌تراز با سرور
                 </div>
               </div>
 
-              {/* Django Admin Dashboard Content */}
               <div className="bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 space-y-4">
                 <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                   مدیریت اپلیکیشن مرکزی (CORE APPLICATION)
@@ -675,14 +672,14 @@ export default function DjangoBackendCenter() {
 
                 <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                   {[
-                    { name: "محصولات تاسیساتی", model: "Product", count: "۳۲ کالا", link: "+ افزودن" },
-                    { name: "نوبت‌های سرویس تکنسین", model: "ServiceBooking", count: "۱۸ نوبت فعال", link: "+ افزودن" },
-                    { name: "سفارشات و پیش‌فاکتورها", model: "Order", count: "۲۴ سفارش", link: "+ افزودن" },
-                    { name: "قراردادهای نگهداری دوره‌ای", model: "MaintenanceBooking", count: "۸ قرارداد", link: "+ افزودن" },
-                    { name: "یادآورهای پیامکی سرویس", model: "MaintenanceReminder", count: "۱۲ یادآور", link: "+ افزودن" },
-                    { name: "گفتگوهای آنلاین پشتیبانی", model: "SupportConversation", count: "۱۵ جلسه", link: "+ افزودن" },
-                    { name: "اسناد فنی پایگاه دانش (RAG)", model: "KnowledgeDocument", count: "۶ مستند", link: "+ افزودن" },
-                    { name: "تنظیمات عمومی سایت", model: "SiteSetting", count: "۱ رکورد", link: "ویرایش" },
+                    { name: "محصولات تاسیساتی", model: "Product", count: `${healthStatus?.database?.productsCount ?? healthStatus?.stats?.products ?? 0} کالا` },
+                    { name: "نوبت‌های سرویس تکنسین", model: "ServiceBooking", count: `${healthStatus?.database?.serviceBookingsCount ?? healthStatus?.stats?.serviceBookings ?? 0} نوبت` },
+                    { name: "سفارشات و پیش‌فاکتورها", model: "Order", count: `${healthStatus?.database?.ordersCount ?? healthStatus?.stats?.orders ?? 0} سفارش` },
+                    { name: "قراردادهای نگهداری دوره‌ای", model: "MaintenanceBooking", count: `${healthStatus?.stats?.maintenanceContracts ?? "متصل"}` },
+                    { name: "یادآورهای پیامکی سرویس", model: "MaintenanceReminder", count: `${healthStatus?.stats?.maintenanceReminders ?? "فعال"}` },
+                    { name: "گفتگوهای آنلاین پشتیبانی", model: "SupportConversation", count: `${healthStatus?.stats?.supportConversations ?? "فعال"}` },
+                    { name: "اسناد فنی پایگاه دانش (RAG)", model: "KnowledgeDocument", count: `${healthStatus?.stats?.ragDocs ?? "ایندکس‌شده"}` },
+                    { name: "تنظیمات عمومی سایت", model: "SiteSetting", count: "۱ رکورد فعال" },
                   ].map((row) => (
                     <div key={row.model} className="p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <div className="flex flex-wrap items-center gap-3 min-w-0">
@@ -690,10 +687,8 @@ export default function DjangoBackendCenter() {
                         <span className="text-[10px] font-mono text-slate-400">core.{row.model}</span>
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className="text-slate-500 dark:text-slate-400">{row.count}</span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer">
-                          {row.link}
-                        </span>
+                        <span className="text-slate-500 dark:text-slate-400 tabular-nums">{row.count}</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">همگام</span>
                       </div>
                     </div>
                   ))}

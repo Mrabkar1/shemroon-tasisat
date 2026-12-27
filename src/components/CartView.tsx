@@ -100,6 +100,10 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderCode, setOrderCode] = useState("");
   const [cartError, setCartError] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number; title?: string } | null>(null);
+  const [couponMessage, setCouponMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
 
   // Delivery Estimation State
   const [selectedHubId, setSelectedHubId] = useState<string>("shamsabad");
@@ -204,7 +208,44 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
     return acc + (priceToSum * item.quantity);
   }, 0);
 
-  const totalAmount = catalogSubtotal + (includeShippingInInvoice ? deliveryEstimate.totalShippingCost : 0);
+  const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const totalAmount = Math.max(0, catalogSubtotal - discountAmount) + (includeShippingInInvoice ? deliveryEstimate.totalShippingCost : 0);
+
+  const handleApplyCoupon = async () => {
+    const clean = couponCode.trim().toUpperCase();
+    if (!clean) return;
+    setCheckingCoupon(true);
+    setCouponMessage(null);
+    try {
+      const res = await fetch("/api/discounts/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: clean, subtotal: catalogSubtotal }),
+      });
+      const data = await res.json();
+      if (res.ok && data.valid) {
+        setAppliedCoupon({
+          code: data.code || clean,
+          discountAmount: Number(data.discountAmount) || 0,
+          title: data.title,
+        });
+        setCouponMessage({
+          tone: "success",
+          text: `کد تخفیف ${data.code || clean} اعمال شد (${(Number(data.discountAmount) || 0).toLocaleString("fa-IR")} تومان کسر گردید).`,
+        });
+      } else {
+        setAppliedCoupon(null);
+        setCouponMessage({
+          tone: "error",
+          text: data.reason || "کد تخفیف واردشده معتبر نیست یا حداقل مبلغ خرید رعایت نشده است.",
+        });
+      }
+    } catch {
+      setCouponMessage({ tone: "error", text: "خطا در بررسی کد تخفیف با سرور." });
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
 
   const containsIndustrialItems = cartItems.some(item => item.product.price > 100000000);
 
@@ -248,7 +289,8 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
             quantity: item.quantity,
             price: item.product.price
           })),
-          totalAmount
+          totalAmount,
+          couponCode: appliedCoupon?.code || undefined,
         }),
       });
 
@@ -779,6 +821,41 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                         : "جداگانه (پس‌کرایه)"}
                     </span>
                   </div>
+                  {/* Coupon Code Input */}
+                  <div className="pt-2 border-t border-slate-200 dark:border-[#88A5B7]/20 space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        placeholder="کد تخفیف (اختیاری، مثلاً SHEMRON15)"
+                        className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#88A5B7]/30 bg-white dark:bg-[#0e1e29] text-[11px] font-mono dir-ltr text-left text-slate-900 dark:text-white focus:outline-none focus:border-[#E0680E]"
+                      />
+                      <button
+                        type="button"
+                        disabled={checkingCoupon || !couponCode.trim()}
+                        onClick={handleApplyCoupon}
+                        className="px-3 py-1.5 rounded-lg bg-[#183142] hover:bg-[#E0680E] text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {checkingCoupon ? "..." : "اعمال"}
+                      </button>
+                    </div>
+                    {couponMessage && (
+                      <div
+                        className={`text-[10px] font-bold ${
+                          couponMessage.tone === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"
+                        }`}
+                      >
+                        {couponMessage.text}
+                      </div>
+                    )}
+                  </div>
+                  {discountAmount > 0 && (
+                    <div className="flex flex-wrap justify-between gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
+                      <span>تخفیف اعمال‌شده ({appliedCoupon?.code}):</span>
+                      <span className="font-mono">−{discountAmount.toLocaleString("fa-IR")} تومان</span>
+                    </div>
+                  )}
                   <div className="flex flex-wrap justify-between gap-1 text-xs pt-2 border-t border-slate-200 dark:border-[#88A5B7]/20">
                     <span className="font-extrabold text-slate-700 dark:text-slate-200">مبلغ کل قابل پرداخت:</span>
                     <span className="font-mono font-black text-[#E0680E]">{totalAmount.toLocaleString("fa-IR")} تومان</span>

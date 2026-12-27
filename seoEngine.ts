@@ -60,6 +60,19 @@ export interface SeoAuditReport {
   };
 }
 
+export interface ExtraSitemapEntry {
+  path: string;
+  priority: string;
+  changefreq: "daily" | "weekly" | "monthly" | "yearly";
+}
+
+export interface TechnicalSeoConfig {
+  customRobotsDirectives: string;
+  excludedSitemapPaths: string[];
+  extraSitemapPaths: ExtraSitemapEntry[];
+  updatedAt: string;
+}
+
 class AutomatedSeoEngine {
   private siteBaseUrl: string = "https://shemron-tasisat.ir";
   private brandName: string = "شمرون تاسیسات";
@@ -67,6 +80,12 @@ class AutomatedSeoEngine {
   private phone: string = "021-28424135";
   private address: string = "تهران، شهرک صنعتی بهاریه، شمرون تاسیسات";
   private lastGeneratedTimestamp: string = new Date().toISOString();
+  private technicalConfig: TechnicalSeoConfig = {
+    customRobotsDirectives: "",
+    excludedSitemapPaths: ["/api/admin/", "/api/supervisor/", "/api/system/"],
+    extraSitemapPaths: [],
+    updatedAt: new Date().toISOString(),
+  };
 
   // Curated Knowledge Base for Answer Engine Optimization (AEO)
   private aeoFaqs: AeoFaqItem[] = [
@@ -118,6 +137,55 @@ class AutomatedSeoEngine {
     return this.siteBaseUrl;
   }
 
+  public getTechnicalConfig(): TechnicalSeoConfig {
+    return {
+      ...this.technicalConfig,
+      excludedSitemapPaths: [...this.technicalConfig.excludedSitemapPaths],
+      extraSitemapPaths: this.technicalConfig.extraSitemapPaths.map((e) => ({ ...e })),
+    };
+  }
+
+  public updateTechnicalConfig(patch: Partial<TechnicalSeoConfig>): TechnicalSeoConfig {
+    if (typeof patch.customRobotsDirectives === "string") {
+      this.technicalConfig.customRobotsDirectives = patch.customRobotsDirectives
+        .replace(/\r/g, "")
+        .slice(0, 4000);
+    }
+    if (Array.isArray(patch.excludedSitemapPaths)) {
+      this.technicalConfig.excludedSitemapPaths = Array.from(
+        new Set(
+          patch.excludedSitemapPaths
+            .map((p) => String(p || "").trim())
+            .filter((p) => p.startsWith("/") && !p.startsWith("//") && !p.includes("\n"))
+        )
+      ).slice(0, 50);
+    }
+    if (Array.isArray(patch.extraSitemapPaths)) {
+      const validFreq = new Set(["daily", "weekly", "monthly", "yearly"]);
+      this.technicalConfig.extraSitemapPaths = patch.extraSitemapPaths
+        .map((entry) => {
+          const cleanPath = String(entry?.path || "").trim();
+          if (!cleanPath || cleanPath.includes("\n") || cleanPath.includes("<") || cleanPath.includes(">")) {
+            return null;
+          }
+          const prioNum = Math.min(1, Math.max(0.1, Number(entry?.priority || 0.7) || 0.7));
+          const freq = validFreq.has(String(entry?.changefreq || "weekly"))
+            ? (entry.changefreq as ExtraSitemapEntry["changefreq"])
+            : "weekly";
+          return {
+            path: cleanPath.startsWith("/") ? cleanPath : `/${cleanPath}`,
+            priority: prioNum.toFixed(2),
+            changefreq: freq,
+          };
+        })
+        .filter((x): x is ExtraSitemapEntry => Boolean(x))
+        .slice(0, 50);
+    }
+    this.technicalConfig.updatedAt = new Date().toISOString();
+    this.lastGeneratedTimestamp = this.technicalConfig.updatedAt;
+    return this.getTechnicalConfig();
+  }
+
   public getAeoFaqs(): AeoFaqItem[] {
     return this.aeoFaqs;
   }
@@ -140,18 +208,29 @@ class AutomatedSeoEngine {
    */
   public generateSitemapXml(products: SeoProductItem[]): string {
     const today = new Date().toISOString().slice(0, 10);
+    const excludedSet = new Set(this.technicalConfig.excludedSitemapPaths.map((p) => p.toLowerCase()));
     const staticRoutes = [
       { path: "", priority: "1.0", changefreq: "daily" },
       { path: "#store", priority: "0.95", changefreq: "daily" },
       { path: "#services", priority: "0.9", changefreq: "weekly" },
       { path: "#calculator", priority: "0.85", changefreq: "monthly" },
       { path: "#knowledge", priority: "0.85", changefreq: "weekly" },
-    ];
+      { path: "#faq", priority: "0.80", changefreq: "weekly" },
+      { path: "#track", priority: "0.60", changefreq: "monthly" },
+      ...this.technicalConfig.extraSitemapPaths.map((e) => ({
+        path: e.path.replace(/^\/+/, ""),
+        priority: e.priority,
+        changefreq: e.changefreq,
+      })),
+    ].filter((r) => !excludedSet.has(`/${r.path}`.toLowerCase()));
 
-    let urlsXml = staticRoutes
+    const escapeXml = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    const urlsXml = staticRoutes
       .map(
         (r) => `  <url>
-    <loc>${this.siteBaseUrl}/${r.path}</loc>
+    <loc>${escapeXml(`${this.siteBaseUrl}/${r.path}`)}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>${r.changefreq}</changefreq>
     <priority>${r.priority}</priority>
@@ -160,9 +239,10 @@ class AutomatedSeoEngine {
       .join("\n");
 
     const productUrls = products
+      .filter((p) => !excludedSet.has(`/#product-${p.id}`.toLowerCase()))
       .map(
         (p) => `  <url>
-    <loc>${this.siteBaseUrl}/#product-${p.id}</loc>
+    <loc>${escapeXml(`${this.siteBaseUrl}/#product-${p.id}`)}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
@@ -182,6 +262,9 @@ ${productUrls}
    * Generates modern robots.txt with AEO & AI bot permissions
    */
   public generateRobotsTxt(): string {
+    const customBlock = this.technicalConfig.customRobotsDirectives.trim()
+      ? `\n# Custom Admin Directives\n${this.technicalConfig.customRobotsDirectives.trim()}\n`
+      : "";
     return `# ==============================================================================
 # Automated robots.txt & AEO Policy - ${this.companyNameEn}
 # Optimized for Googlebot, Bingbot, and AI Answer Engines (Perplexity, GPTBot, ClaudeBot)
@@ -196,7 +279,7 @@ Allow: /llms-full.txt
 Allow: /sitemap.xml
 Disallow: /api/admin/
 Disallow: /api/supervisor/
-Disallow: /api/system/test-suite
+Disallow: /api/system/
 
 # Explicit permissions for Generative AI & Answer Engine crawlers
 User-agent: GPTBot
@@ -222,7 +305,7 @@ Allow: /
 
 User-agent: Bingbot
 Allow: /
-
+${customBlock}
 # Sitemap and LLM Machine-Readable Index
 Sitemap: ${this.siteBaseUrl}/sitemap.xml
 LLM-Data: ${this.siteBaseUrl}/llms.txt

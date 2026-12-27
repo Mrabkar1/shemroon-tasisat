@@ -2,6 +2,8 @@ import { Router, Request, Response, NextFunction } from "express";
 import crypto from "crypto";
 import dns from "dns/promises";
 import net from "net";
+import fs from "fs";
+import path from "path";
 import { seoEngine, SeoProductItem } from "./seoEngine";
 import {
   generateProductSeoContent,
@@ -12,16 +14,20 @@ import {
 /**
  * Backend SEO & Social Metadata Module (seo.ts)
  * Configures advanced Search Engine Optimization (SEO), OpenGraph social cards,
- * Twitter cards, dynamic canonical URLs, and Schema.org JSON-LD structured data
- * for Shemron Tasisat & Arun HVAC.
+ * Twitter cards, dynamic canonical URLs, Robots Meta, 301/302 Redirects,
+ * Technical Site Auditing, Image Alt Management, and Schema.org JSON-LD.
  */
 
 export interface PageSeoMetadata {
   routeId: string;
+  path?: string;
   title: string;
   description: string;
   canonicalUrl: string;
+  robotsMeta: string;
+  h1Override?: string;
   keywords: string[];
+  schemaType?: string;
   openGraph: {
     type: "website" | "product" | "article";
     title: string;
@@ -29,27 +35,39 @@ export interface PageSeoMetadata {
     siteName: string;
     locale: string;
     url: string;
+    image?: string;
   };
   twitter: {
     card: "summary_large_image" | "summary";
     title: string;
     description: string;
+    image?: string;
   };
   jsonLd: Record<string, any>;
 }
 
+export interface PageSeoConfigEntry {
+  title: string;
+  description: string;
+  path: string;
+  keywords: string[];
+  schemaType: string;
+  canonicalUrl?: string;
+  robotsMeta?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  ogType?: "website" | "product" | "article";
+  twitterCard?: "summary_large_image" | "summary";
+  twitterTitle?: string;
+  twitterDescription?: string;
+  h1Override?: string;
+  customJsonLd?: Record<string, any> | null;
+}
+
 const BRAND_SITE_NAME = "شمرون تاسیسات";
 
-const PAGE_SEO_CONFIGS: Record<
-  string,
-  {
-    title: string;
-    description: string;
-    path: string;
-    keywords: string[];
-    schemaType: string;
-  }
-> = {
+const PAGE_SEO_CONFIGS: Record<string, PageSeoConfigEntry> = {
   home: {
     title: "شمرون تاسیسات | تجهیزات سرمایش و گرمایش خانگی",
     description:
@@ -57,13 +75,14 @@ const PAGE_SEO_CONFIGS: Record<
     path: "/",
     keywords: [
       "شمرون تاسیسات",
-      "شمرون تاسیسات",
       "دستگاه زنت کوپل مستقیم",
       "مینی چیلر آپارتمانی",
       "پکیج شوفاژ دیواری",
       "تاسیسات سرمایشی و گرمایشی",
     ],
     schemaType: "WebApplication",
+    robotsMeta: "index, follow",
+    ogImage: "/src/assets/images/arun_zent_horizontal_1789981155787.jpg",
   },
   store: {
     title: "فروشگاه تجهیزات تهویه مطبوع، زنت و پکیج | شمرون تاسیسات",
@@ -210,9 +229,11 @@ export function getPageSeoMetadata(
 
     return {
       routeId: `product-${product.id}`,
+      path: `/#product-${product.id}`,
       title: productTitle,
       description: productDesc,
       canonicalUrl,
+      robotsMeta: "index, follow",
       keywords: [
         product.persianName,
         product.brand,
@@ -220,6 +241,7 @@ export function getPageSeoMetadata(
         `خرید ${product.persianName}`,
         `قیمت ${product.persianName}`,
       ],
+      schemaType: "Product",
       openGraph: {
         type: "product",
         title: productTitle,
@@ -227,11 +249,13 @@ export function getPageSeoMetadata(
         siteName: BRAND_SITE_NAME,
         locale: "fa_IR",
         url: canonicalUrl,
+        image: product.image ? (product.image.startsWith("http") ? product.image : `${baseUrl}${product.image}`) : undefined,
       },
       twitter: {
         card: "summary_large_image",
         title: productTitle,
         description: productDesc,
+        image: product.image ? (product.image.startsWith("http") ? product.image : `${baseUrl}${product.image}`) : undefined,
       },
       jsonLd: {
         "@context": "https://schema.org",
@@ -258,9 +282,14 @@ export function getPageSeoMetadata(
 
   const normalizedRoute = PAGE_SEO_CONFIGS[routeId] ? routeId : "home";
   const cfg = PAGE_SEO_CONFIGS[normalizedRoute];
-  const canonicalUrl = `${baseUrl}${cfg.path}`;
+  const canonicalUrl = cfg.canonicalUrl && cfg.canonicalUrl.trim()
+    ? (cfg.canonicalUrl.startsWith("http") ? cfg.canonicalUrl : `${baseUrl}${cfg.canonicalUrl}`)
+    : `${baseUrl}${cfg.path}`;
+  const ogImageUrl = cfg.ogImage
+    ? (cfg.ogImage.startsWith("http") ? cfg.ogImage : `${baseUrl}${cfg.ogImage}`)
+    : `${baseUrl}/src/assets/images/arun_zent_horizontal_1789981155787.jpg`;
 
-  const jsonLd =
+  const defaultJsonLd =
     normalizedRoute === "faq"
       ? generateFaqPageSchema(baseUrl)
       : {
@@ -290,24 +319,30 @@ export function getPageSeoMetadata(
 
   return {
     routeId: normalizedRoute,
+    path: cfg.path,
     title: cfg.title,
     description: cfg.description,
     canonicalUrl,
+    robotsMeta: cfg.robotsMeta || "index, follow",
+    h1Override: cfg.h1Override,
     keywords: cfg.keywords,
+    schemaType: cfg.schemaType,
     openGraph: {
-      type: "website",
-      title: cfg.title,
-      description: cfg.description,
+      type: cfg.ogType || "website",
+      title: cfg.ogTitle || cfg.title,
+      description: cfg.ogDescription || cfg.description,
       siteName: BRAND_SITE_NAME,
       locale: "fa_IR",
       url: canonicalUrl,
+      image: ogImageUrl,
     },
     twitter: {
-      card: "summary_large_image",
-      title: cfg.title,
-      description: cfg.description,
+      card: cfg.twitterCard || "summary_large_image",
+      title: cfg.twitterTitle || cfg.ogTitle || cfg.title,
+      description: cfg.twitterDescription || cfg.ogDescription || cfg.description,
+      image: ogImageUrl,
     },
-    jsonLd,
+    jsonLd: cfg.customJsonLd && Object.keys(cfg.customJsonLd).length > 0 ? cfg.customJsonLd : defaultJsonLd,
   };
 }
 
@@ -326,6 +361,7 @@ export function renderSeoHeadTags(meta: PageSeoMetadata): string {
     `<title>${escapeHtml(meta.title)}</title>`,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
     `<meta name="keywords" content="${escapeHtml(meta.keywords.join(", "))}" />`,
+    `<meta name="robots" content="${escapeHtml(meta.robotsMeta || "index, follow")}" />`,
     `<link rel="canonical" href="${escapeHtml(meta.canonicalUrl)}" />`,
     `<meta property="og:type" content="${meta.openGraph.type}" />`,
     `<meta property="og:title" content="${escapeHtml(meta.openGraph.title)}" />`,
@@ -333,11 +369,15 @@ export function renderSeoHeadTags(meta: PageSeoMetadata): string {
     `<meta property="og:site_name" content="${escapeHtml(meta.openGraph.siteName)}" />`,
     `<meta property="og:locale" content="${meta.openGraph.locale}" />`,
     `<meta property="og:url" content="${escapeHtml(meta.openGraph.url)}" />`,
+    meta.openGraph.image ? `<meta property="og:image" content="${escapeHtml(meta.openGraph.image)}" />` : "",
     `<meta name="twitter:card" content="${meta.twitter.card}" />`,
     `<meta name="twitter:title" content="${escapeHtml(meta.twitter.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(meta.twitter.description)}" />`,
+    meta.twitter.image ? `<meta name="twitter:image" content="${escapeHtml(meta.twitter.image)}" />` : "",
     `<script type="application/ld+json">\n${JSON.stringify(meta.jsonLd, null, 2)}\n</script>`,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /**
@@ -955,7 +995,544 @@ export function createSeoRouter(getProducts: () => SeoProductItem[]): Router {
     }
   );
 
+  // ==========================================================================
+  // FULL SEO MANAGEMENT PANEL APIs (Routes CRUD, 301/302 Redirects, Technical Scanner, Alt Registry)
+  // ==========================================================================
+
+  // GET /api/seo/schema-graph (public structured data graph)
+  router.get("/schema-graph", (req: Request, res: Response) => {
+    seoEngine.setBaseUrl(resolveBaseUrl(req));
+    res.setHeader("Content-Type", "application/ld+json; charset=utf-8");
+    return res.json(seoEngine.generateJsonLdGraph(getProducts()));
+  });
+
+  // PUT /api/seo/routes/:routeId (update page Meta, Canonical, Robots, OG, Twitter, H1, JSON-LD)
+  router.put(
+    "/routes/:routeId",
+    verifySeoAgentAccess(["seo:write"]),
+    (req: Request, res: Response) => {
+      const routeId = String(req.params.routeId || "").trim().toLowerCase();
+      if (!routeId || !/^[a-z0-9_-]{2,40}$/.test(routeId)) {
+        return res.status(400).json({ success: false, error: "شناسه مسیر سئو نامعتبر است." });
+      }
+      const body = req.body || {};
+      const existing = PAGE_SEO_CONFIGS[routeId] || {
+        title: BRAND_SITE_NAME,
+        description: "",
+        path: routeId === "home" ? "/" : `/#${routeId}`,
+        keywords: [],
+        schemaType: "WebPage",
+        robotsMeta: "index, follow",
+      };
+
+      const title = typeof body.title === "string" ? body.title.trim() : existing.title;
+      const description = typeof body.description === "string" ? body.description.trim() : existing.description;
+      if (!title || !description) {
+        return res.status(400).json({ success: false, error: "عنوان متا (title) و توضیحات متا (description) الزامی هستند." });
+      }
+
+      let nextCanonical = existing.canonicalUrl;
+      if (body.canonicalUrl !== undefined) {
+        const rawCan = String(body.canonicalUrl || "").trim();
+        if (rawCan && !isValidSafeUrlOrRelative(rawCan)) {
+          return res.status(400).json({ success: false, error: "آدرس Canonical URL باید با / یا https:// شروع شود." });
+        }
+        nextCanonical = rawCan || undefined;
+      }
+
+      let nextOgImage = existing.ogImage;
+      if (body.ogImage !== undefined) {
+        const rawImg = String(body.ogImage || "").trim();
+        if (rawImg && !isValidSafeUrlOrRelative(rawImg)) {
+          return res.status(400).json({ success: false, error: "آدرس تصویر OpenGraph معتبر نیست." });
+        }
+        nextOgImage = rawImg || undefined;
+      }
+
+      let nextCustomJsonLd = existing.customJsonLd ?? null;
+      if (body.customJsonLd !== undefined) {
+        if (body.customJsonLd === null || body.customJsonLd === "") {
+          nextCustomJsonLd = null;
+        } else if (typeof body.customJsonLd === "string") {
+          try {
+            const parsed = JSON.parse(body.customJsonLd);
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              return res.status(400).json({ success: false, error: "ساختار JSON-LD باید یک آبجکت معتبر باشد." });
+            }
+            nextCustomJsonLd = parsed;
+          } catch {
+            return res.status(400).json({ success: false, error: "فرمت JSON در فیلد Schema.org JSON-LD نامعتبر است." });
+          }
+        } else if (typeof body.customJsonLd === "object" && !Array.isArray(body.customJsonLd)) {
+          nextCustomJsonLd = body.customJsonLd;
+        }
+      }
+
+      const validRobots = new Set([
+        "index, follow",
+        "noindex, follow",
+        "index, nofollow",
+        "noindex, nofollow",
+      ]);
+      const robotsMeta =
+        typeof body.robotsMeta === "string" && validRobots.has(body.robotsMeta.trim())
+          ? body.robotsMeta.trim()
+          : existing.robotsMeta || "index, follow";
+
+      PAGE_SEO_CONFIGS[routeId] = {
+        ...existing,
+        title: title.slice(0, 140),
+        description: description.slice(0, 320),
+        keywords: Array.isArray(body.keywords)
+          ? body.keywords.map((k: any) => String(k).trim()).filter(Boolean).slice(0, 20)
+          : existing.keywords,
+        schemaType: typeof body.schemaType === "string" && body.schemaType.trim() ? body.schemaType.trim().slice(0, 60) : existing.schemaType,
+        canonicalUrl: nextCanonical,
+        robotsMeta,
+        ogTitle: typeof body.ogTitle === "string" ? body.ogTitle.trim().slice(0, 140) || undefined : existing.ogTitle,
+        ogDescription: typeof body.ogDescription === "string" ? body.ogDescription.trim().slice(0, 320) || undefined : existing.ogDescription,
+        ogImage: nextOgImage,
+        ogType: body.ogType === "product" || body.ogType === "article" ? body.ogType : "website",
+        twitterCard: body.twitterCard === "summary" ? "summary" : "summary_large_image",
+        twitterTitle: typeof body.twitterTitle === "string" ? body.twitterTitle.trim().slice(0, 140) || undefined : existing.twitterTitle,
+        twitterDescription: typeof body.twitterDescription === "string" ? body.twitterDescription.trim().slice(0, 320) || undefined : existing.twitterDescription,
+        h1Override: typeof body.h1Override === "string" ? body.h1Override.trim().slice(0, 160) || undefined : existing.h1Override,
+        customJsonLd: nextCustomJsonLd,
+      };
+
+      const baseUrl = resolveBaseUrl(req);
+      const updated = getPageSeoMetadata(routeId, baseUrl);
+      recordAgentLog(
+        "seo-panel-admin",
+        "seo.route_updated",
+        routeId,
+        "SUCCESS",
+        `ذخیره تنظیمات متادیتا، OpenGraph، Canonical و Robots برای مسیر «${routeId}»`
+      );
+      return res.json({
+        success: true,
+        metadata: updated,
+        htmlHeadSnippet: renderSeoHeadTags(updated),
+      });
+    }
+  );
+
+  // Redirects CRUD (301 / 302)
+  router.get("/redirects", verifySeoAgentAccess(["seo:read"]), (_req: Request, res: Response) => {
+    return res.json({ success: true, redirects: seoRedirects });
+  });
+
+  router.post("/redirects", verifySeoAgentAccess(["seo:write"]), (req: Request, res: Response) => {
+    const body = req.body || {};
+    const validation = validateRedirectInput(body.fromPath, body.toPath, body.statusCode);
+    if (!validation.ok) {
+      return res.status(400).json({ success: false, error: validation.error });
+    }
+    if (seoRedirects.some((r) => r.fromPath === validation.fromPath)) {
+      return res.status(409).json({ success: false, error: "قانون ریدایرکتی با این مسیر مبدا قبلاً ثبت شده است." });
+    }
+    const nowTime = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+    const rule: SeoRedirectRule = {
+      id: `red-${crypto.randomBytes(4).toString("hex")}`,
+      fromPath: validation.fromPath!,
+      toPath: validation.toPath!,
+      statusCode: validation.statusCode!,
+      enabled: body.enabled !== false,
+      hits: 0,
+      note: String(body.note || "").trim().slice(0, 140),
+      createdAt: nowTime,
+      updatedAt: nowTime,
+    };
+    seoRedirects.unshift(rule);
+    recordAgentLog("seo-panel-admin", "seo.redirect_added", rule.fromPath, "SUCCESS", `ثبت ریدایرکت ${rule.statusCode} از ${rule.fromPath} به ${rule.toPath}`);
+    return res.status(201).json({ success: true, redirect: rule, redirects: seoRedirects });
+  });
+
+  router.put("/redirects/:id", verifySeoAgentAccess(["seo:write"]), (req: Request, res: Response) => {
+    const rule = seoRedirects.find((r) => r.id === req.params.id);
+    if (!rule) {
+      return res.status(404).json({ success: false, error: "ریدایرکت یافت نشد." });
+    }
+    const body = req.body || {};
+    const nextFrom = body.fromPath !== undefined ? body.fromPath : rule.fromPath;
+    const nextTo = body.toPath !== undefined ? body.toPath : rule.toPath;
+    const nextCode = body.statusCode !== undefined ? body.statusCode : rule.statusCode;
+    const validation = validateRedirectInput(nextFrom, nextTo, nextCode);
+    if (!validation.ok) {
+      return res.status(400).json({ success: false, error: validation.error });
+    }
+    rule.fromPath = validation.fromPath!;
+    rule.toPath = validation.toPath!;
+    rule.statusCode = validation.statusCode!;
+    if (typeof body.enabled === "boolean") rule.enabled = body.enabled;
+    if (typeof body.note === "string") rule.note = body.note.trim().slice(0, 140);
+    rule.updatedAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+    recordAgentLog("seo-panel-admin", "seo.redirect_updated", rule.fromPath, "SUCCESS", `بروزرسانی ریدایرکت ${rule.statusCode} (${rule.fromPath})`);
+    return res.json({ success: true, redirect: rule, redirects: seoRedirects });
+  });
+
+  router.delete("/redirects/:id", verifySeoAgentAccess(["seo:write"]), (req: Request, res: Response) => {
+    const idx = seoRedirects.findIndex((r) => r.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ success: false, error: "ریدایرکت یافت نشد." });
+    }
+    const [removed] = seoRedirects.splice(idx, 1);
+    recordAgentLog("seo-panel-admin", "seo.redirect_deleted", removed.fromPath, "SUCCESS", `حذف ریدایرکت ${removed.fromPath}`);
+    return res.json({ success: true, redirects: seoRedirects });
+  });
+
+  // Technical Robots.txt & Sitemap.xml Configuration
+  router.get("/technical-config", verifySeoAgentAccess(["seo:read"]), (req: Request, res: Response) => {
+    seoEngine.setBaseUrl(resolveBaseUrl(req));
+    return res.json({
+      success: true,
+      config: seoEngine.getTechnicalConfig(),
+      previewRobotsTxt: seoEngine.generateRobotsTxt(),
+      previewSitemapXml: seoEngine.generateSitemapXml(getProducts()),
+    });
+  });
+
+  router.put("/technical-config", verifySeoAgentAccess(["seo:write"]), (req: Request, res: Response) => {
+    seoEngine.setBaseUrl(resolveBaseUrl(req));
+    const updated = seoEngine.updateTechnicalConfig(req.body || {});
+    recordAgentLog("seo-panel-admin", "seo.technical_config_updated", "robots_sitemap", "SUCCESS", "بروزرسانی تنظیمات Robots.txt و نقشه سایت Sitemap.xml");
+    return res.json({
+      success: true,
+      config: updated,
+      previewRobotsTxt: seoEngine.generateRobotsTxt(),
+      previewSitemapXml: seoEngine.generateSitemapXml(getProducts()),
+    });
+  });
+
+  // Real Technical Site SEO Scanner (broken links, duplicates, alt coverage, indexability)
+  router.get("/technical-scan", verifySeoAgentAccess(["seo:read"]), (req: Request, res: Response) => {
+    const report = runTechnicalSiteScan(resolveBaseUrl(req), getProducts());
+    return res.json({ success: true, report });
+  });
+
+  router.post("/technical-scan", verifySeoAgentAccess(["seo:audit"]), (req: Request, res: Response) => {
+    const report = runTechnicalSiteScan(resolveBaseUrl(req), getProducts());
+    recordAgentLog("seo-panel-admin", "seo.technical_scan", "site_wide", "SUCCESS", `اسکن فنی سئو تکمیل شد (امتیاز: ${report.score}% | خطاها: ${report.issues.filter((i) => i.severity === "error").length})`);
+    return res.json({ success: true, report });
+  });
+
+  // Image Alt Tag Override Endpoint
+  router.put("/image-alt", verifySeoAgentAccess(["seo:write"]), (req: Request, res: Response) => {
+    const imageUrl = String(req.body?.imageUrl || "").trim();
+    const altText = String(req.body?.altText || "").trim().slice(0, 220);
+    if (!imageUrl || !isValidSafeUrlOrRelative(imageUrl)) {
+      return res.status(400).json({ success: false, error: "مسیر تصویر معتبر نیست." });
+    }
+    setImageAltOverride(imageUrl, altText);
+    recordAgentLog("seo-panel-admin", "seo.image_alt_updated", imageUrl, "SUCCESS", `ویرایش متن جایگزین (Alt) تصویر ${imageUrl}`);
+    return res.json({
+      success: true,
+      imageUrl,
+      altText,
+      registry: getImageAltRegistry(),
+    });
+  });
+
   return router;
+}
+
+// ============================================================================
+// SEO REDIRECTS, SAFE URL HELPERS, IMAGE ALT REGISTRY & TECHNICAL SCANNER
+// ============================================================================
+
+export interface SeoRedirectRule {
+  id: string;
+  fromPath: string;
+  toPath: string;
+  statusCode: 301 | 302;
+  enabled: boolean;
+  hits: number;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const seoRedirects: SeoRedirectRule[] = [
+  {
+    id: "red-default-1",
+    fromPath: "/zent",
+    toPath: "/#store",
+    statusCode: 301,
+    enabled: true,
+    hits: 0,
+    note: "انتقال جستجوهای مستقیم زنت به فروشگاه تجهیزات",
+    createdAt: "پیش‌فرض",
+    updatedAt: "پیش‌فرض",
+  },
+  {
+    id: "red-default-2",
+    fromPath: "/products",
+    toPath: "/#store",
+    statusCode: 301,
+    enabled: true,
+    hits: 0,
+    note: "انتقال مسیر قدیمی کاتالوگ به بخش فروشگاه",
+    createdAt: "پیش‌فرض",
+    updatedAt: "پیش‌فرض",
+  },
+];
+
+function isValidSafeUrlOrRelative(raw: string): boolean {
+  const val = String(raw || "").trim();
+  if (!val || /[\r\n\0]/.test(val)) return false;
+  if (val.startsWith("/")) {
+    return !val.startsWith("//");
+  }
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function validateRedirectInput(rawFrom: any, rawTo: any, rawCode: any): {
+  ok: boolean;
+  error?: string;
+  fromPath?: string;
+  toPath?: string;
+  statusCode?: 301 | 302;
+} {
+  const fromPath = String(rawFrom || "").trim();
+  const toPath = String(rawTo || "").trim();
+  const code = Number(rawCode) === 302 ? 302 : 301;
+
+  if (!fromPath.startsWith("/") || fromPath.startsWith("//") || /[\r\n\0\s]/.test(fromPath)) {
+    return { ok: false, error: "مسیر مبدا باید با یک / شروع شود و بدون فاصله باشد (مثال: /old-page)." };
+  }
+  if (fromPath.startsWith("/api/") || fromPath === "/api" || fromPath === "/") {
+    return { ok: false, error: "تنظیم ریدایرکت روی مسیر اصلی / یا مسیرهای /api مجاز نیست." };
+  }
+  if (!isValidSafeUrlOrRelative(toPath)) {
+    return { ok: false, error: "مسیر مقصد باید یک مسیر نسبی معتبر با / یا آدرس https:// باشد." };
+  }
+  const normalizedFrom = fromPath.length > 1 ? fromPath.replace(/\/+$/, "") : fromPath;
+  if (normalizedFrom === toPath) {
+    return { ok: false, error: "مسیر مبدا و مقصد نمی‌توانند یکسان باشند (جلوگیری از حلقه ریدایرکت)." };
+  }
+  return { ok: true, fromPath: normalizedFrom, toPath, statusCode: code };
+}
+
+export function matchSeoRedirect(reqPath: string): { toPath: string; statusCode: 301 | 302 } | null {
+  const clean = String(reqPath || "").trim();
+  if (!clean || clean.startsWith("/api/") || clean === "/") return null;
+  const normalized = clean.length > 1 ? clean.replace(/\/+$/, "") : clean;
+  const match = seoRedirects.find((r) => r.enabled && r.fromPath === normalized);
+  if (!match) return null;
+  match.hits += 1;
+  return { toPath: match.toPath, statusCode: match.statusCode };
+}
+
+const imageAltOverrides = new Map<string, string>();
+
+export function setImageAltOverride(imageUrl: string, altText: string): void {
+  if (!altText) {
+    imageAltOverrides.delete(imageUrl);
+  } else {
+    imageAltOverrides.set(imageUrl, altText);
+  }
+}
+
+export function getImageAltRegistry(): Record<string, string> {
+  return Object.fromEntries(imageAltOverrides.entries());
+}
+
+function checkLocalAssetExists(assetPath: string): boolean {
+  const clean = assetPath.split("?")[0].split("#")[0].trim();
+  if (!clean.startsWith("/")) return true; // external http URLs are not checked synchronously on disk
+  const rel = clean.replace(/^\/+/, "");
+  const candidatePublic = path.resolve(process.cwd(), "public", rel);
+  const candidateRoot = path.resolve(process.cwd(), rel);
+  const publicDir = path.resolve(process.cwd(), "public");
+  const srcAssetsDir = path.resolve(process.cwd(), "src", "assets");
+  if (candidatePublic.startsWith(publicDir + path.sep) && fs.existsSync(candidatePublic)) {
+    return true;
+  }
+  if (candidateRoot.startsWith(srcAssetsDir + path.sep) && fs.existsSync(candidateRoot)) {
+    return true;
+  }
+  return false;
+}
+
+export function runTechnicalSiteScan(baseUrl: string, products: SeoProductItem[]) {
+  const routeEntries = Object.keys(PAGE_SEO_CONFIGS).map((routeId) =>
+    getPageSeoMetadata(routeId, baseUrl)
+  );
+
+  const issues: {
+    id: string;
+    severity: "error" | "warning" | "info";
+    category: "metadata" | "duplicates" | "broken_link" | "image_alt" | "indexability" | "redirects";
+    target: string;
+    message: string;
+    recommendation: string;
+  }[] = [];
+
+  // 1. Check Duplicate Titles & Descriptions
+  const titleMap = new Map<string, string[]>();
+  const descMap = new Map<string, string[]>();
+  for (const r of routeEntries) {
+    const tKey = r.title.trim().toLowerCase();
+    const dKey = r.description.trim().toLowerCase();
+    titleMap.set(tKey, [...(titleMap.get(tKey) || []), r.routeId]);
+    descMap.set(dKey, [...(descMap.get(dKey) || []), r.routeId]);
+  }
+  const duplicateFindings: { field: "title" | "description"; value: string; routes: string[] }[] = [];
+  for (const [val, routes] of titleMap.entries()) {
+    if (routes.length > 1) {
+      duplicateFindings.push({ field: "title", value: val, routes });
+      issues.push({
+        id: `dup-title-${routes.join("-")}`,
+        severity: "error",
+        category: "duplicates",
+        target: routes.join(", "),
+        message: `عنوان متای تکراری در ${routes.length} صفحه شناسایی شد`,
+        recommendation: "برای هر صفحه یک Meta Title یکتا تنظیم کنید.",
+      });
+    }
+  }
+  for (const [val, routes] of descMap.entries()) {
+    if (routes.length > 1) {
+      duplicateFindings.push({ field: "description", value: val, routes });
+      issues.push({
+        id: `dup-desc-${routes.join("-")}`,
+        severity: "warning",
+        category: "duplicates",
+        target: routes.join(", "),
+        message: `توضیحات متای تکراری در ${routes.length} صفحه`,
+        recommendation: "توضیحات متای متمایز برای افزایش CTR هر صفحه بنویسید.",
+      });
+    }
+  }
+
+  // 2. Indexability, Title Length, Description Length, Canonical check per route
+  let indexableRoutesCount = 0;
+  for (const r of routeEntries) {
+    const isIndexable = !String(r.robotsMeta || "").toLowerCase().includes("noindex");
+    if (isIndexable) indexableRoutesCount++;
+    else {
+      issues.push({
+        id: `noindex-${r.routeId}`,
+        severity: "info",
+        category: "indexability",
+        target: r.routeId,
+        message: `صفحه «${r.routeId}» با دستور ${r.robotsMeta} از ایندکس موتورهای جستجو خارج شده است`,
+        recommendation: "در صورت عمومی بودن صفحه، مقدار Robots Meta را به index, follow تغییر دهید.",
+      });
+    }
+
+    if (r.title.length < 30 || r.title.length > 65) {
+      issues.push({
+        id: `title-len-${r.routeId}`,
+        severity: "warning",
+        category: "metadata",
+        target: r.routeId,
+        message: `طول عنوان متا (${r.title.length} کاراکتر) خارج از بازه پیشنهادی ۳۰ تا ۶۵ کاراکتر است`,
+        recommendation: "عنوان صفحه را کوتاه‌تر یا توصیفی‌تر تنظیم کنید.",
+      });
+    }
+    if (r.description.length < 110 || r.description.length > 170) {
+      issues.push({
+        id: `desc-len-${r.routeId}`,
+        severity: "warning",
+        category: "metadata",
+        target: r.routeId,
+        message: `طول توضیحات متا (${r.description.length} کاراکتر) خارج از بازه بهینه ۱۱۰ تا ۱۷۰ کاراکتر است`,
+        recommendation: "توضیحات متا را در بازه ۱۲۰ تا ۱۶۰ کاراکتر بازنویسی کنید.",
+      });
+    }
+  }
+
+  // 3. Broken Internal Links & Image Alt Coverage
+  const brokenLinks: { source: string; url: string; reason: string }[] = [];
+  const imageAudits: { source: string; url: string; altText: string; hasCustomAlt: boolean; fileExists: boolean }[] = [];
+
+  for (const p of products) {
+    const imgUrl = String(p.image || "").trim();
+    if (!imgUrl) {
+      brokenLinks.push({ source: p.id, url: "(بدون تصویر)", reason: "فیلد تصویر محصول خالی است" });
+      issues.push({
+        id: `no-img-${p.id}`,
+        severity: "warning",
+        category: "broken_link",
+        target: p.persianName,
+        message: `محصول «${p.persianName}» تصویر ثبت‌شده ندارد`,
+        recommendation: "از کتابخانه رسانه یک تصویر استاندارد برای محصول انتخاب یا آپلود کنید.",
+      });
+    } else {
+      const exists = checkLocalAssetExists(imgUrl);
+      const customAlt = imageAltOverrides.get(imgUrl);
+      const effectiveAlt = customAlt || p.persianName || "";
+      imageAudits.push({
+        source: p.persianName,
+        url: imgUrl,
+        altText: effectiveAlt,
+        hasCustomAlt: Boolean(customAlt),
+        fileExists: exists,
+      });
+      if (!exists) {
+        brokenLinks.push({ source: p.persianName, url: imgUrl, reason: "فایل تصویر روی سرور یافت نشد (404)" });
+        issues.push({
+          id: `broken-img-${p.id}`,
+          severity: "error",
+          category: "broken_link",
+          target: p.persianName,
+          message: `تصویر محصول «${p.persianName}» (${imgUrl}) روی دیسک یافت نشد`,
+          recommendation: "فایل تصویر را در بخش کتابخانه رسانه‌ها آپلود یا مسیر آن را اصلاح کنید.",
+        });
+      }
+      if (!customAlt) {
+        issues.push({
+          id: `alt-auto-${p.id}`,
+          severity: "info",
+          category: "image_alt",
+          target: imgUrl,
+          message: `تصویر «${p.persianName}» از Alt پیش‌فرض نام محصول استفاده می‌کند و Alt اختصاصی سئو ندارد`,
+          recommendation: "در بخش مدیریت Alt تصاویر یک توضیح غنی از کلمات کلیدی ثبت کنید.",
+        });
+      }
+    }
+  }
+
+  // 4. Redirect collision check
+  const routePaths = new Set(routeEntries.map((r) => String(r.path || "/").toLowerCase()));
+  for (const red of seoRedirects) {
+    if (red.enabled && routePaths.has(red.fromPath.toLowerCase())) {
+      issues.push({
+        id: `red-conflict-${red.id}`,
+        severity: "warning",
+        category: "redirects",
+        target: red.fromPath,
+        message: `ریدایرکت فعال ${red.fromPath} با یکی از مسیرهای اصلی سایت تداخل دارد`,
+        recommendation: "مسیر ریدایرکت یا مسیر صفحه را بررسی کنید.",
+      });
+    }
+  }
+
+  const errorCount = issues.filter((i) => i.severity === "error").length;
+  const warningCount = issues.filter((i) => i.severity === "warning").length;
+  const score = Math.max(20, Math.min(100, 100 - errorCount * 14 - warningCount * 4));
+
+  return {
+    scannedAt: new Date().toISOString(),
+    scannedAtPersian: new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    score,
+    totalRoutes: routeEntries.length,
+    indexableRoutes: indexableRoutesCount,
+    totalProducts: products.length,
+    totalRedirects: seoRedirects.length,
+    errorCount,
+    warningCount,
+    brokenLinks,
+    duplicateFindings,
+    imageAudits,
+    issues,
+  };
 }
 
 // ============================================================================

@@ -17,6 +17,7 @@ import {
   Package,
 } from "lucide-react";
 import { Product } from "../types";
+import { authFetch } from "../utils/authClient";
 
 export interface DiscountCodeItem {
   id: string;
@@ -183,11 +184,61 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
 
   // New Timed Product Discount Form State
   const [selectedProductId, setSelectedProductId] = useState<string>(
-    products[0]?.id || "prod-zent-1"
+    products[0]?.id || "arun-zent-horizontal-direct"
   );
   const [timedPercent, setTimedPercent] = useState<string>("15");
   const [timedDurationHours, setTimedDurationHours] = useState<string>("24");
   const [timedCampaignTitle, setTimedCampaignTitle] = useState<string>("فروش فوق‌العاده زمان‌دار");
+
+  // Load authoritative discounts from backend API
+  useEffect(() => {
+    const loadServerDiscounts = async () => {
+      try {
+        const res = await authFetch("/api/admin/discounts");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.success && Array.isArray(data.coupons)) {
+          setDiscountCodes(
+            data.coupons.map((c: any) => ({
+              id: c.id,
+              code: c.code,
+              title: c.description || c.code,
+              type: c.type === "fixed" ? "fixed" : "percent",
+              value: c.value,
+              minOrderAmount: c.minPurchaseAmount || 0,
+              usageLimit: c.maxUsage || 100,
+              usedCount: c.usedCount || 0,
+              expiresAtLabel: c.expiresAt || "۱۴۰۶/۱۲/۲۹",
+              isActive: Boolean(c.active),
+            }))
+          );
+        }
+        if (data.success && Array.isArray(data.timedDiscounts)) {
+          setTimedDiscounts(
+            data.timedDiscounts.map((td: any) => {
+              const prod = products.find((p) => p.id === td.productId) || products[0];
+              const basePrice = prod ? (prod.price > 100000000 ? 85000000 : prod.price) : 50000000;
+              return {
+                id: td.id,
+                productId: td.productId,
+                productName: td.productId === "all" ? "همه تجهیزات فروشگاه" : prod?.persianName || td.productId,
+                categoryLabel: prod?.categoryLabel || "تخفیف سراسری",
+                originalPrice: basePrice,
+                discountPercent: td.discountPercent,
+                discountedPrice: Math.round(basePrice * (1 - td.discountPercent / 100)),
+                endsAtTimestamp: td.endAt,
+                campaignTitle: td.title,
+                isActive: Boolean(td.active),
+              };
+            })
+          );
+        }
+      } catch {
+        // Keep local view if offline
+      }
+    };
+    loadServerDiscounts();
+  }, [products]);
 
   // Live 1-second ticker for countdown timers
   useEffect(() => {
@@ -197,7 +248,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
     return () => clearInterval(timer);
   }, []);
 
-  // Persist discount codes
+  // Persist mirror & notify same-tab storefront listeners
   useEffect(() => {
     try {
       localStorage.setItem("behafarin_discount_codes_v1", JSON.stringify(discountCodes));
@@ -206,7 +257,6 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
     }
   }, [discountCodes]);
 
-  // Persist timed discounts & notify same-tab listeners
   useEffect(() => {
     try {
       localStorage.setItem("behafarin_timed_discounts_v1", JSON.stringify(timedDiscounts));
@@ -216,36 +266,67 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
     }
   }, [timedDiscounts]);
 
-  const handleAddDiscountCode = (e: React.FormEvent) => {
+  const handleAddDiscountCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim() || !newCodeTitle.trim()) return;
 
-    const item: DiscountCodeItem = {
-      id: "dc-" + Date.now(),
-      code: newCode.trim().toUpperCase(),
-      title: newCodeTitle.trim(),
-      type: newCodeType,
-      value: Math.max(1, Number(newCodeValue) || 10),
-      minOrderAmount: Math.max(0, Number(newCodeMinOrder) || 0),
-      usageLimit: Math.max(1, Number(newCodeLimit) || 50),
-      usedCount: 0,
-      expiresAtLabel: newCodeExpiry.trim() || "۱۴۰۵/۱۲/۲۹",
-      isActive: true,
-    };
-
-    setDiscountCodes((prev) => [item, ...prev]);
-    setNewCode("");
-    setNewCodeTitle("");
+    try {
+      const res = await authFetch("/api/admin/discounts/coupons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: newCode.trim().toUpperCase(),
+          description: newCodeTitle.trim(),
+          type: newCodeType === "fixed" ? "fixed" : "percentage",
+          value: Math.max(1, Number(newCodeValue) || 10),
+          minPurchaseAmount: Math.max(0, Number(newCodeMinOrder) || 0),
+          maxUsage: Math.max(1, Number(newCodeLimit) || 50),
+          expiresAt: newCodeExpiry.trim() || "1406-12-29",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.coupon) {
+        const c = data.coupon;
+        setDiscountCodes((prev) => [
+          {
+            id: c.id,
+            code: c.code,
+            title: c.description || c.code,
+            type: c.type === "fixed" ? "fixed" : "percent",
+            value: c.value,
+            minOrderAmount: c.minPurchaseAmount || 0,
+            usageLimit: c.maxUsage || 100,
+            usedCount: c.usedCount || 0,
+            expiresAtLabel: c.expiresAt || newCodeExpiry,
+            isActive: Boolean(c.active),
+          },
+          ...prev,
+        ]);
+        setNewCode("");
+        setNewCodeTitle("");
+      }
+    } catch {
+      // Ignore
+    }
   };
 
-  const handleToggleCodeActive = (id: string) => {
-    setDiscountCodes((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c))
-    );
+  const handleToggleCodeActive = async (id: string) => {
+    const target = discountCodes.find((c) => c.id === id);
+    if (!target) return;
+    const nextActive = !target.isActive;
+    setDiscountCodes((prev) => prev.map((c) => (c.id === id ? { ...c, isActive: nextActive } : c)));
+    await authFetch(`/api/admin/discounts/coupons/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: nextActive }),
+    }).catch(() => {});
   };
 
-  const handleDeleteCode = (id: string) => {
+  const handleDeleteCode = async (id: string) => {
     setDiscountCodes((prev) => prev.filter((c) => c.id !== id));
+    await authFetch(`/api/admin/discounts/coupons/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => {});
   };
 
   const handleCopyCode = (code: string) => {
@@ -254,7 +335,7 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
     setTimeout(() => setCopiedCode(null), 2500);
   };
 
-  const handleAddTimedDiscount = (e: React.FormEvent) => {
+  const handleAddTimedDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetProduct = products.find((p) => p.id === selectedProductId) || products[0];
     if (!targetProduct) return;
@@ -262,43 +343,67 @@ export default function AdminDiscountsManager({ products }: AdminDiscountsManage
     const pct = Math.min(80, Math.max(1, Number(timedPercent) || 10));
     const hours = Math.max(1, Number(timedDurationHours) || 24);
     const basePrice = targetProduct.price > 100000000 ? 85000000 : targetProduct.price;
-    const discountedPrice = Math.round(basePrice * (1 - pct / 100));
 
-    const newTimed: TimedProductDiscount = {
-      id: "td-" + Date.now(),
-      productId: targetProduct.id,
-      productName: targetProduct.persianName,
-      categoryLabel: targetProduct.categoryLabel || targetProduct.category,
-      originalPrice: basePrice,
-      discountPercent: pct,
-      discountedPrice,
-      endsAtTimestamp: Date.now() + hours * 3600 * 1000,
-      campaignTitle: timedCampaignTitle.trim() || "تخفیف ویژه زمان‌دار",
-      isActive: true,
-    };
-
-    setTimedDiscounts((prev) => [
-      newTimed,
-      ...prev.filter((item) => item.productId !== targetProduct.id),
-    ]);
+    try {
+      const res = await authFetch("/api/admin/discounts/timed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: timedCampaignTitle.trim() || "تخفیف ویژه زمان‌دار",
+          productId: targetProduct.id,
+          discountPercent: pct,
+          durationHours: hours,
+          badgeText: "فروش ویژه",
+        }),
+      });
+      const data = await res.json();
+      const id = data?.timedDiscount?.id || "td-" + Date.now();
+      const newTimed: TimedProductDiscount = {
+        id,
+        productId: targetProduct.id,
+        productName: targetProduct.persianName,
+        categoryLabel: targetProduct.categoryLabel || targetProduct.category,
+        originalPrice: basePrice,
+        discountPercent: pct,
+        discountedPrice: Math.round(basePrice * (1 - pct / 100)),
+        endsAtTimestamp: Date.now() + hours * 3600 * 1000,
+        campaignTitle: timedCampaignTitle.trim() || "تخفیف ویژه زمان‌دار",
+        isActive: true,
+      };
+      setTimedDiscounts((prev) => [newTimed, ...prev.filter((item) => item.productId !== targetProduct.id)]);
+    } catch {
+      // Ignore
+    }
   };
 
-  const handleExtendTimedDiscount = (id: string, extraHours: number) => {
+  const handleExtendTimedDiscount = async (id: string, extraHours: number) => {
+    const nextEnd = Math.max(
+      Date.now(),
+      timedDiscounts.find((item) => item.id === id)?.endsAtTimestamp || Date.now()
+    ) + extraHours * 3600 * 1000;
     setTimedDiscounts((prev) =>
       prev.map((item) =>
         item.id === id
           ? {
               ...item,
-              endsAtTimestamp: Math.max(Date.now(), item.endsAtTimestamp) + extraHours * 3600 * 1000,
+              endsAtTimestamp: nextEnd,
               isActive: true,
             }
           : item
       )
     );
+    await authFetch(`/api/admin/discounts/timed/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ extraHours }),
+    }).catch(() => {});
   };
 
-  const handleDeleteTimedDiscount = (id: string) => {
+  const handleDeleteTimedDiscount = async (id: string) => {
     setTimedDiscounts((prev) => prev.filter((item) => item.id !== id));
+    await authFetch(`/api/admin/discounts/timed/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => {});
   };
 
   const selectedProductPreview = useMemo(
