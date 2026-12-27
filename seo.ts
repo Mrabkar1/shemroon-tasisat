@@ -1026,6 +1026,10 @@ export function setRuntimeSeoAgentKeyOverride(nextKey: string | null): void {
   runtimeSeoAgentKeyOverride = nextKey && nextKey.trim() ? nextKey.trim() : null;
 }
 
+export function isRuntimeSeoAgentKeyOverridden(): boolean {
+  return Boolean(runtimeSeoAgentKeyOverride);
+}
+
 function isVerifiedAdminSessionToken(token: string): boolean {
   return Boolean(adminSessionVerifier && token && adminSessionVerifier(token));
 }

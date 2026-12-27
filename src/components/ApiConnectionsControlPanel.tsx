@@ -19,6 +19,13 @@ import {
   AlertTriangle,
   CheckCircle2,
   XCircle,
+  Database,
+  ShieldCheck,
+  Server,
+  Save,
+  Edit3,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { authFetch } from "../utils/authClient";
 
@@ -85,6 +92,140 @@ interface ProbeResult {
   latencyMs: number;
 }
 
+interface EnvBindingItem {
+  envKey: string;
+  category: string;
+  label: string;
+  description: string;
+  isSecret: boolean;
+  source: "env" | "runtime" | "ephemeral" | "default" | "unset";
+  connected: boolean;
+  value?: string;
+  maskedPreview?: string;
+  canRotate?: boolean;
+  rotateTarget?: "mcp_server" | "seo_agent_api" | "django_secret_key";
+}
+
+interface EnvBindingsConfig {
+  adminUsername: string;
+  seoAdminUsername: string;
+  djangoDebug: boolean;
+  djangoAllowedHosts: string;
+  corsAllowedOrigins: string;
+  allowedOrigins: string;
+  djangoSuperuserUsername: string;
+  djangoSuperuserEmail: string;
+  djangoUpstreamUrl: string;
+  fastapiUrl: string;
+  postgresHost: string;
+  postgresPort: number;
+  postgresDb: string;
+  postgresUser: string;
+  adminPasswordLockedInEnv: boolean;
+  seoAdminPasswordLockedInEnv: boolean;
+  postgresPasswordConfigured: boolean;
+}
+
+interface BindingTestResult {
+  id: string;
+  title: string;
+  ok: boolean;
+  statusText: string;
+  detail: string;
+  latencyMs: number;
+}
+
+type CustomApiCategory = "payment" | "sms" | "crm" | "marketplace" | "analytics" | "microservice" | "custom";
+type CustomApiAuthType = "none" | "bearer" | "api_key_header" | "basic";
+
+interface CustomApiConnection {
+  id: string;
+  name: string;
+  category: CustomApiCategory;
+  baseUrl: string;
+  healthPath: string;
+  method: "GET" | "POST" | "HEAD";
+  authType: CustomApiAuthType;
+  authHeaderName: string;
+  hasSecret: boolean;
+  secretPreview: string;
+  description: string;
+  enabled: boolean;
+  lastTestStatus: number | null;
+  lastTestOk: boolean | null;
+  lastLatencyMs: number | null;
+  lastTestedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const CUSTOM_API_CATEGORY_LABELS: Record<CustomApiCategory, string> = {
+  payment: "درگاه پرداخت آنلاین",
+  sms: "وب‌سرویس پیامک (SMS)",
+  crm: "سیستم CRM / ERP حسابداری",
+  marketplace: "فروشگاه / ترب / ایمالز",
+  analytics: "تحلیل و مانیتورینگ / سئو",
+  microservice: "میکروسرویس / سرور همکار",
+  custom: "سرویس اختصاصی REST",
+};
+
+const CUSTOM_API_PRESETS: {
+  label: string;
+  name: string;
+  category: CustomApiCategory;
+  baseUrl: string;
+  healthPath: string;
+  method: "GET" | "POST" | "HEAD";
+  authType: CustomApiAuthType;
+  authHeaderName: string;
+  description: string;
+}[] = [
+  {
+    label: "درگاه پرداخت (ZarinPal)",
+    name: "درگاه پرداخت زرین‌پال",
+    category: "payment",
+    baseUrl: "https://api.zarinpal.com",
+    healthPath: "/pg/v4/payment/verify.json",
+    method: "POST",
+    authType: "api_key_header",
+    authHeaderName: "X-Merchant-Id",
+    description: "اتصال درگاه پرداخت آنلاین سفارش‌های فروشگاه",
+  },
+  {
+    label: "پیامک کاوه‌نگار (SMS)",
+    name: "پنل پیامکی کاوه‌نگار",
+    category: "sms",
+    baseUrl: "https://api.kavenegar.com",
+    healthPath: "/v1",
+    method: "GET",
+    authType: "api_key_header",
+    authHeaderName: "X-API-Key",
+    description: "ارسال پیامک کد تایید و یادآور سرویس دوره‌ای",
+  },
+  {
+    label: "نرم‌افزار CRM / مالی",
+    name: "اتصال CRM / حسابداری ابری",
+    category: "crm",
+    baseUrl: "https://api.crm.example.com",
+    healthPath: "/v1/health",
+    method: "GET",
+    authType: "bearer",
+    authHeaderName: "Authorization",
+    description: "همگام‌سازی مشتریان، پیش‌فاکتور و سفارش‌ها",
+  },
+  {
+    label: "میکروسرویس خارجی",
+    name: "میکروسرویس محاسباتی / انبار",
+    category: "microservice",
+    baseUrl: "https://service.shemrontasisat.ir",
+    healthPath: "/health",
+    method: "GET",
+    authType: "bearer",
+    authHeaderName: "Authorization",
+    description: "سرویس مجزای بک‌اند یا محاسبات مهندسی",
+  },
+];
+
 const EXPLORER_PRESETS = [
   { label: "لیست محصولات (/api/products)", method: "GET" as const, path: "/api/products", body: "" },
   { label: "تنظیمات عمومی سایت (/api/site-settings)", method: "GET" as const, path: "/api/site-settings", body: "" },
@@ -100,7 +241,9 @@ const EXPLORER_PRESETS = [
 ];
 
 export default function ApiConnectionsControlPanel() {
-  const [activeSection, setActiveSection] = useState<"gateways" | "connectors" | "explorer">("gateways");
+  const [activeSection, setActiveSection] = useState<
+    "custom_apis" | "gateways" | "connectors" | "bindings" | "explorer"
+  >("custom_apis");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
@@ -128,7 +271,23 @@ export default function ApiConnectionsControlPanel() {
   const [groups, setGroups] = useState<ApiGroupControl[]>([]);
   const [connectors, setConnectors] = useState<ApiConnector[]>([]);
   const [webhooks, setWebhooks] = useState<WebhookTarget[]>([]);
+  const [customApis, setCustomApis] = useState<CustomApiConnection[]>([]);
   const [recentLogs, setRecentLogs] = useState<ApiTrafficLog[]>([]);
+
+  // Custom API Add / Edit / Remove state
+  const [editingCustomApiId, setEditingCustomApiId] = useState<string | null>(null);
+  const [customApiName, setCustomApiName] = useState("");
+  const [customApiCategory, setCustomApiCategory] = useState<CustomApiCategory>("custom");
+  const [customApiUrl, setCustomApiUrl] = useState("");
+  const [customApiHealthPath, setCustomApiHealthPath] = useState("");
+  const [customApiMethod, setCustomApiMethod] = useState<"GET" | "POST" | "HEAD">("GET");
+  const [customApiAuthType, setCustomApiAuthType] = useState<CustomApiAuthType>("bearer");
+  const [customApiHeaderName, setCustomApiHeaderName] = useState("X-API-Key");
+  const [customApiSecret, setCustomApiSecret] = useState("");
+  const [showCustomApiSecret, setShowCustomApiSecret] = useState(false);
+  const [customApiDescription, setCustomApiDescription] = useState("");
+  const [isSavingCustomApi, setIsSavingCustomApi] = useState(false);
+  const [testingCustomApiId, setTestingCustomApiId] = useState<string | null>(null);
 
   const [isProbing, setIsProbing] = useState(false);
   const [probeResults, setProbeResults] = useState<ProbeResult[] | null>(null);
@@ -158,6 +317,36 @@ export default function ApiConnectionsControlPanel() {
     body: string;
   } | null>(null);
 
+  // 17 Env / Service Bindings state
+  const [envItems, setEnvItems] = useState<EnvBindingItem[]>([]);
+  const [envConfig, setEnvConfig] = useState<EnvBindingsConfig>({
+    adminUsername: "admin",
+    seoAdminUsername: "seo_admin",
+    djangoDebug: false,
+    djangoAllowedHosts: "localhost, 127.0.0.1",
+    corsAllowedOrigins: "",
+    allowedOrigins: "",
+    djangoSuperuserUsername: "admin",
+    djangoSuperuserEmail: "admin@shemrontasisat.ir",
+    djangoUpstreamUrl: "",
+    fastapiUrl: "",
+    postgresHost: "db",
+    postgresPort: 5432,
+    postgresDb: "shemron_hvac",
+    postgresUser: "shemron_user",
+    adminPasswordLockedInEnv: false,
+    seoAdminPasswordLockedInEnv: false,
+    postgresPasswordConfigured: false,
+  });
+  const [adminPasswordInput, setAdminPasswordInput] = useState("");
+  const [seoAdminPasswordInput, setSeoAdminPasswordInput] = useState("");
+  const [djangoSuperPasswordInput, setDjangoSuperPasswordInput] = useState("");
+  const [isSavingBindings, setIsSavingBindings] = useState(false);
+  const [isTestingBindings, setIsTestingBindings] = useState(false);
+  const [bindingTests, setBindingTests] = useState<BindingTestResult[] | null>(null);
+  const [bindingTestedAt, setBindingTestedAt] = useState<string | null>(null);
+  const [copiedEnvTemplate, setCopiedEnvTemplate] = useState(false);
+
   const showNotice = (msg: string) => {
     setNoticeMessage(msg);
     setTimeout(() => setNoticeMessage(null), 4500);
@@ -179,6 +368,7 @@ export default function ApiConnectionsControlPanel() {
       setGroups(Array.isArray(data.groups) ? data.groups : []);
       setConnectors(Array.isArray(data.connectors) ? data.connectors : []);
       setWebhooks(Array.isArray(data.webhooks) ? data.webhooks : []);
+      setCustomApis(Array.isArray(data.customApis) ? data.customApis : []);
       setRecentLogs(Array.isArray(data.recentLogs) ? data.recentLogs : []);
     } catch {
       setErrorMessage("خطا در برقراری ارتباط با سرور برای دریافت اطلاعات اتصالات API.");
@@ -187,9 +377,152 @@ export default function ApiConnectionsControlPanel() {
     }
   }, []);
 
+  const resetCustomApiForm = () => {
+    setEditingCustomApiId(null);
+    setCustomApiName("");
+    setCustomApiCategory("custom");
+    setCustomApiUrl("");
+    setCustomApiHealthPath("");
+    setCustomApiMethod("GET");
+    setCustomApiAuthType("bearer");
+    setCustomApiHeaderName("X-API-Key");
+    setCustomApiSecret("");
+    setShowCustomApiSecret(false);
+    setCustomApiDescription("");
+  };
+
+  const startEditCustomApi = (item: CustomApiConnection) => {
+    setEditingCustomApiId(item.id);
+    setCustomApiName(item.name);
+    setCustomApiCategory(item.category);
+    setCustomApiUrl(item.baseUrl);
+    setCustomApiHealthPath(item.healthPath);
+    setCustomApiMethod(item.method);
+    setCustomApiAuthType(item.authType);
+    setCustomApiHeaderName(item.authHeaderName || "X-API-Key");
+    setCustomApiSecret("");
+    setShowCustomApiSecret(false);
+    setCustomApiDescription(item.description);
+    setActiveSection("custom_apis");
+  };
+
+  const handleSaveCustomApi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customApiName.trim() || !customApiUrl.trim()) {
+      setErrorMessage("نام سرویس و آدرس URL اتصال API الزامی است.");
+      return;
+    }
+    setIsSavingCustomApi(true);
+    setErrorMessage(null);
+    try {
+      const payload: Record<string, unknown> = {
+        name: customApiName.trim(),
+        category: customApiCategory,
+        baseUrl: customApiUrl.trim(),
+        healthPath: customApiHealthPath.trim(),
+        method: customApiMethod,
+        authType: customApiAuthType,
+        authHeaderName: customApiHeaderName.trim(),
+        description: customApiDescription.trim(),
+      };
+      if (customApiSecret.trim()) {
+        payload.apiSecret = customApiSecret.trim();
+      }
+
+      const endpoint = editingCustomApiId
+        ? `/api/admin/connections/custom-apis/${editingCustomApiId}`
+        : "/api/admin/connections/custom-apis";
+      const res = await authFetch(endpoint, {
+        method: editingCustomApiId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setErrorMessage(data?.error || "ذخیره اتصال API ناموفق بود.");
+        return;
+      }
+      if (Array.isArray(data.customApis)) setCustomApis(data.customApis);
+      resetCustomApiForm();
+      showNotice(data.message || "اتصال API با موفقیت ذخیره شد.");
+    } catch {
+      setErrorMessage("خطا در ارتباط با سرور هنگام ذخیره API.");
+    } finally {
+      setIsSavingCustomApi(false);
+    }
+  };
+
+  const handleToggleCustomApi = async (id: string) => {
+    setErrorMessage(null);
+    try {
+      const res = await authFetch(`/api/admin/connections/custom-apis/${id}/toggle`, { method: "PATCH" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setErrorMessage(data?.error || "تغییر وضعیت API ناموفق بود.");
+        return;
+      }
+      if (Array.isArray(data.customApis)) setCustomApis(data.customApis);
+      showNotice(data.message || "وضعیت اتصال API به‌روزرسانی شد.");
+    } catch {
+      setErrorMessage("خطا در ارتباط با سرور.");
+    }
+  };
+
+  const handleDeleteCustomApi = async (id: string) => {
+    setErrorMessage(null);
+    try {
+      const res = await authFetch(`/api/admin/connections/custom-apis/${id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setErrorMessage(data?.error || "حذف اتصال API ناموفق بود.");
+        return;
+      }
+      if (Array.isArray(data.customApis)) setCustomApis(data.customApis);
+      if (editingCustomApiId === id) resetCustomApiForm();
+      showNotice(data.message || "اتصال API از پنل برداشته شد.");
+    } catch {
+      setErrorMessage("خطا در حذف اتصال API.");
+    }
+  };
+
+  const handleTestCustomApi = async (id: string) => {
+    setTestingCustomApiId(id);
+    setErrorMessage(null);
+    try {
+      const res = await authFetch(`/api/admin/connections/custom-apis/${id}/test`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (data.customApi) {
+        setCustomApis((prev) => prev.map((c) => (c.id === id ? data.customApi : c)));
+      }
+      if (res.ok && data.success) {
+        showNotice(data.message || `اتصال با کد ${data.status} برقرار شد.`);
+      } else {
+        setErrorMessage(data?.error || data?.message || "تست اتصال ناموفق بود.");
+      }
+    } catch {
+      setErrorMessage("خطا در اجرای تست اتصال API.");
+    } finally {
+      setTestingCustomApiId(null);
+    }
+  };
+
+  const fetchEnvBindings = useCallback(async () => {
+    try {
+      const res = await authFetch("/api/admin/connections/env-bindings");
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        if (Array.isArray(data.items)) setEnvItems(data.items);
+        if (data.config) setEnvConfig(data.config);
+      }
+    } catch {
+      // Non-fatal fallback; error surfaced by fetchOverview if session expired
+    }
+  }, []);
+
   useEffect(() => {
     fetchOverview();
-  }, [fetchOverview]);
+    fetchEnvBindings();
+  }, [fetchOverview, fetchEnvBindings]);
 
   const handleUpdatePolicy = async (patch: Partial<ApiPolicy> & { groupId?: string; groupEnabled?: boolean }) => {
     setIsSavingPolicy(true);
@@ -256,7 +589,10 @@ export default function ApiConnectionsControlPanel() {
     }
   };
 
-  const handleRotateToken = async (target: "mcp_server" | "seo_agent_api", targetLabel: string) => {
+  const handleRotateToken = async (
+    target: "mcp_server" | "seo_agent_api" | "django_secret_key",
+    targetLabel: string
+  ) => {
     setErrorMessage(null);
     try {
       const res = await authFetch("/api/admin/connections/rotate-token", {
@@ -273,8 +609,117 @@ export default function ApiConnectionsControlPanel() {
       setCopiedToken(false);
       showNotice(data.message || "توکن امنیتی جدید صادر شد.");
       fetchOverview(true);
+      fetchEnvBindings();
     } catch {
       setErrorMessage("خطا در صدور توکن جدید.");
+    }
+  };
+
+  const handleSaveEnvBindings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingBindings(true);
+    setErrorMessage(null);
+    try {
+      const payload: Record<string, unknown> = {
+        adminUsername: envConfig.adminUsername,
+        seoAdminUsername: envConfig.seoAdminUsername,
+        djangoDebug: envConfig.djangoDebug,
+        djangoAllowedHosts: envConfig.djangoAllowedHosts,
+        corsAllowedOrigins: envConfig.corsAllowedOrigins,
+        allowedOrigins: envConfig.allowedOrigins,
+        djangoSuperuserUsername: envConfig.djangoSuperuserUsername,
+        djangoSuperuserEmail: envConfig.djangoSuperuserEmail,
+        djangoUpstreamUrl: envConfig.djangoUpstreamUrl,
+        fastapiUrl: envConfig.fastapiUrl,
+        postgresHost: envConfig.postgresHost,
+        postgresPort: envConfig.postgresPort,
+        postgresDb: envConfig.postgresDb,
+        postgresUser: envConfig.postgresUser,
+      };
+      if (adminPasswordInput.trim() && !envConfig.adminPasswordLockedInEnv) {
+        payload.adminPassword = adminPasswordInput.trim();
+      }
+      if (seoAdminPasswordInput.trim() && !envConfig.seoAdminPasswordLockedInEnv) {
+        payload.seoAdminPassword = seoAdminPasswordInput.trim();
+      }
+      if (djangoSuperPasswordInput.trim()) {
+        payload.djangoSuperuserPassword = djangoSuperPasswordInput.trim();
+      }
+
+      const res = await authFetch("/api/admin/connections/env-bindings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setErrorMessage(data?.error || "ذخیره تنظیمات اتصال سرویس‌ها ناموفق بود.");
+        return;
+      }
+      if (Array.isArray(data.items)) setEnvItems(data.items);
+      if (data.config) setEnvConfig(data.config);
+      setAdminPasswordInput("");
+      setSeoAdminPasswordInput("");
+      setDjangoSuperPasswordInput("");
+      showNotice(data.message || "تنظیمات اتصال سرویس‌ها با موفقیت ذخیره شد.");
+      fetchOverview(true);
+    } catch {
+      setErrorMessage("خطا در ارتباط با سرور هنگام ذخیره تنظیمات سرویس‌ها.");
+    } finally {
+      setIsSavingBindings(false);
+    }
+  };
+
+  const handleTestEnvBindings = async () => {
+    setIsTestingBindings(true);
+    setErrorMessage(null);
+    try {
+      const res = await authFetch("/api/admin/connections/env-bindings/test", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setErrorMessage(data?.error || "بررسی زنده سرویس‌ها ناموفق بود.");
+        return;
+      }
+      setBindingTests(Array.isArray(data.results) ? data.results : []);
+      setBindingTestedAt(data.testedAt || null);
+      showNotice("تست اتصال سرویس‌های کلیدی و متغیرهای درگاه انجام شد.");
+    } catch {
+      setErrorMessage("خطا در برقراری ارتباط برای تست سرویس‌ها.");
+    } finally {
+      setIsTestingBindings(false);
+    }
+  };
+
+  const handleCopyEnvTemplate = async () => {
+    const lines = [
+      `# Shemron Tasisat API & Service Bindings`,
+      `ADMIN_USERNAME=${envConfig.adminUsername}`,
+      `ADMIN_PASSWORD=<SET_SECURE_PASSWORD>`,
+      `SEO_ADMIN_USERNAME=${envConfig.seoAdminUsername}`,
+      `SEO_ADMIN_PASSWORD=<SET_SECURE_PASSWORD>`,
+      `SEO_AGENT_API_KEY=<ROTATE_OR_SET_IN_SECRETS>`,
+      `MCP_SERVER_TOKEN=<ROTATE_OR_SET_IN_SECRETS>`,
+      `DJANGO_SECRET_KEY=<ROTATE_OR_SET_IN_SECRETS>`,
+      `DJANGO_DEBUG=${envConfig.djangoDebug ? "True" : "False"}`,
+      `DJANGO_ALLOWED_HOSTS=${envConfig.djangoAllowedHosts}`,
+      `CORS_ALLOWED_ORIGINS=${envConfig.corsAllowedOrigins || window.location.origin}`,
+      `ALLOWED_ORIGINS=${envConfig.allowedOrigins || window.location.origin}`,
+      `DJANGO_SUPERUSER_USERNAME=${envConfig.djangoSuperuserUsername}`,
+      `DJANGO_SUPERUSER_EMAIL=${envConfig.djangoSuperuserEmail}`,
+      `DJANGO_SUPERUSER_PASSWORD=<SET_SECURE_PASSWORD>`,
+      `POSTGRES_DB=${envConfig.postgresDb}`,
+      `POSTGRES_USER=${envConfig.postgresUser}`,
+      `POSTGRES_PASSWORD=<SET_IN_SECRETS>`,
+      ...(envConfig.djangoUpstreamUrl ? [`DJANGO_API_URL=${envConfig.djangoUpstreamUrl}`] : []),
+      ...(envConfig.fastapiUrl ? [`FASTAPI_URL=${envConfig.fastapiUrl}`] : []),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedEnvTemplate(true);
+      setTimeout(() => setCopiedEnvTemplate(false), 2500);
+      showNotice("الگوی استاندارد .env (بدون مقادیر حساس) در کلیپ‌بورد کپی شد.");
+    } catch {
+      showNotice("کپی خودکار انجام نشد.");
     }
   };
 
@@ -443,7 +888,22 @@ export default function ApiConnectionsControlPanel() {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={() => fetchOverview(false)}
+            onClick={() => {
+              resetCustomApiForm();
+              setActiveSection("custom_apis");
+            }}
+            className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#183142] border border-slate-700 dark:border-[#88A5B7]/40 hover:opacity-90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          >
+            <Plus className="w-4 h-4 text-[#F4B044]" />
+            <span>گذاشتن API جدید</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              fetchOverview(false);
+              fetchEnvBindings();
+            }}
             disabled={isLoading}
             className="px-4 py-2 rounded-xl border border-slate-300 dark:border-[#88A5B7]/30 bg-slate-50 dark:bg-[#183142] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#234358] text-xs font-bold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
@@ -624,6 +1084,19 @@ export default function ApiConnectionsControlPanel() {
       <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-[#0e1e29] rounded-xl border border-slate-200 dark:border-[#88A5B7]/20">
         <button
           type="button"
+          onClick={() => setActiveSection("custom_apis")}
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
+            activeSection === "custom_apis"
+              ? "bg-white dark:bg-[#183142] text-slate-900 dark:text-white shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <Plus className="w-4 h-4 text-[#E0680E]" />
+          <span>گذاشتن / برداشتن API ({customApis.length})</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveSection("gateways")}
           className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
             activeSection === "gateways"
@@ -650,6 +1123,19 @@ export default function ApiConnectionsControlPanel() {
 
         <button
           type="button"
+          onClick={() => setActiveSection("bindings")}
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
+            activeSection === "bindings"
+              ? "bg-white dark:bg-[#183142] text-slate-900 dark:text-white shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <Server className="w-4 h-4 text-amber-500" />
+          <span>اتصال متغیرها و سرویس‌های سرور (۱۷ کلید)</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveSection("explorer")}
           className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
             activeSection === "explorer"
@@ -661,6 +1147,382 @@ export default function ApiConnectionsControlPanel() {
           <span>تست‌کننده API و لاگ زنده ترافیک</span>
         </button>
       </div>
+
+      {/* SECTION 0: ADD / EDIT / TEST / REMOVE CUSTOM APIS */}
+      {activeSection === "custom_apis" && (
+        <div className="space-y-6">
+          {/* Add / Edit API Form */}
+          <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 p-5 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-[#88A5B7]/15 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <PlugZap className="w-4 h-4 text-[#E0680E]" />
+                  <span>
+                    {editingCustomApiId
+                      ? "ویرایش اتصال API انتخاب‌شده"
+                      : "گذاشتن (افزودن) API جدید به سایت"}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#88A5B7] mt-0.5">
+                  آدرس و کلید API سرویس‌های بیرونی (درگاه پرداخت، پیامک، CRM، حسابداری یا میکروسرویس دلخواه) را وارد کنید تا متصل شوند و هر زمان خواستید آن را ویرایش یا حذف کنید.
+                </p>
+              </div>
+
+              {!editingCustomApiId && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-1">الگوی آماده:</span>
+                  {CUSTOM_API_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setCustomApiName(preset.name);
+                        setCustomApiCategory(preset.category);
+                        setCustomApiUrl(preset.baseUrl);
+                        setCustomApiHealthPath(preset.healthPath);
+                        setCustomApiMethod(preset.method);
+                        setCustomApiAuthType(preset.authType);
+                        setCustomApiHeaderName(preset.authHeaderName);
+                        setCustomApiDescription(preset.description);
+                        setCustomApiSecret("");
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#0e1e29] hover:bg-slate-200 dark:hover:bg-[#183142] text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveCustomApi} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    نام سرویس / API
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customApiName}
+                    onChange={(e) => setCustomApiName(e.target.value)}
+                    placeholder="مثلاً: درگاه پرداخت زرین‌پال یا وب‌سرویس پیامک"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    نوع / دسته‌بندی سرویس
+                  </label>
+                  <select
+                    value={customApiCategory}
+                    onChange={(e) => setCustomApiCategory(e.target.value as CustomApiCategory)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs text-slate-900 dark:text-white"
+                  >
+                    {Object.entries(CUSTOM_API_CATEGORY_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    آدرس پایه API (Base URL)
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    dir="ltr"
+                    value={customApiUrl}
+                    onChange={(e) => setCustomApiUrl(e.target.value)}
+                    placeholder="https://api.example.com"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    مسیر تست اتصال (اختیاری)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={customApiHealthPath}
+                    onChange={(e) => setCustomApiHealthPath(e.target.value)}
+                    placeholder="/v1/health یا /status"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    روش ارسال تست (HTTP Method)
+                  </label>
+                  <select
+                    dir="ltr"
+                    value={customApiMethod}
+                    onChange={(e) => setCustomApiMethod(e.target.value as "GET" | "POST" | "HEAD")}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                  >
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                    <option value="HEAD">HEAD</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    روش احراز هویت (Authentication)
+                  </label>
+                  <select
+                    value={customApiAuthType}
+                    onChange={(e) => setCustomApiAuthType(e.target.value as CustomApiAuthType)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs text-slate-900 dark:text-white"
+                  >
+                    <option value="bearer">توکن Bearer (Authorization: Bearer)</option>
+                    <option value="api_key_header">هدر اختصاصی کلید (X-API-Key و مشابه)</option>
+                    <option value="basic">احراز هویت Basic</option>
+                    <option value="none">بدون کلید (عمومی)</option>
+                  </select>
+                </div>
+
+                {customApiAuthType === "api_key_header" && (
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                      نام هدر کلید (Header Name)
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      required
+                      value={customApiHeaderName}
+                      onChange={(e) => setCustomApiHeaderName(e.target.value)}
+                      placeholder="X-API-Key"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                )}
+
+                {customApiAuthType !== "none" && (
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                      کلید یا توکن API {editingCustomApiId ? "(برای تغییر وارد کنید)" : ""}
+                    </label>
+                    <div className="relative flex items-center">
+                      <input
+                        type={showCustomApiSecret ? "text" : "password"}
+                        dir="ltr"
+                        required={!editingCustomApiId}
+                        value={customApiSecret}
+                        onChange={(e) => setCustomApiSecret(e.target.value)}
+                        placeholder={
+                          editingCustomApiId
+                            ? "در صورت خالی بودن، کلید فعلی حفظ می‌شود"
+                            : "کلید API یا توکن سرویس را اینجا بگذارید"
+                        }
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomApiSecret((v) => !v)}
+                        className="absolute left-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                        title={showCustomApiSecret ? "مخفی کردن" : "نمایش هنگام تایپ"}
+                      >
+                        {showCustomApiSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-1 md:col-span-2 lg:col-span-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    توضیح کاربرد (اختیاری)
+                  </label>
+                  <input
+                    type="text"
+                    value={customApiDescription}
+                    onChange={(e) => setCustomApiDescription(e.target.value)}
+                    placeholder="مثلاً: ثبت خودکار فاکتور در نرم‌افزار مالی"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  کلیدهای واردشده فقط در سمت سرور نگهداری می‌شوند و پس از ثبت به مرورگر بازگردانده نمی‌شوند.
+                </span>
+                <div className="flex items-center gap-2">
+                  {editingCustomApiId && (
+                    <button
+                      type="button"
+                      onClick={resetCustomApiForm}
+                      className="px-4 py-2 rounded-xl border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#183142] cursor-pointer"
+                    >
+                      انصراف از ویرایش
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={isSavingCustomApi}
+                    className="px-5 py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    {editingCustomApiId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    <span>
+                      {isSavingCustomApi
+                        ? "در حال ذخیره..."
+                        : editingCustomApiId
+                        ? "ذخیره تغییرات API"
+                        : "گذاشتن و اتصال API"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          {/* Connected APIs List (Test, Toggle, Edit, Remove) */}
+          <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-[#88A5B7]/15 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                  لیست APIهای اضافه‌شده (تست، ویرایش، توقف یا برداشتن)
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                  هر API که به سایت اضافه کنید در این جدول قرار می‌گیرد و با یک کلیک می‌توانید آن را تست، متوقف یا کاملاً از سیستم بردارید.
+                </p>
+              </div>
+              <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-[#88A5B7]">
+                {customApis.filter((c) => c.enabled).length} فعال از {customApis.length}
+              </span>
+            </div>
+
+            {customApis.length === 0 ? (
+              <div className="p-8 text-center space-y-2">
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                  هنوز هیچ API دلخواهی به پنل اضافه نشده است
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  از فرم بالا یا الگوهای آماده (درگاه پرداخت، پیامک، CRM یا سرویس اختصاصی) برای گذاشتن اولین API استفاده کنید.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-right border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-[#0e1e29] text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] border-b border-slate-200 dark:border-[#88A5B7]/15">
+                      <th className="py-3 px-4">نام سرویس و دسته</th>
+                      <th className="py-3 px-4">آدرس اتصال (Endpoint)</th>
+                      <th className="py-3 px-4">احراز هویت و کلید</th>
+                      <th className="py-3 px-4">وضعیت و آخرین تست</th>
+                      <th className="py-3 px-4">عملیات (تست / ویرایش / برداشتن)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-[#88A5B7]/15">
+                    {customApis.map((api) => (
+                      <tr key={api.id} className="hover:bg-slate-50/70 dark:hover:bg-[#183142]/40">
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-slate-900 dark:text-white">{api.name}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {CUSTOM_API_CATEGORY_LABELS[api.category] || api.category}
+                            {api.description ? ` · ${api.description}` : ""}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-[11px] dir-ltr text-right text-slate-700 dark:text-slate-200">
+                          <div>{api.baseUrl}{api.healthPath}</div>
+                          <div className="text-slate-400">{api.method}</div>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                          <div>
+                            {api.authType === "none"
+                              ? "بدون کلید"
+                              : api.authType === "bearer"
+                              ? "Bearer Token"
+                              : api.authType === "basic"
+                              ? "Basic Auth"
+                              : api.authHeaderName}
+                          </div>
+                          {api.hasSecret && (
+                            <div className="text-emerald-600 dark:text-emerald-400 dir-ltr text-right">
+                              {api.secretPreview}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="font-bold">
+                            {api.enabled ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                فعال
+                              </span>
+                            ) : (
+                              <span className="text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
+                                <XCircle className="w-3.5 h-3.5" />
+                                متوقف
+                              </span>
+                            )}
+                          </div>
+                          {api.lastTestStatus !== null && (
+                            <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                              HTTP {api.lastTestStatus} · {api.lastLatencyMs}ms ({api.lastTestedAt})
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={!api.enabled || testingCustomApiId === api.id}
+                              onClick={() => handleTestCustomApi(api.id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-45 whitespace-nowrap"
+                            >
+                              <Send className="w-3 h-3" />
+                              <span>{testingCustomApiId === api.id ? "تست..." : "تست اتصال"}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleCustomApi(api.id)}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                                api.enabled
+                                  ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20"
+                                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25"
+                              }`}
+                            >
+                              {api.enabled ? "توقف" : "فعال"}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => startEditCustomApi(api)}
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#88A5B7]/30 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#183142] text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                              <span>ویرایش</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomApi(api.id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>برداشتن API</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* SECTION 1: API ROUTE GROUPS & GLOBAL GATEWAY POLICIES */}
       {activeSection === "gateways" && (
@@ -1095,6 +1957,530 @@ export default function ApiConnectionsControlPanel() {
                 </table>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 2.5: 17-KEY SERVER & SERVICE BINDINGS */}
+      {activeSection === "bindings" && (
+        <div className="space-y-6">
+          {/* Action Toolbar */}
+          <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Server className="w-4 h-4 text-[#E0680E]" />
+                <span>اتصال و پیکربندی ۱۷ متغیر و سرویس هسته (Admin · Django · PostgreSQL · MCP · CORS)</span>
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                تنظیم مستقیم شناسه‌های مدیریتی، دامنه‌های مجاز CORS، اتصال PostgreSQL و تولید/چرخش توکن‌های امنیتی سرور بدون خروج از پنل.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleCopyEnvTemplate}
+                className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#183142] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {copiedEnvTemplate ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedEnvTemplate ? "کپی شد" : "کپی الگوی .env"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleTestEnvBindings}
+                disabled={isTestingBindings}
+                className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#E0680E] hover:opacity-90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Activity className={`w-3.5 h-3.5 ${isTestingBindings ? "animate-spin" : ""}`} />
+                <span>{isTestingBindings ? "در حال بررسی..." : "تست اتصال سرویس‌ها"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Live Service Verification Results */}
+          {bindingTests && (
+            <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#88A5B7]/15 pb-2.5">
+                <span className="text-xs font-black text-slate-900 dark:text-white">
+                  نتیجه بررسی زنده سرویس‌های متصل ({bindingTestedAt || "هم‌اکنون"})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBindingTests(null)}
+                  className="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                >
+                  بستن
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {bindingTests.map((t) => (
+                  <div
+                    key={t.id}
+                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-200 dark:border-[#88A5B7]/20 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">{t.title}</span>
+                      <span
+                        className={`text-[11px] font-bold font-mono shrink-0 ${
+                          t.ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                        }`}
+                      >
+                        {t.statusText}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{t.detail}</p>
+                    <div className="text-[10px] font-mono tabular-nums text-slate-400 dir-ltr text-left">
+                      {t.latencyMs} ms
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Interactive Configuration Form */}
+          <form onSubmit={handleSaveEnvBindings} className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Group 1: Admin & SEO Admin Auth */}
+              <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 p-5 space-y-4">
+                <div className="border-b border-slate-200 dark:border-[#88A5B7]/15 pb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#E0680E]" />
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                      حساب‌های مدیریتی و احراز هویت
+                    </h4>
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-500 dark:text-[#88A5B7]">ADMIN & SEO_ADMIN</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      ADMIN_USERNAME
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={envConfig.adminUsername}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, adminUsername: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      ADMIN_PASSWORD
+                    </label>
+                    <input
+                      type="password"
+                      dir="ltr"
+                      disabled={envConfig.adminPasswordLockedInEnv}
+                      value={adminPasswordInput}
+                      onChange={(e) => setAdminPasswordInput(e.target.value)}
+                      placeholder={
+                        envConfig.adminPasswordLockedInEnv
+                          ? "قفل‌شده در Secrets محیط"
+                          : "تغییر رمز (حداقل ۸ کاراکتر)"
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white disabled:opacity-55"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      SEO_ADMIN_USERNAME
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={envConfig.seoAdminUsername}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, seoAdminUsername: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      SEO_ADMIN_PASSWORD
+                    </label>
+                    <input
+                      type="password"
+                      dir="ltr"
+                      disabled={envConfig.seoAdminPasswordLockedInEnv}
+                      value={seoAdminPasswordInput}
+                      onChange={(e) => setSeoAdminPasswordInput(e.target.value)}
+                      placeholder={
+                        envConfig.seoAdminPasswordLockedInEnv
+                          ? "قفل‌شده در Secrets محیط"
+                          : "تنظیم یا تغییر رمز مدیر سئو"
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white disabled:opacity-55"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Group 2: AI Keys & CORS / Upstream Bridges */}
+              <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 p-5 space-y-4">
+                <div className="border-b border-slate-200 dark:border-[#88A5B7]/15 pb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-emerald-500" />
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                      کلیدهای AI، سرور MCP و دامنه‌های مجاز (CORS)
+                    </h4>
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-500 dark:text-[#88A5B7]">MCP · SEO · CORS</span>
+                </div>
+
+                <div className="space-y-3.5">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      ALLOWED_ORIGINS
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={envConfig.allowedOrigins}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, allowedOrigins: e.target.value }))}
+                      placeholder="https://shemrontasisat.ir, https://www.shemrontasisat.ir"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      FASTAPI_URL
+                    </label>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={envConfig.fastapiUrl}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, fastapiUrl: e.target.value }))}
+                      placeholder="https://ai-gateway.example.com (اختیاری)"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleRotateToken("seo_agent_api", "SEO_AGENT_API_KEY")}
+                      className="px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>تولید کلید جدید SEO_AGENT_API_KEY</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRotateToken("mcp_server", "MCP_SERVER_TOKEN")}
+                      className="px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>تولید توکن جدید MCP_SERVER_TOKEN</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Group 3: Django 5.2 DRF */}
+              <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 p-5 space-y-4">
+                <div className="border-b border-slate-200 dark:border-[#88A5B7]/15 pb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <PlugZap className="w-4 h-4 text-blue-500" />
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                      اتصال هسته Django 5.2 DRF و سوپریوزر
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRotateToken("django_secret_key", "DJANGO_SECRET_KEY")}
+                    className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                  >
+                    تولید DJANGO_SECRET_KEY
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      DJANGO_ALLOWED_HOSTS
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={envConfig.djangoAllowedHosts}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, djangoAllowedHosts: e.target.value }))}
+                      placeholder="localhost, 127.0.0.1, shemrontasisat.ir"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      CORS_ALLOWED_ORIGINS
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={envConfig.corsAllowedOrigins}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, corsAllowedOrigins: e.target.value }))}
+                      placeholder="https://shemrontasisat.ir"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      DJANGO_SUPERUSER_USERNAME
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={envConfig.djangoSuperuserUsername}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, djangoSuperuserUsername: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      DJANGO_SUPERUSER_EMAIL
+                    </label>
+                    <input
+                      type="email"
+                      dir="ltr"
+                      value={envConfig.djangoSuperuserEmail}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, djangoSuperuserEmail: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      DJANGO_SUPERUSER_PASSWORD
+                    </label>
+                    <input
+                      type="password"
+                      dir="ltr"
+                      value={djangoSuperPasswordInput}
+                      onChange={(e) => setDjangoSuperPasswordInput(e.target.value)}
+                      placeholder="تنظیم رمز (حداقل ۸ کاراکتر)"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                      DJANGO_API_URL (بیرونی)
+                    </label>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={envConfig.djangoUpstreamUrl}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, djangoUpstreamUrl: e.target.value }))}
+                      placeholder="https://api.shemrontasisat.ir (اختیاری)"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <label className="sm:col-span-2 p-3 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-200 dark:border-[#88A5B7]/20 flex items-center justify-between cursor-pointer">
+                    <div>
+                      <span className="text-xs font-bold text-slate-900 dark:text-white font-mono">DJANGO_DEBUG</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                        در محیط عملیاتی توصیه می‌شود غیرفعال (False) بماند.
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={envConfig.djangoDebug}
+                      onChange={(e) => setEnvConfig((prev) => ({ ...prev, djangoDebug: e.target.checked }))}
+                      className="w-4 h-4 accent-[#E0680E] cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Group 4: PostgreSQL Database */}
+              <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 p-5 space-y-4 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="border-b border-slate-200 dark:border-[#88A5B7]/15 pb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Database className="w-4 h-4 text-sky-500" />
+                      <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                        پایگاه داده PostgreSQL
+                      </h4>
+                    </div>
+                    <span
+                      className={`text-[11px] font-bold ${
+                        envConfig.postgresPasswordConfigured
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-amber-600 dark:text-amber-400"
+                      }`}
+                    >
+                      {envConfig.postgresPasswordConfigured
+                        ? "رمز عبور متصل در Secrets"
+                        : "POSTGRES_PASSWORD در انتظار Secrets"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                        POSTGRES_DB
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={envConfig.postgresDb}
+                        onChange={(e) => setEnvConfig((prev) => ({ ...prev, postgresDb: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                        POSTGRES_USER
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={envConfig.postgresUser}
+                        onChange={(e) => setEnvConfig((prev) => ({ ...prev, postgresUser: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                        POSTGRES_HOST
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={envConfig.postgresHost}
+                        onChange={(e) => setEnvConfig((prev) => ({ ...prev, postgresHost: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block font-mono dir-ltr text-right">
+                        POSTGRES_PORT
+                      </label>
+                      <input
+                        type="number"
+                        dir="ltr"
+                        min={1}
+                        max={65535}
+                        value={envConfig.postgresPort}
+                        onChange={(e) =>
+                          setEnvConfig((prev) => ({ ...prev, postgresPort: Number(e.target.value) || 5432 }))
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-300 dark:border-[#88A5B7]/30 text-xs font-mono tabular-nums text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0e1e29] border border-slate-200 dark:border-[#88A5B7]/20 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    برای امنیت دیتابیس، مقدار <span className="font-mono font-bold">POSTGRES_PASSWORD</span> هرگز به مرورگر ارسال نمی‌شود و فقط از بخش <span className="font-bold">Secrets / Environment</span> سرور خوانده می‌شود.
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={isSavingBindings}
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{isSavingBindings ? "در حال ذخیره و اعمال..." : "ذخیره و اعمال اتصالات سرویس‌ها"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          {/* Complete 17-Variable Live Matrix Table */}
+          <div className="bg-white dark:bg-[#112532] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-[#88A5B7]/15 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                  جدول وضعیت زنده ۱۷ متغیر و کلید اتصال سرویس‌ها
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+                  مقادیر محرمانه به‌صورت خودکار ماسک می‌شوند و تنها وضعیت اتصال و منبع آن‌ها نمایش داده می‌شود.
+                </p>
+              </div>
+              <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-[#88A5B7]">
+                {envItems.filter((i) => i.connected).length} / {envItems.length || 17} متصل
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-right border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-[#0e1e29] text-[11px] font-bold text-slate-500 dark:text-[#88A5B7] border-b border-slate-200 dark:border-[#88A5B7]/15">
+                    <th className="py-3 px-4">نام متغیر (Env Key)</th>
+                    <th className="py-3 px-4">کاربرد و سرویس</th>
+                    <th className="py-3 px-4">منبع</th>
+                    <th className="py-3 px-4">مقدار / پیش‌نمایش امن</th>
+                    <th className="py-3 px-4">وضعیت / اقدام</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-[#88A5B7]/15">
+                  {envItems.map((item) => {
+                    const sourceText =
+                      item.source === "env"
+                        ? "Secrets محیط"
+                        : item.source === "runtime"
+                        ? "تنظیم‌شده در پنل"
+                        : item.source === "ephemeral"
+                        ? "توکن موقت نشست"
+                        : item.source === "default"
+                        ? "پیش‌فرض سرور"
+                        : "تنظیم‌نشده";
+                    return (
+                      <tr key={item.envKey} className="hover:bg-slate-50/70 dark:hover:bg-[#183142]/40">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white dir-ltr text-right">
+                          {item.envKey}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-800 dark:text-slate-100">{item.label}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">{item.description}</div>
+                        </td>
+                        <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">{sourceText}</td>
+                        <td className="py-3 px-4 font-mono text-[11px] dir-ltr text-right text-slate-600 dark:text-slate-300">
+                          {item.isSecret ? item.maskedPreview || "••••••••" : item.value || "—"}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            {item.connected ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-bold inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                متصل
+                              </span>
+                            ) : (
+                              <span className="text-amber-600 dark:text-amber-400 font-bold inline-flex items-center gap-1">
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                نیازمند تنظیم
+                              </span>
+                            )}
+                            {item.canRotate && item.rotateTarget && (
+                              <button
+                                type="button"
+                                onClick={() => handleRotateToken(item.rotateTarget!, item.envKey)}
+                                className="px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-[11px] font-bold cursor-pointer"
+                              >
+                                چرخش کلید
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

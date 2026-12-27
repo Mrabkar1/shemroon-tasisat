@@ -13,6 +13,7 @@ import {
   isSafeExternalUrl,
   setRuntimeSeoAgentKeyOverride,
   getConfiguredSeoAgentKey,
+  isRuntimeSeoAgentKeyOverridden,
 } from "./seo";
 import { maintenanceBookingsDb } from "./src/db/maintenanceBookingsDb";
 
@@ -62,6 +63,69 @@ function resolveSafeBaseUrl(req: Request): string {
 // Dynamic Host Detection for SEO Canonical URLs, Sitemap & AEO links
 app.use((req: Request, res: Response, next: NextFunction) => {
   seoEngine.setBaseUrl(resolveSafeBaseUrl(req));
+  next();
+});
+
+// Runtime Service Connection & Env Bindings Registry (secrets are never persisted in plaintext or returned)
+const runtimeServiceBindings = {
+  adminUsername: (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase(),
+  seoAdminUsername: (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase(),
+  djangoDebug: ["true", "1", "yes"].includes(String(process.env.DJANGO_DEBUG || "False").trim().toLowerCase()),
+  djangoAllowedHosts: (process.env.DJANGO_ALLOWED_HOSTS || "localhost,127.0.0.1").trim(),
+  corsAllowedOrigins: (process.env.CORS_ALLOWED_ORIGINS || "http://localhost:3000").trim(),
+  allowedOrigins: (process.env.ALLOWED_ORIGINS || "http://localhost:3000").trim(),
+  djangoSuperuserUsername: (process.env.DJANGO_SUPERUSER_USERNAME || "admin").trim(),
+  djangoSuperuserEmail: (process.env.DJANGO_SUPERUSER_EMAIL || "admin@shemron-tasisat.ir").trim(),
+  djangoUpstreamUrl: (process.env.DJANGO_API_URL || "").trim(),
+  fastapiUrl: (process.env.FASTAPI_URL || "").trim(),
+  postgresHost: (process.env.POSTGRES_HOST || "db").trim(),
+  postgresPort: Math.min(65535, Math.max(1, Number(process.env.POSTGRES_PORT || 5432) || 5432)),
+  postgresDb: (process.env.POSTGRES_DB || "shemron_db").trim(),
+  postgresUser: (process.env.POSTGRES_USER || "shemron_user").trim(),
+  runtimeDjangoSecretKey: null as string | null,
+  djangoSuperuserPasswordHash: null as string | null,
+};
+
+function getCombinedCorsAllowlist(): Set<string> {
+  const combined = `${runtimeServiceBindings.allowedOrigins},${runtimeServiceBindings.corsAllowedOrigins}`;
+  const set = new Set<string>();
+  for (const entry of combined.split(",")) {
+    const clean = entry.trim().replace(/\/+$/, "");
+    if (clean && clean !== "*") {
+      try {
+        const parsed = new URL(clean);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          set.add(parsed.origin);
+        }
+      } catch {
+        // Ignore invalid origin entries
+      }
+    }
+  }
+  return set;
+}
+
+// Strict Origin-Checked CORS Middleware (reflects explicit allowlist origins only, never wildcard '*')
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const origin = req.headers.origin;
+  if (typeof origin === "string" && origin.trim()) {
+    const normalizedOrigin = origin.trim().replace(/\/+$/, "");
+    const selfOrigin = resolveSafeBaseUrl(req);
+    const allowlist = getCombinedCorsAllowlist();
+    if (normalizedOrigin === selfOrigin || allowlist.has(normalizedOrigin)) {
+      res.setHeader("Access-Control-Allow-Origin", normalizedOrigin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Agent-Api-Key, X-SEO-Agent-Token, X-MCP-Token, X-Requested-With"
+      );
+      if (req.method === "OPTIONS") {
+        return res.status(204).end();
+      }
+    }
+  }
   next();
 });
 
@@ -633,8 +697,8 @@ registerSeoAdminSessionVerifier((token: string) => {
 
 // Setup status & atomic first-run admin claim routes (prevents hardcoded credentials while preserving preview usability)
 app.get("/api/auth/setup-status", (_req: Request, res: Response) => {
-  const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
-  const seoAdminUsernameEnv = (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase();
+  const adminUsernameEnv = runtimeServiceBindings.adminUsername;
+  const seoAdminUsernameEnv = runtimeServiceBindings.seoAdminUsername;
   return res.json({
     success: true,
     adminConfigured: isAdminConfigured(),
@@ -663,7 +727,7 @@ app.post("/api/auth/claim-admin", authLoginLimiter, (req: Request, res: Response
         error: "حساب مدیر سئو قبلاً راه‌اندازی شده است.",
       });
     }
-    const seoAdminUsernameEnv = (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase();
+    const seoAdminUsernameEnv = runtimeServiceBindings.seoAdminUsername;
     if (usernameInput && usernameInput !== seoAdminUsernameEnv) {
       return res.status(400).json({
         success: false,
@@ -703,7 +767,7 @@ app.post("/api/auth/claim-admin", authLoginLimiter, (req: Request, res: Response
     });
   }
 
-  const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
+  const adminUsernameEnv = runtimeServiceBindings.adminUsername;
   if (usernameInput && usernameInput !== adminUsernameEnv && usernameInput !== "mr1.abkar@gmail.com") {
     return res.status(400).json({
       success: false,
@@ -747,7 +811,7 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
   const trimmedPassword = normalizeDigitsToEnglish(String(password).trim());
 
   // 1. SEO ADMIN ACCESS
-  const seoAdminUsernameEnv = (process.env.SEO_ADMIN_USERNAME || "admin").trim().toLowerCase();
+  const seoAdminUsernameEnv = runtimeServiceBindings.seoAdminUsername;
   if (trimmedUsername.toLowerCase() === seoAdminUsernameEnv) {
     if (!isSeoAdminConfigured()) {
       return res.status(409).json({
@@ -790,7 +854,7 @@ app.post(["/api/auth/login", "/api/admin/login"], authLoginLimiter, (req: Reques
   }
 
   // 2. SENIOR SYSTEM ADMIN ACCESS
-  const adminUsernameEnv = (process.env.ADMIN_USERNAME || "mr.abkar").trim().toLowerCase();
+  const adminUsernameEnv = runtimeServiceBindings.adminUsername;
   if (
     trimmedUsername.toLowerCase() === adminUsernameEnv ||
     trimmedUsername.toLowerCase() === "mr1.abkar@gmail.com"
@@ -6714,7 +6778,17 @@ app.get("/api/django/health", (req: Request, res: Response) => {
   return res.json({
     status: "healthy",
     framework: "Django 5.2.18 + Django REST Framework",
-    orm_database: "SQLite / PostgreSQL Ready (Shemron Core DB)",
+    orm_database: process.env.POSTGRES_PASSWORD?.trim()
+      ? `PostgreSQL (${runtimeServiceBindings.postgresDb}) / SQLite Ready`
+      : "SQLite / PostgreSQL Ready (Shemron Core DB)",
+    django_debug: runtimeServiceBindings.djangoDebug,
+    django_allowed_hosts: runtimeServiceBindings.djangoAllowedHosts.split(",").map((h) => h.trim()).filter(Boolean),
+    cors_allowed_origins_count: getCombinedCorsAllowlist().size,
+    postgres_db: runtimeServiceBindings.postgresDb,
+    postgres_user: runtimeServiceBindings.postgresUser,
+    postgres_password_configured: Boolean(process.env.POSTGRES_PASSWORD?.trim()),
+    django_secret_configured: Boolean(process.env.DJANGO_SECRET_KEY?.trim() || runtimeServiceBindings.runtimeDjangoSecretKey),
+    django_upstream_url: runtimeServiceBindings.djangoUpstreamUrl || null,
     models_summary: {
       products_count: serverProducts.length,
       orders_count: orders.length,
@@ -7007,6 +7081,88 @@ interface WebhookTarget {
 }
 
 const webhookTargets: WebhookTarget[] = [];
+
+type CustomApiCategory = "payment" | "sms" | "crm" | "marketplace" | "analytics" | "microservice" | "custom";
+type CustomApiAuthType = "none" | "bearer" | "api_key_header" | "basic";
+
+interface CustomApiConnection {
+  id: string;
+  name: string;
+  category: CustomApiCategory;
+  baseUrl: string;
+  healthPath: string;
+  method: "GET" | "POST" | "HEAD";
+  authType: CustomApiAuthType;
+  authHeaderName: string;
+  apiSecret: string;
+  description: string;
+  enabled: boolean;
+  lastTestStatus: number | null;
+  lastTestOk: boolean | null;
+  lastLatencyMs: number | null;
+  lastTestedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const customApiConnections: CustomApiConnection[] = [];
+
+const FORBIDDEN_CUSTOM_HEADERS = new Set([
+  "host",
+  "content-length",
+  "transfer-encoding",
+  "connection",
+  "cookie",
+  "set-cookie",
+  "upgrade",
+]);
+
+function serializeCustomApi(item: CustomApiConnection) {
+  const secretLen = item.apiSecret.length;
+  const secretPreview =
+    secretLen === 0
+      ? ""
+      : secretLen >= 8
+      ? `••••${item.apiSecret.slice(-4)}`
+      : "••••••••";
+  return {
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    baseUrl: item.baseUrl,
+    healthPath: item.healthPath,
+    method: item.method,
+    authType: item.authType,
+    authHeaderName: item.authHeaderName,
+    hasSecret: secretLen > 0,
+    secretPreview,
+    description: item.description,
+    enabled: item.enabled,
+    lastTestStatus: item.lastTestStatus,
+    lastTestOk: item.lastTestOk,
+    lastLatencyMs: item.lastLatencyMs,
+    lastTestedAt: item.lastTestedAt,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+function sanitizeCustomHeaderName(raw: unknown, fallback = "X-API-Key"): string | null {
+  const clean = String(raw || fallback).trim();
+  if (!/^[a-zA-Z0-9-]{2,64}$/.test(clean)) return null;
+  if (FORBIDDEN_CUSTOM_HEADERS.has(clean.toLowerCase())) return null;
+  return clean;
+}
+
+function sanitizeHealthPath(raw: unknown): string | null {
+  const clean = String(raw || "").trim();
+  if (!clean) return "";
+  if (/[\r\n@\\]/.test(clean) || clean.includes("..")) return null;
+  const normalized = clean.startsWith("/") ? clean : `/${clean}`;
+  if (normalized.startsWith("//")) return null;
+  return normalized.slice(0, 160);
+}
+
 const externalConnectorStates = {
   geminiEnabled: Boolean(ai),
   djangoBridgeEnabled: true,
@@ -7106,6 +7262,7 @@ app.get("/api/admin/connections/overview", ...requireAdmin, (req: Request, res: 
       },
     ],
     webhooks: webhookTargets,
+    customApis: customApiConnections.map(serializeCustomApi),
     recentLogs: recentApiTrafficLogs,
   });
 });
@@ -7212,6 +7369,19 @@ app.post("/api/admin/connections/rotate-token", ...requireAdmin, (req: Request, 
       newToken: nextToken,
       tokenPreview: `${nextToken.slice(0, 4)}...${nextToken.slice(-4)}`,
       message: "کلید جدید ایجنت سئو صادر شد. این کلید فقط یک بار نمایش داده می‌شود.",
+    });
+  }
+
+  if (target === "django_secret_key") {
+    const djangoKey = `django-insecure-${crypto.randomBytes(32).toString("hex")}`;
+    runtimeServiceBindings.runtimeDjangoSecretKey = djangoKey;
+    recordAdminAuditLog("DJANGO_SECRET_KEY_ROTATED", "تولید کلید امنیتی جدید برای Django 5.2 از پنل اتصالات");
+    return res.json({
+      success: true,
+      target,
+      newToken: djangoKey,
+      tokenPreview: `${djangoKey.slice(0, 8)}...${djangoKey.slice(-4)}`,
+      message: "کلید جدید DJANGO_SECRET_KEY تولید شد. برای پایداری پس از ریستارت، در Secrets سرور هم ثبت کنید.",
     });
   }
 
@@ -7345,6 +7515,889 @@ app.post("/api/admin/connections/webhooks/:id/test", ...requireAdmin, async (req
 app.post("/api/admin/connections/clear-logs", ...requireAdmin, (_req: Request, res: Response) => {
   recentApiTrafficLogs.length = 0;
   return res.json({ success: true });
+});
+
+function buildEnvBindingsPayload() {
+  const seoKey = getConfiguredSeoAgentKey();
+  const activeDjangoSecret = process.env.DJANGO_SECRET_KEY?.trim() || runtimeServiceBindings.runtimeDjangoSecretKey;
+
+  const items = [
+    // 1. AI Agents & Protocol Tokens
+    {
+      envKey: "SEO_AGENT_API_KEY",
+      category: "ai_agents_mcp",
+      label: "کلید دسترسی ایجنت سئو",
+      description: "احراز هویت مسیرهای /api/seo/agent/* با هدر Bearer یا X-Agent-Api-Key",
+      isSecret: true,
+      source: isRuntimeSeoAgentKeyOverridden()
+        ? "runtime"
+        : process.env.SEO_AGENT_API_KEY?.trim()
+        ? "env"
+        : "ephemeral",
+      connected: true,
+      maskedPreview: `${seoKey.slice(0, 4)}...${seoKey.slice(-4)}`,
+      canRotate: true,
+      rotateTarget: "seo_agent_api",
+    },
+    {
+      envKey: "MCP_SERVER_TOKEN",
+      category: "ai_agents_mcp",
+      label: "توکن سرور ابزارهای MCP",
+      description: "اتصال کلاینت‌های هوش مصنوعی و JSON-RPC به /api/mcp",
+      isSecret: true,
+      source: MCP_TOKEN_CONFIGURED_FROM_ENV
+        ? process.env.MCP_SERVER_TOKEN?.trim()
+          ? "env"
+          : "runtime"
+        : "ephemeral",
+      connected: true,
+      maskedPreview: `${MCP_SERVER_TOKEN.slice(0, 4)}...${MCP_SERVER_TOKEN.slice(-4)}`,
+      canRotate: true,
+      rotateTarget: "mcp_server",
+    },
+    // 2. Admin & Auth Access
+    {
+      envKey: "ADMIN_USERNAME",
+      category: "auth_admin",
+      label: "نام کاربری مدیر ارشد",
+      description: "شناسه ورود به پنل مدیریت و کنترل API",
+      isSecret: false,
+      source: process.env.ADMIN_USERNAME?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.adminUsername),
+      value: runtimeServiceBindings.adminUsername,
+    },
+    {
+      envKey: "ADMIN_PASSWORD",
+      category: "auth_admin",
+      label: "رمز عبور مدیر ارشد",
+      description: "تنظیم‌شده از طریق Secrets یا اولین ورود امن (هش scrypt)",
+      isSecret: true,
+      source: process.env.ADMIN_PASSWORD?.trim()
+        ? "env"
+        : claimedAdminPasswordHash
+        ? "runtime"
+        : "unset",
+      connected: isAdminConfigured(),
+      maskedPreview: isAdminConfigured() ? "••••••••••••" : "تنظیم‌نشده",
+    },
+    {
+      envKey: "SEO_ADMIN_USERNAME",
+      category: "auth_admin",
+      label: "نام کاربری مدیر سئو",
+      description: "شناسه ورود به پنل اختصاصی سئو (AI+MCP)",
+      isSecret: false,
+      source: process.env.SEO_ADMIN_USERNAME?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.seoAdminUsername),
+      value: runtimeServiceBindings.seoAdminUsername,
+    },
+    {
+      envKey: "SEO_ADMIN_PASSWORD",
+      category: "auth_admin",
+      label: "رمز عبور مدیر سئو",
+      description: "تنظیم‌شده از طریق Secrets یا هش امن در نشست سرور",
+      isSecret: true,
+      source: process.env.SEO_ADMIN_PASSWORD?.trim()
+        ? "env"
+        : claimedSeoAdminPasswordHash
+        ? "runtime"
+        : "unset",
+      connected: isSeoAdminConfigured(),
+      maskedPreview: isSeoAdminConfigured() ? "••••••••••••" : "تنظیم‌نشده",
+    },
+    // 3. Django 5.2 DRF & CORS
+    {
+      envKey: "DJANGO_SECRET_KEY",
+      category: "django_drf",
+      label: "کلید امنیتی Django",
+      description: "کلید امضای نشست‌ها و CSRF بک‌اند جنگو ۵.۲",
+      isSecret: true,
+      source: process.env.DJANGO_SECRET_KEY?.trim()
+        ? "env"
+        : runtimeServiceBindings.runtimeDjangoSecretKey
+        ? "runtime"
+        : "unset",
+      connected: Boolean(activeDjangoSecret),
+      maskedPreview: activeDjangoSecret ? `${activeDjangoSecret.slice(0, 6)}...${activeDjangoSecret.slice(-4)}` : "تنظیم‌نشده",
+      canRotate: true,
+      rotateTarget: "django_secret_key",
+    },
+    {
+      envKey: "DJANGO_DEBUG",
+      category: "django_drf",
+      label: "حالت دیباگ جنگو",
+      description: "در محیط عملیاتی باید False باشد",
+      isSecret: false,
+      source: process.env.DJANGO_DEBUG ? "env" : "default",
+      connected: true,
+      value: runtimeServiceBindings.djangoDebug ? "True" : "False",
+    },
+    {
+      envKey: "DJANGO_ALLOWED_HOSTS",
+      category: "django_drf",
+      label: "دامنه‌های مجاز جنگو",
+      description: "فهرست دامنه‌ها و میزبان‌های مجاز برای سرویس DRF",
+      isSecret: false,
+      source: process.env.DJANGO_ALLOWED_HOSTS?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.djangoAllowedHosts),
+      value: runtimeServiceBindings.djangoAllowedHosts,
+    },
+    {
+      envKey: "CORS_ALLOWED_ORIGINS",
+      category: "django_drf",
+      label: "مبداهای مجاز CORS جنگو",
+      description: "آدرس‌های فرانت‌اند مجاز برای ارتباط با درگاه DRF",
+      isSecret: false,
+      source: process.env.CORS_ALLOWED_ORIGINS?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.corsAllowedOrigins),
+      value: runtimeServiceBindings.corsAllowedOrigins,
+    },
+    {
+      envKey: "DJANGO_SUPERUSER_USERNAME",
+      category: "django_drf",
+      label: "نام کاربری سوپریوزر جنگو",
+      description: "حساب مدیر پیش‌فرض در اسکریپت init_superuser",
+      isSecret: false,
+      source: process.env.DJANGO_SUPERUSER_USERNAME?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.djangoSuperuserUsername),
+      value: runtimeServiceBindings.djangoSuperuserUsername,
+    },
+    {
+      envKey: "DJANGO_SUPERUSER_EMAIL",
+      category: "django_drf",
+      label: "ایمیل سوپریوزر جنگو",
+      description: "ایمیل مدیر پنل /admin/ جنگو",
+      isSecret: false,
+      source: process.env.DJANGO_SUPERUSER_EMAIL?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.djangoSuperuserEmail),
+      value: runtimeServiceBindings.djangoSuperuserEmail,
+    },
+    {
+      envKey: "DJANGO_SUPERUSER_PASSWORD",
+      category: "django_drf",
+      label: "رمز عبور سوپریوزر جنگو",
+      description: "رمز عبور مدیریت دیتابیس و ادمین جنگو (هش‌شده / Secrets)",
+      isSecret: true,
+      source: process.env.DJANGO_SUPERUSER_PASSWORD?.trim()
+        ? "env"
+        : runtimeServiceBindings.djangoSuperuserPasswordHash
+        ? "runtime"
+        : "unset",
+      connected: Boolean(
+        process.env.DJANGO_SUPERUSER_PASSWORD?.trim() || runtimeServiceBindings.djangoSuperuserPasswordHash
+      ),
+      maskedPreview:
+        process.env.DJANGO_SUPERUSER_PASSWORD?.trim() || runtimeServiceBindings.djangoSuperuserPasswordHash
+          ? "••••••••••••"
+          : "تنظیم‌نشده",
+    },
+    // 4. PostgreSQL & Express/FastAPI CORS
+    {
+      envKey: "POSTGRES_DB",
+      category: "postgres_cors",
+      label: "نام دیتابیس PostgreSQL",
+      description: "نام پایگاه داده اصلی در اتصال سرور و Docker",
+      isSecret: false,
+      source: process.env.POSTGRES_DB?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.postgresDb),
+      value: runtimeServiceBindings.postgresDb,
+    },
+    {
+      envKey: "POSTGRES_USER",
+      category: "postgres_cors",
+      label: "کاربر PostgreSQL",
+      description: "نام کاربری اتصال به موتور پایگاه داده",
+      isSecret: false,
+      source: process.env.POSTGRES_USER?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.postgresUser),
+      value: runtimeServiceBindings.postgresUser,
+    },
+    {
+      envKey: "POSTGRES_PASSWORD",
+      category: "postgres_cors",
+      label: "رمز عبور PostgreSQL",
+      description: "باید در Secrets محیط یا .env سرور تنظیم شود",
+      isSecret: true,
+      source: process.env.POSTGRES_PASSWORD?.trim() ? "env" : "unset",
+      connected: Boolean(process.env.POSTGRES_PASSWORD?.trim()),
+      maskedPreview: process.env.POSTGRES_PASSWORD?.trim() ? "••••••••••••" : "تنظیم‌نشده",
+    },
+    {
+      envKey: "ALLOWED_ORIGINS",
+      category: "postgres_cors",
+      label: "مبداهای مجاز API سایت (CORS)",
+      description: "آدرس‌های مجاز متصل‌شونده به درگاه Express و FastAPI",
+      isSecret: false,
+      source: process.env.ALLOWED_ORIGINS?.trim() ? "env" : "runtime",
+      connected: Boolean(runtimeServiceBindings.allowedOrigins),
+      value: runtimeServiceBindings.allowedOrigins,
+    },
+  ];
+
+  return {
+    items,
+    config: {
+      adminUsername: runtimeServiceBindings.adminUsername,
+      seoAdminUsername: runtimeServiceBindings.seoAdminUsername,
+      djangoDebug: runtimeServiceBindings.djangoDebug,
+      djangoAllowedHosts: runtimeServiceBindings.djangoAllowedHosts,
+      corsAllowedOrigins: runtimeServiceBindings.corsAllowedOrigins,
+      allowedOrigins: runtimeServiceBindings.allowedOrigins,
+      djangoSuperuserUsername: runtimeServiceBindings.djangoSuperuserUsername,
+      djangoSuperuserEmail: runtimeServiceBindings.djangoSuperuserEmail,
+      djangoUpstreamUrl: runtimeServiceBindings.djangoUpstreamUrl,
+      fastapiUrl: runtimeServiceBindings.fastapiUrl,
+      postgresHost: runtimeServiceBindings.postgresHost,
+      postgresPort: runtimeServiceBindings.postgresPort,
+      postgresDb: runtimeServiceBindings.postgresDb,
+      postgresUser: runtimeServiceBindings.postgresUser,
+      adminPasswordLockedInEnv: Boolean(process.env.ADMIN_PASSWORD?.trim()),
+      seoAdminPasswordLockedInEnv: Boolean(process.env.SEO_ADMIN_PASSWORD?.trim()),
+      postgresPasswordConfigured: Boolean(process.env.POSTGRES_PASSWORD?.trim()),
+    },
+  };
+}
+
+app.get("/api/admin/connections/env-bindings", ...requireAdmin, (_req: Request, res: Response) => {
+  return res.json({
+    success: true,
+    ...buildEnvBindingsPayload(),
+  });
+});
+
+app.put("/api/admin/connections/env-bindings", ...requireAdmin, async (req: Request, res: Response) => {
+  const body = req.body || {};
+
+  if (typeof body.adminUsername === "string" && body.adminUsername.trim()) {
+    const clean = normalizeDigitsToEnglish(body.adminUsername.trim()).toLowerCase();
+    if (!/^[a-z0-9._@-]{3,60}$/.test(clean)) {
+      return res.status(400).json({ success: false, error: "فرمت نام کاربری مدیر ارشد معتبر نیست." });
+    }
+    runtimeServiceBindings.adminUsername = clean;
+  }
+
+  if (typeof body.seoAdminUsername === "string" && body.seoAdminUsername.trim()) {
+    const clean = normalizeDigitsToEnglish(body.seoAdminUsername.trim()).toLowerCase();
+    if (!/^[a-z0-9._@-]{3,60}$/.test(clean)) {
+      return res.status(400).json({ success: false, error: "فرمت نام کاربری مدیر سئو معتبر نیست." });
+    }
+    runtimeServiceBindings.seoAdminUsername = clean;
+  }
+
+  if (typeof body.adminPassword === "string" && body.adminPassword.trim()) {
+    if (process.env.ADMIN_PASSWORD?.trim()) {
+      return res.status(409).json({
+        success: false,
+        error: "رمز عبور مدیر ارشد از طریق Secrets محیط تنظیم شده و باید در تنظیمات سرور تغییر یابد.",
+      });
+    }
+    const cleanPass = normalizeDigitsToEnglish(body.adminPassword.trim());
+    if (cleanPass.length < 8) {
+      return res.status(400).json({ success: false, error: "رمز عبور مدیر باید حداقل ۸ کاراکتر باشد." });
+    }
+    claimedAdminPasswordHash = hashPassword(cleanPass);
+  }
+
+  if (typeof body.seoAdminPassword === "string" && body.seoAdminPassword.trim()) {
+    if (process.env.SEO_ADMIN_PASSWORD?.trim()) {
+      return res.status(409).json({
+        success: false,
+        error: "رمز عبور مدیر سئو از طریق Secrets محیط تنظیم شده و باید در تنظیمات سرور تغییر یابد.",
+      });
+    }
+    const cleanPass = normalizeDigitsToEnglish(body.seoAdminPassword.trim());
+    if (cleanPass.length < 8) {
+      return res.status(400).json({ success: false, error: "رمز عبور مدیر سئو باید حداقل ۸ کاراکتر باشد." });
+    }
+    claimedSeoAdminPasswordHash = hashPassword(cleanPass);
+  }
+
+  if (typeof body.djangoSuperuserPassword === "string" && body.djangoSuperuserPassword.trim()) {
+    const cleanPass = normalizeDigitsToEnglish(body.djangoSuperuserPassword.trim());
+    if (cleanPass.length < 8) {
+      return res.status(400).json({ success: false, error: "رمز سوپریوزر جنگو باید حداقل ۸ کاراکتر باشد." });
+    }
+    runtimeServiceBindings.djangoSuperuserPasswordHash = hashPassword(cleanPass);
+  }
+
+  if (typeof body.djangoDebug === "boolean") {
+    runtimeServiceBindings.djangoDebug = body.djangoDebug;
+  }
+
+  if (typeof body.djangoAllowedHosts === "string") {
+    runtimeServiceBindings.djangoAllowedHosts = body.djangoAllowedHosts
+      .split(",")
+      .map((s: string) => s.trim())
+      .filter((s: string) => Boolean(s) && /^[a-zA-Z0-9.-]+$/.test(s))
+      .join(", ");
+  }
+
+  const sanitizeOriginsList = (raw: string): string => {
+    const valid: string[] = [];
+    for (const part of raw.split(",")) {
+      const candidate = part.trim().replace(/\/+$/, "");
+      if (!candidate || candidate === "*") continue;
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          valid.push(parsed.origin);
+        }
+      } catch {
+        // Skip invalid origin
+      }
+    }
+    return valid.join(", ");
+  };
+
+  if (typeof body.corsAllowedOrigins === "string") {
+    runtimeServiceBindings.corsAllowedOrigins = sanitizeOriginsList(body.corsAllowedOrigins);
+  }
+
+  if (typeof body.allowedOrigins === "string") {
+    runtimeServiceBindings.allowedOrigins = sanitizeOriginsList(body.allowedOrigins);
+  }
+
+  if (typeof body.djangoSuperuserUsername === "string" && body.djangoSuperuserUsername.trim()) {
+    runtimeServiceBindings.djangoSuperuserUsername = body.djangoSuperuserUsername.trim().slice(0, 60);
+  }
+
+  if (typeof body.djangoSuperuserEmail === "string" && body.djangoSuperuserEmail.trim()) {
+    const email = body.djangoSuperuserEmail.trim().slice(0, 120);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, error: "فرمت ایمیل سوپریوزر جنگو معتبر نیست." });
+    }
+    runtimeServiceBindings.djangoSuperuserEmail = email;
+  }
+
+  if (typeof body.postgresDb === "string" && body.postgresDb.trim()) {
+    const dbName = body.postgresDb.trim();
+    if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(dbName)) {
+      return res.status(400).json({ success: false, error: "نام دیتابیس PostgreSQL فقط می‌تواند شامل حروف، اعداد و خط تیره باشد." });
+    }
+    runtimeServiceBindings.postgresDb = dbName;
+  }
+
+  if (typeof body.postgresUser === "string" && body.postgresUser.trim()) {
+    const dbUser = body.postgresUser.trim();
+    if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(dbUser)) {
+      return res.status(400).json({ success: false, error: "نام کاربری PostgreSQL معتبر نیست." });
+    }
+    runtimeServiceBindings.postgresUser = dbUser;
+  }
+
+  if (typeof body.postgresHost === "string" && body.postgresHost.trim()) {
+    const dbHost = body.postgresHost.trim();
+    if (!/^[a-zA-Z0-9.-]{1,120}$/.test(dbHost)) {
+      return res.status(400).json({ success: false, error: "نام میزبان PostgreSQL معتبر نیست." });
+    }
+    runtimeServiceBindings.postgresHost = dbHost;
+  }
+
+  if (body.postgresPort !== undefined) {
+    const portNum = Number(body.postgresPort);
+    if (Number.isNaN(portNum) || portNum < 1 || portNum > 65535) {
+      return res.status(400).json({ success: false, error: "پورت PostgreSQL باید بین ۱ تا ۶۵۵۳۵ باشد." });
+    }
+    runtimeServiceBindings.postgresPort = Math.round(portNum);
+  }
+
+  if (typeof body.djangoUpstreamUrl === "string") {
+    const cleanUrl = body.djangoUpstreamUrl.trim().replace(/\/+$/, "");
+    if (cleanUrl) {
+      let parsed: URL;
+      try {
+        parsed = new URL(cleanUrl);
+      } catch {
+        return res.status(400).json({ success: false, error: "آدرس سرور Django معتبر نیست." });
+      }
+      if (!(await isSafeExternalUrl(parsed))) {
+        return res.status(400).json({ success: false, error: "آدرس سرور بیرونی Django باید یک آدرس عمومی معتبر HTTPS/HTTP باشد." });
+      }
+      runtimeServiceBindings.djangoUpstreamUrl = parsed.toString().replace(/\/+$/, "");
+    } else {
+      runtimeServiceBindings.djangoUpstreamUrl = "";
+    }
+  }
+
+  if (typeof body.fastapiUrl === "string") {
+    const cleanUrl = body.fastapiUrl.trim().replace(/\/+$/, "");
+    if (cleanUrl) {
+      let parsed: URL;
+      try {
+        parsed = new URL(cleanUrl);
+      } catch {
+        return res.status(400).json({ success: false, error: "آدرس سرویس FastAPI معتبر نیست." });
+      }
+      if (!(await isSafeExternalUrl(parsed))) {
+        return res.status(400).json({ success: false, error: "آدرس سرویس بیرونی FastAPI باید یک آدرس عمومی معتبر HTTPS/HTTP باشد." });
+      }
+      runtimeServiceBindings.fastapiUrl = parsed.toString().replace(/\/+$/, "");
+    } else {
+      runtimeServiceBindings.fastapiUrl = "";
+    }
+  }
+
+  recordAdminAuditLog(
+    "ENV_SERVICE_BINDINGS_UPDATED",
+    `بروزرسانی اتصال سرویس‌ها و متغیرهای درگاه (DB: ${runtimeServiceBindings.postgresDb} | CORS Origins: ${getCombinedCorsAllowlist().size})`
+  );
+
+  return res.json({
+    success: true,
+    message: "تنظیمات اتصال سرویس‌ها ذخیره و بلافاصله روی درگاه اعمال شد.",
+    ...buildEnvBindingsPayload(),
+  });
+});
+
+app.post("/api/admin/connections/env-bindings/test", ...requireAdmin, async (_req: Request, res: Response) => {
+  const localBase = `http://127.0.0.1:${PORT}`;
+  const results: {
+    id: string;
+    title: string;
+    ok: boolean;
+    statusText: string;
+    detail: string;
+    latencyMs: number;
+  }[] = [];
+
+  // 1. Test MCP Server using active MCP_SERVER_TOKEN
+  {
+    const start = process.hrtime.bigint();
+    try {
+      const r = await fetch(`${localBase}/api/mcp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${MCP_SERVER_TOKEN}`,
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "site_list_products", arguments: {} } }),
+      });
+      const latencyMs = Number((Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1));
+      results.push({
+        id: "mcp_server",
+        title: "اتصال پروتکل MCP (MCP_SERVER_TOKEN)",
+        ok: r.ok,
+        statusText: r.ok ? "متصل و تأییدشده" : `خطا (${r.status})`,
+        detail: `اجرای ابزار JSON-RPC با توکن فعال با کد ${r.status}`,
+        latencyMs,
+      });
+    } catch {
+      results.push({
+        id: "mcp_server",
+        title: "اتصال پروتکل MCP (MCP_SERVER_TOKEN)",
+        ok: false,
+        statusText: "خطای ارتباط",
+        detail: "برقراری تماس داخلی با /api/mcp ناموفق بود.",
+        latencyMs: 0,
+      });
+    }
+  }
+
+  // 2. Test SEO Agent endpoint using active SEO_AGENT_API_KEY
+  {
+    const start = process.hrtime.bigint();
+    try {
+      const r = await fetch(`${localBase}/api/seo/agent/logs`, {
+        headers: { Authorization: `Bearer ${getConfiguredSeoAgentKey()}` },
+      });
+      const latencyMs = Number((Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1));
+      results.push({
+        id: "seo_agent",
+        title: "اتصال ایجنت سئو (SEO_AGENT_API_KEY)",
+        ok: r.ok,
+        statusText: r.ok ? "متصل و مجاز" : `خطا (${r.status})`,
+        detail: `بررسی دسترسی احراز هویت شده به /api/seo/agent/logs (HTTP ${r.status})`,
+        latencyMs,
+      });
+    } catch {
+      results.push({
+        id: "seo_agent",
+        title: "اتصال ایجنت سئو (SEO_AGENT_API_KEY)",
+        ok: false,
+        statusText: "خطای ارتباط",
+        detail: "برقراری تماس با درگاه سئو ناموفق بود.",
+        latencyMs: 0,
+      });
+    }
+  }
+
+  // 3. Test Admin & SEO Admin Auth Readiness
+  results.push({
+    id: "admin_auth",
+    title: "احراز هویت مدیران (ADMIN_* & SEO_ADMIN_*)",
+    ok: isAdminConfigured() && isSeoAdminConfigured(),
+    statusText: isAdminConfigured() && isSeoAdminConfigured() ? "هر دو حساب آماده" : "نیازمند تکمیل رمز",
+    detail: `مدیر ارشد: ${runtimeServiceBindings.adminUsername} (${isAdminConfigured() ? "فعال" : "بدون رمز"}) | مدیر سئو: ${runtimeServiceBindings.seoAdminUsername} (${isSeoAdminConfigured() ? "فعال" : "بدون رمز"})`,
+    latencyMs: 0.2,
+  });
+
+  // 4. Test Django Bridge + Optional External Django Upstream
+  {
+    const start = process.hrtime.bigint();
+    let ok = false;
+    let detail = "";
+    try {
+      const localDj = await fetch(`${localBase}/api/django/health`);
+      ok = localDj.ok;
+      detail = `درگاه داخلی DRF آماده (DEBUG=${runtimeServiceBindings.djangoDebug ? "True" : "False"}، میزبان‌ها: ${runtimeServiceBindings.djangoAllowedHosts})`;
+      if (runtimeServiceBindings.djangoUpstreamUrl) {
+        const parsed = new URL(runtimeServiceBindings.djangoUpstreamUrl);
+        if (await isSafeExternalUrl(parsed)) {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 3000);
+          try {
+            const up = await fetch(`${parsed.toString().replace(/\/+$/, "")}/health`, {
+              signal: controller.signal,
+              redirect: "error",
+            });
+            ok = ok && up.ok;
+            detail += ` | سرور بیرونی جنگو: HTTP ${up.status}`;
+          } finally {
+            clearTimeout(t);
+          }
+        }
+      }
+    } catch {
+      detail = "پاسخ از درگاه بیرونی Django دریافت نشد (درگاه داخلی فعال است).";
+    }
+    const latencyMs = Number((Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1));
+    results.push({
+      id: "django_drf",
+      title: "درگاه Django 5.2 DRF (DJANGO_*)",
+      ok,
+      statusText: ok ? "متصل" : "نیازمند بررسی سرور بیرونی",
+      detail,
+      latencyMs,
+    });
+  }
+
+  // 5. CORS Allowlist Check
+  {
+    const allowlistSize = getCombinedCorsAllowlist().size;
+    results.push({
+      id: "cors_origins",
+      title: "سیاست CORS و مبداهای مجاز (ALLOWED_ORIGINS)",
+      ok: allowlistSize > 0,
+      statusText: allowlistSize > 0 ? `${allowlistSize} مبدا مجاز فعال` : "فقط هم‌مبدا (Same-Origin)",
+      detail: `لیست مجاز: ${Array.from(getCombinedCorsAllowlist()).join(" , ") || "فقط دامنه جاری سایت"}`,
+      latencyMs: 0.1,
+    });
+  }
+
+  // 6. PostgreSQL Binding Readiness
+  {
+    const hasPw = Boolean(process.env.POSTGRES_PASSWORD?.trim());
+    results.push({
+      id: "postgres_db",
+      title: "اتصال PostgreSQL (POSTGRES_*)",
+      ok: Boolean(runtimeServiceBindings.postgresDb && runtimeServiceBindings.postgresUser && hasPw),
+      statusText: hasPw ? "پیکربندی کامل" : "بدون POSTGRES_PASSWORD در Secrets",
+      detail: `Host: ${runtimeServiceBindings.postgresHost}:${runtimeServiceBindings.postgresPort} | DB: ${runtimeServiceBindings.postgresDb} | User: ${runtimeServiceBindings.postgresUser}`,
+      latencyMs: 0.1,
+    });
+  }
+
+  return res.json({
+    success: true,
+    testedAt: new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    results,
+  });
+});
+
+// 11.4 Custom External API Connections Manager (Add, Edit, Toggle, Test, Remove)
+const ALLOWED_CUSTOM_CATEGORIES = new Set<CustomApiCategory>([
+  "payment",
+  "sms",
+  "crm",
+  "marketplace",
+  "analytics",
+  "microservice",
+  "custom",
+]);
+const ALLOWED_CUSTOM_AUTH_TYPES = new Set<CustomApiAuthType>(["none", "bearer", "api_key_header", "basic"]);
+const ALLOWED_CUSTOM_METHODS = new Set<"GET" | "POST" | "HEAD">(["GET", "POST", "HEAD"]);
+
+app.get("/api/admin/connections/custom-apis", ...requireAdmin, (_req: Request, res: Response) => {
+  return res.json({
+    success: true,
+    customApis: customApiConnections.map(serializeCustomApi),
+  });
+});
+
+app.post("/api/admin/connections/custom-apis", ...requireAdmin, async (req: Request, res: Response) => {
+  const body = req.body || {};
+  const name = String(body.name || "").trim().slice(0, 80);
+  const rawUrl = String(body.baseUrl || "").trim().replace(/\/+$/, "");
+  if (!name || !rawUrl) {
+    return res.status(400).json({ success: false, error: "نام سرویس و آدرس URL اتصال API الزامی است." });
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return res.status(400).json({ success: false, error: "فرمت آدرس URL معتبر نیست." });
+  }
+  if (parsed.hostname.toLowerCase() === "generativelanguage.googleapis.com") {
+    return res.status(400).json({
+      success: false,
+      error: "موتور هوش مصنوعی Gemini از طریق تنظیمات محیط سرور مدیریت می‌شود.",
+    });
+  }
+  if (!(await isSafeExternalUrl(parsed))) {
+    return res.status(400).json({
+      success: false,
+      error: "آدرس API باید یک نشانی عمومی معتبر با پروتکل HTTPS یا HTTP باشد.",
+    });
+  }
+
+  const category: CustomApiCategory = ALLOWED_CUSTOM_CATEGORIES.has(body.category) ? body.category : "custom";
+  const authType: CustomApiAuthType = ALLOWED_CUSTOM_AUTH_TYPES.has(body.authType) ? body.authType : "bearer";
+  const method: "GET" | "POST" | "HEAD" = ALLOWED_CUSTOM_METHODS.has(body.method) ? body.method : "GET";
+  const healthPath = sanitizeHealthPath(body.healthPath);
+  if (healthPath === null) {
+    return res.status(400).json({ success: false, error: "مسیر بررسی سلامت معتبر نیست." });
+  }
+
+  const authHeaderName =
+    authType === "api_key_header"
+      ? sanitizeCustomHeaderName(body.authHeaderName, "X-API-Key")
+      : authType === "bearer" || authType === "basic"
+      ? "Authorization"
+      : "";
+  if (authHeaderName === null) {
+    return res.status(400).json({ success: false, error: "نام هدر احراز هویت مجاز نیست." });
+  }
+
+  const apiSecret = String(body.apiSecret || "").replace(/[\r\n]/g, "").trim();
+  if (authType !== "none" && !apiSecret) {
+    return res.status(400).json({ success: false, error: "لطفاً کلید یا توکن API را وارد کنید یا نوع احراز هویت را روی بدون کلید بگذارید." });
+  }
+
+  const nowTime = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+  const item: CustomApiConnection = {
+    id: `api-${crypto.randomBytes(4).toString("hex")}`,
+    name,
+    category,
+    baseUrl: parsed.toString().replace(/\/+$/, ""),
+    healthPath,
+    method,
+    authType,
+    authHeaderName,
+    apiSecret,
+    description: String(body.description || "").trim().slice(0, 200),
+    enabled: body.enabled !== false,
+    lastTestStatus: null,
+    lastTestOk: null,
+    lastLatencyMs: null,
+    lastTestedAt: null,
+    createdAt: nowTime,
+    updatedAt: nowTime,
+  };
+
+  customApiConnections.unshift(item);
+  recordAdminAuditLog("CUSTOM_API_ADDED", `اتصال و ثبت API جدید در پنل: ${item.name} (${item.baseUrl})`);
+
+  return res.status(201).json({
+    success: true,
+    message: `API «${item.name}» با موفقیت به پنل اتصالات اضافه شد.`,
+    customApi: serializeCustomApi(item),
+    customApis: customApiConnections.map(serializeCustomApi),
+  });
+});
+
+app.put("/api/admin/connections/custom-apis/:id", ...requireAdmin, async (req: Request, res: Response) => {
+  const item = customApiConnections.find((c) => c.id === req.params.id);
+  if (!item) {
+    return res.status(404).json({ success: false, error: "اتصال API مورد نظر یافت نشد." });
+  }
+
+  const body = req.body || {};
+  if (typeof body.name === "string" && body.name.trim()) {
+    item.name = body.name.trim().slice(0, 80);
+  }
+  if (typeof body.baseUrl === "string" && body.baseUrl.trim()) {
+    const cleanUrl = body.baseUrl.trim().replace(/\/+$/, "");
+    let parsed: URL;
+    try {
+      parsed = new URL(cleanUrl);
+    } catch {
+      return res.status(400).json({ success: false, error: "فرمت آدرس URL معتبر نیست." });
+    }
+    if (parsed.hostname.toLowerCase() === "generativelanguage.googleapis.com") {
+      return res.status(400).json({
+        success: false,
+        error: "موتور هوش مصنوعی Gemini از طریق تنظیمات محیط سرور مدیریت می‌شود.",
+      });
+    }
+    if (!(await isSafeExternalUrl(parsed))) {
+      return res.status(400).json({
+        success: false,
+        error: "آدرس API باید یک نشانی عمومی معتبر با پروتکل HTTPS یا HTTP باشد.",
+      });
+    }
+    item.baseUrl = parsed.toString().replace(/\/+$/, "");
+  }
+  if (body.healthPath !== undefined) {
+    const healthPath = sanitizeHealthPath(body.healthPath);
+    if (healthPath === null) {
+      return res.status(400).json({ success: false, error: "مسیر بررسی سلامت معتبر نیست." });
+    }
+    item.healthPath = healthPath;
+  }
+  if (ALLOWED_CUSTOM_CATEGORIES.has(body.category)) {
+    item.category = body.category;
+  }
+  if (ALLOWED_CUSTOM_METHODS.has(body.method)) {
+    item.method = body.method;
+  }
+  if (ALLOWED_CUSTOM_AUTH_TYPES.has(body.authType)) {
+    item.authType = body.authType;
+  }
+  if (item.authType === "api_key_header") {
+    const header = sanitizeCustomHeaderName(body.authHeaderName || item.authHeaderName, "X-API-Key");
+    if (header === null) {
+      return res.status(400).json({ success: false, error: "نام هدر احراز هویت مجاز نیست." });
+    }
+    item.authHeaderName = header;
+  } else if (item.authType === "bearer" || item.authType === "basic") {
+    item.authHeaderName = "Authorization";
+  } else {
+    item.authHeaderName = "";
+    item.apiSecret = "";
+  }
+
+  if (body.clearSecret === true) {
+    item.apiSecret = "";
+  } else if (typeof body.apiSecret === "string" && body.apiSecret.trim()) {
+    item.apiSecret = body.apiSecret.replace(/[\r\n]/g, "").trim();
+  }
+
+  if (item.authType !== "none" && !item.apiSecret) {
+    return res.status(400).json({ success: false, error: "برای این روش احراز هویت باید کلید API ثبت شود." });
+  }
+
+  if (typeof body.description === "string") {
+    item.description = body.description.trim().slice(0, 200);
+  }
+  if (typeof body.enabled === "boolean") {
+    item.enabled = body.enabled;
+  }
+
+  item.updatedAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+  recordAdminAuditLog("CUSTOM_API_UPDATED", `ویرایش تنظیمات اتصال API: ${item.name}`);
+
+  return res.json({
+    success: true,
+    message: `تغییرات اتصال «${item.name}» ذخیره شد.`,
+    customApi: serializeCustomApi(item),
+    customApis: customApiConnections.map(serializeCustomApi),
+  });
+});
+
+app.patch("/api/admin/connections/custom-apis/:id/toggle", ...requireAdmin, (req: Request, res: Response) => {
+  const item = customApiConnections.find((c) => c.id === req.params.id);
+  if (!item) {
+    return res.status(404).json({ success: false, error: "اتصال API مورد نظر یافت نشد." });
+  }
+  item.enabled = !item.enabled;
+  item.updatedAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+  recordAdminAuditLog("CUSTOM_API_TOGGLED", `${item.enabled ? "فعال‌سازی" : "توقف"} اتصال API: ${item.name}`);
+  return res.json({
+    success: true,
+    message: `اتصال «${item.name}» ${item.enabled ? "فعال" : "متوقف"} شد.`,
+    customApi: serializeCustomApi(item),
+    customApis: customApiConnections.map(serializeCustomApi),
+  });
+});
+
+app.delete("/api/admin/connections/custom-apis/:id", ...requireAdmin, (req: Request, res: Response) => {
+  const idx = customApiConnections.findIndex((c) => c.id === req.params.id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: "اتصال API مورد نظر یافت نشد." });
+  }
+  const [removed] = customApiConnections.splice(idx, 1);
+  recordAdminAuditLog("CUSTOM_API_REMOVED", `حذف و قطع اتصال API از پنل: ${removed.name} (${removed.baseUrl})`);
+  return res.json({
+    success: true,
+    message: `اتصال «${removed.name}» از پنل برداشته شد.`,
+    customApis: customApiConnections.map(serializeCustomApi),
+  });
+});
+
+app.post("/api/admin/connections/custom-apis/:id/test", ...requireAdmin, async (req: Request, res: Response) => {
+  const item = customApiConnections.find((c) => c.id === req.params.id);
+  if (!item) {
+    return res.status(404).json({ success: false, error: "اتصال API مورد نظر یافت نشد." });
+  }
+  if (!item.enabled) {
+    return res.status(400).json({ success: false, error: "ابتدا این API را فعال کنید سپس تست اتصال بگیرید." });
+  }
+
+  let targetUrl: URL;
+  try {
+    targetUrl = new URL(`${item.baseUrl}${item.healthPath || ""}`);
+  } catch {
+    return res.status(400).json({ success: false, error: "آدرس تست اتصال معتبر نیست." });
+  }
+
+  if (!(await isSafeExternalUrl(targetUrl))) {
+    return res.status(400).json({ success: false, error: "نشانی مقصد برای تست بیرونی مجاز نیست." });
+  }
+
+  const headers: Record<string, string> = {
+    Accept: "application/json, text/plain, */*",
+    "User-Agent": "Shemron-API-Gateway/1.0",
+  };
+  if (item.authType === "bearer" && item.apiSecret) {
+    headers.Authorization = `Bearer ${item.apiSecret}`;
+  } else if (item.authType === "basic" && item.apiSecret) {
+    const encoded = item.apiSecret.includes(":")
+      ? Buffer.from(item.apiSecret, "utf8").toString("base64")
+      : item.apiSecret;
+    headers.Authorization = `Basic ${encoded}`;
+  } else if (item.authType === "api_key_header" && item.authHeaderName && item.apiSecret) {
+    headers[item.authHeaderName] = item.apiSecret;
+  }
+
+  const start = process.hrtime.bigint();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const response = await fetch(targetUrl.toString(), {
+      method: item.method,
+      headers,
+      signal: controller.signal,
+      redirect: "error",
+    });
+    const latencyMs = Number((Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1));
+    item.lastTestStatus = response.status;
+    item.lastTestOk = response.ok;
+    item.lastLatencyMs = latencyMs;
+    item.lastTestedAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+    return res.json({
+      success: response.ok,
+      status: response.status,
+      latencyMs,
+      customApi: serializeCustomApi(item),
+      message: response.ok
+        ? `اتصال به «${item.name}» با کد HTTP ${response.status} و تاخیر ${latencyMs}ms برقرار شد.`
+        : `پاسخ HTTP ${response.status} از «${item.name}» دریافت شد.`,
+    });
+  } catch {
+    const latencyMs = Number((Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1));
+    item.lastTestStatus = 0;
+    item.lastTestOk = false;
+    item.lastLatencyMs = latencyMs;
+    item.lastTestedAt = new Date().toLocaleTimeString("fa-IR-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return res.status(502).json({
+      success: false,
+      error: `برقراری ارتباط با «${item.name}» ناموفق بود (تایم‌اوت یا خطای شبکه).`,
+      customApi: serializeCustomApi(item),
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 // Global Error Handler Boundary

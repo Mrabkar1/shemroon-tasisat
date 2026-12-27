@@ -150,7 +150,7 @@ export default function Footer({ setCurrentTab }: FooterProps) {
             حقوق مادی و معنوی این سامانه متعلق به مجموعه شمرون تاسیسات می‌باشد. طراحی و ارتقای فنی مهندسی 2026.
           </div>
           <div className="flex items-center gap-2 bg-[#183142] px-3 py-1.5 rounded-lg border border-[#88A5B7]/20">
-            <span className="text-[10px] text-[#88A5B7]">تحت نظارت و مدیریت دارایی:</span>
+            <span className="text-[10px] text-[#88A5B7]">طراحی شده توسط</span>
             <span className="text-xs font-bold text-slate-200 hover:text-[#F4B044] transition-all duration-200">
               شرکت مدیریت دارایی راسا
             </span>
