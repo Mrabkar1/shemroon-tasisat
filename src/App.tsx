@@ -231,33 +231,36 @@ export default function App() {
 
   return (
     <TouchInterceptorProvider>
-      <div className="min-h-screen bg-transparent flex flex-col justify-between selection:bg-[#E0680E] selection:text-white">
+      <div className="min-h-screen bg-[#F4F6F8] dark:bg-[#0B1720] text-slate-900 dark:text-slate-100 flex flex-col justify-between selection:bg-[#E0680E] selection:text-white">
       {/* Live Site-Wide Announcement Banner (Controlled from Admin Support Panel) */}
       {siteSettings?.announcementBanner?.enabled && (
         <div
-          className={`w-full py-2 px-4 text-xs font-bold text-white flex flex-wrap items-center justify-center gap-3 dir-rtl transition-all ${
+          className={`w-full min-h-[38px] py-1.5 px-4 text-xs font-semibold text-white flex flex-wrap items-center justify-center gap-x-3 gap-y-1 dir-rtl transition-colors border-b border-black/10 ${
             siteSettings.announcementBanner.type === "urgent"
-              ? "bg-red-600"
+              ? "bg-red-700"
               : siteSettings.announcementBanner.type === "warning"
-              ? "bg-amber-600"
+              ? "bg-amber-700"
               : siteSettings.announcementBanner.type === "info"
-              ? "bg-[#183142] border-b border-cyan-500/30"
-              : "bg-gradient-to-r from-[#E0680E] via-[#c6580a] to-[#E0680E]"
+              ? "bg-[#183142] border-b border-slate-700"
+              : "bg-[#C6580A]"
           }`}
         >
           {siteSettings.announcementBanner.badge && (
-            <span className="px-2 py-0.5 rounded-md bg-black/25 text-[10px] font-black">
-              {siteSettings.announcementBanner.badge}
-            </span>
+            <>
+              <span className="text-[11px] font-extrabold text-[#F4B044] tracking-tight">
+                {siteSettings.announcementBanner.badge}
+              </span>
+              <span className="text-white/40" aria-hidden="true">·</span>
+            </>
           )}
-          <span className="text-center">{siteSettings.announcementBanner.text}</span>
+          <span className="text-center leading-snug">{siteSettings.announcementBanner.text}</span>
           {siteSettings.announcementBanner.actionLabel && (
             <button
               type="button"
               onClick={() =>
                 handleSetCurrentTab(siteSettings.announcementBanner.targetTab || "store")
               }
-              className="px-2.5 py-0.5 rounded-lg bg-white text-[#112532] hover:bg-slate-100 text-[10px] font-black transition-colors cursor-pointer"
+              className="px-2.5 py-0.5 rounded bg-white text-[#112532] hover:bg-slate-100 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
             >
               {siteSettings.announcementBanner.actionLabel}
             </button>
@@ -306,7 +309,7 @@ export default function App() {
               <MaintenanceView onNavigateTab={handleSetCurrentTab} onAddToCart={addToCart} />
             )}
             {currentTab === "services" && <ServiceView />}
-            {currentTab === "calculator" && <CalculatorView />}
+            {currentTab === "calculator" && <CalculatorView onNavigateTab={handleSetCurrentTab} />}
             {currentTab === "track" && <TrackView />}
             {currentTab === "faq" && <FAQView setCurrentTab={handleSetCurrentTab} />}
             {currentTab === "supervisor" && <SupervisorView />}
@@ -390,10 +393,11 @@ export default function App() {
         <button
           type="button"
           onClick={scrollToTop}
-          className="fixed bottom-24 md:bottom-6 right-3.5 sm:right-6 z-30 p-3 bg-[#112532] hover:bg-[#183142] text-[#F4B044] border border-[#88A5B7]/30 rounded-2xl shadow-xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex items-center justify-center group"
+          className="fixed bottom-24 md:bottom-6 right-3.5 sm:right-6 z-30 w-10 h-10 bg-[#112532] hover:bg-[#183142] text-[#F4B044] border border-slate-700 rounded-xl shadow-md transition-colors cursor-pointer flex items-center justify-center group"
           title="بازگشت به بالای صفحه"
+          aria-label="بازگشت به بالای صفحه"
         >
-          <ArrowUp className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />
+          <ArrowUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
         </button>
       )}
 

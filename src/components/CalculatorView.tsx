@@ -1,16 +1,20 @@
 import React, { useState } from "react";
-import { Cpu, RefreshCw, Layers, CheckCircle, Flame, Snowflake, Sparkles, ShieldAlert, ArrowLeft, BookOpen, BarChart2 } from "lucide-react";
+import { Cpu, RefreshCw, CheckCircle, Flame, Snowflake, ShieldAlert, ArrowLeft, BarChart2 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { IRANIAN_CITIES } from "../data";
 import { HvacCalculationResult } from "../types";
 
-export default function CalculatorView() {
+interface CalculatorViewProps {
+  onNavigateTab?: (tab: string) => void;
+}
+
+export default function CalculatorView({ onNavigateTab }: CalculatorViewProps) {
   const [area, setArea] = useState("120");
   const [usage, setUsage] = useState("مسکونی (آپارتمانی)");
   const [city, setCity] = useState("تهران");
   const [exposure, setExposure] = useState("جنوبی (آفتاب‌گیر متوسط)");
   const [windows, setWindows] = useState("دوجداره استاندارد با گاز آرگون");
-  
+
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [result, setResult] = useState<HvacCalculationResult | null>(null);
@@ -36,7 +40,6 @@ export default function CalculatorView() {
     setError("");
     setLoadingStep(0);
 
-    // Animation intervals for loading screens to make it highly immersive and premium
     const stepInterval = setInterval(() => {
       setLoadingStep((prev) => {
         if (prev >= loadingMessages.length - 1) {
@@ -44,7 +47,7 @@ export default function CalculatorView() {
         }
         return prev + 1;
       });
-    }, 1000);
+    }, 900);
 
     try {
       const response = await fetch("/api/hvac-advisor", {
@@ -62,7 +65,7 @@ export default function CalculatorView() {
       });
 
       const data = await response.json();
-      
+
       clearInterval(stepInterval);
       setTimeout(() => {
         if (data.success) {
@@ -71,8 +74,7 @@ export default function CalculatorView() {
           setError(data.error || "خطایی در محاسبه رخ داده است.");
         }
         setLoading(false);
-      }, 500);
-
+      }, 400);
     } catch (err) {
       console.error("Calculator calculation failed:", err);
       clearInterval(stepInterval);
@@ -82,56 +84,62 @@ export default function CalculatorView() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-12 animate-fade-in text-slate-900 min-w-0">
-      
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 animate-fade-in text-slate-900 dark:text-white min-w-0">
       {/* Title Header */}
-      <div className="text-right space-y-2 min-w-0">
-        <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-bold text-slate-900 dark:text-white flex flex-wrap items-center justify-end gap-2.5 leading-snug">
-          <span className="bg-gradient-to-r from-[#E0680E] to-[#F4B044] bg-clip-text text-transparent font-black">هوش مصنوعی شمرون تاسیسات</span>
-          <span>محاسبه‌گر ظرفیت پکیج، مینی‌چیلر و سیستم‌های خانگی</span>
-          <Cpu className="w-7 h-7 sm:w-8 sm:h-8 text-[#E0680E] shrink-0" />
+      <div className="text-right space-y-2 min-w-0 border-b border-slate-200 dark:border-slate-800 pb-5">
+        <span className="text-[11px] font-bold text-[#C6580A] dark:text-[#F4B044] block">
+          مهندسی محاسبه بار حرارتی و برودتی (ASHRAE)
+        </span>
+        <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-extrabold text-slate-900 dark:text-white leading-snug">
+          محاسبه‌گر ظرفیت پکیج، مینی‌چیلر و سیستم‌های تهویه
         </h1>
-        <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
-          با همکاری هوش مصنوعی، متراژ و مشخصات منزل یا ویلای خود را مشخص کنید تا ظرفیت دقیق پکیج دیواری، مینی‌چیلر و تعداد فن‌کویل‌های مورد نیاز محاسبه شود.
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+          متراژ، موقعیت اقلیمی و مشخصات بازشوهای ساختمان را وارد کنید تا ظرفیت دقیق سرمایش (TR / BTU) و گرمایش (kcal/h) به همراه پیشنهاد تجهیز محاسبه شود.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 min-w-0">
-        
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 min-w-0 items-start">
         {/* Right Column: Parameters Input Form (5 cols) */}
         <div className="lg:col-span-5 min-w-0">
-          <div className="bg-white dark:bg-[#0e1e29] p-4 sm:p-6 lg:p-8 rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
-            <div className="text-right border-b border-slate-150 dark:border-[#88A5B7]/20 pb-4">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">پارامترهای ساختمانی پروژه</h3>
-              <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]">اطلاعات را با دقت وارد کنید تا محاسبات به بارهای واقعی ساختمان نزدیک‌تر باشد.</p>
+          <div className="bg-white dark:bg-[#0E1E29] p-5 sm:p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 space-y-5">
+            <div className="text-right border-b border-slate-200 dark:border-slate-800 pb-3.5">
+              <h2 className="font-bold text-sm text-slate-900 dark:text-white">
+                پارامترهای ساختمانی پروژه
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                اطلاعات را با دقت وارد کنید تا محاسبات به بارهای واقعی ساختمان نزدیک‌تر باشد.
+              </p>
             </div>
 
             <form onSubmit={handleCalculate} className="space-y-4 text-right">
-              
-              {/* Floor Area */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">متراژ مفید زیربنا (متر مربع) *</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                  متراژ مفید زیربنا (متر مربع) *
+                </label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 font-sans">M²</span>
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 font-mono">
+                    m²
+                  </span>
                   <input
                     type="number"
                     min="10"
                     max="5000"
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
-                    className="w-full pl-12 pr-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs font-mono font-bold focus:outline-none text-left text-slate-900 dark:text-white"
+                    className="w-full pl-11 pr-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-slate-700/70 focus:border-[#E0680E] rounded-lg text-xs font-mono font-bold tabular-nums focus:outline-none text-left text-slate-900 dark:text-white"
                     required
                   />
                 </div>
               </div>
 
-              {/* Usage Type */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">نوع کاربری فضا *</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                  نوع کاربری فضا *
+                </label>
                 <select
                   value={usage}
                   onChange={(e) => setUsage(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-slate-700/70 focus:border-[#E0680E] rounded-lg text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
                 >
                   <option value="مسکونی (آپارتمانی)">مسکونی (آپارتمان مسکونی)</option>
                   <option value="ویلایی (دارای سقف شیروانی یا بتن آزاد)">ویلایی (مستقل)</option>
@@ -142,43 +150,48 @@ export default function CalculatorView() {
                 </select>
               </div>
 
-              {/* City Selection */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">شهر محل پروژه (شرایط اقلیمی) *</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                  شهر محل پروژه (شرایط اقلیمی) *
+                </label>
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-slate-700/70 focus:border-[#E0680E] rounded-lg text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
                 >
                   {IRANIAN_CITIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
                   ))}
                 </select>
               </div>
 
-              {/* Sun Exposure */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">میزان آفتاب‌گیر بودن / جهت ساختمان *</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                  میزان آفتاب‌گیر بودن / جهت ساختمان *
+                </label>
                 <select
                   value={exposure}
                   onChange={(e) => setExposure(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-slate-700/70 focus:border-[#E0680E] rounded-lg text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
                 >
                   <option value="جنوبی (آفتاب‌گیر متوسط)">جنوبی (پذیرایی آفتاب‌گیر - نور ایده آل)</option>
                   <option value="شمالی (آفتاب‌گیری کم و سایه بیشتر)">شمالی (سایه بیشتر - بار برودتی کمتر)</option>
                   <option value="غربی با آفتاب شدید بعد از ظهر">غربی (آفتاب تند مایل عصرگاهی - اتلاف زیاد)</option>
                   <option value="شرقی با نور ملایم صبحگاهی">شرقی (نور ملایم اول صبح)</option>
-                  <option value="بسیار شدید (نورگیر از سه طرف یا طبقه آخر زیر سقف)">بسیار شدید (طبقه آخر پشت‌بام یا نورگیر 3 جهت)</option>
+                  <option value="بسیار شدید (نورگیر از سه طرف یا طبقه آخر زیر سقف)">بسیار شدید (طبقه آخر پشت‌بام یا نورگیر ۳ جهت)</option>
                 </select>
               </div>
 
-              {/* Windows specifications */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">نوع بازشوها و پنجره‌ها *</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                  نوع بازشوها و پنجره‌ها *
+                </label>
                 <select
                   value={windows}
                   onChange={(e) => setWindows(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-slate-700/70 focus:border-[#E0680E] rounded-lg text-xs focus:outline-none text-right font-medium text-slate-900 dark:text-white"
                 >
                   <option value="دوجداره استاندارد با گاز آرگون">دوجداره استاندارد با پروفیل UPVC</option>
                   <option value="تک‌جداره قدیمی با قاب آهنی یا آلومینیومی">تک‌جداره معمولی (آهنی/آلومینیومی)</option>
@@ -190,12 +203,11 @@ export default function CalculatorView() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-gradient-to-r from-[#E0680E] to-[#F4B044] hover:from-[#c6580a] hover:to-[#e09e30] text-white font-extrabold text-xs sm:text-sm rounded-xl disabled:opacity-50 transition-all shadow-md shadow-[#E0680E]/20 flex items-center justify-center gap-2 mt-6 cursor-pointer"
+                className="w-full py-3 bg-[#E0680E] hover:bg-[#C6580A] text-white font-bold text-xs sm:text-sm rounded-lg disabled:opacity-50 transition-colors flex items-center justify-center gap-2 mt-4 cursor-pointer"
               >
-                {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4.5 h-4.5" />}
-                {loading ? "در حال پردازش محاسبات مهندسی..." : "شروع محاسبات و آنالیز هوشمند بار"}
+                {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Cpu className="w-4 h-4" />}
+                <span>{loading ? "در حال پردازش محاسبات مهندسی..." : "محاسبه ظرفیت و پیشنهاد تجهیزات"}</span>
               </button>
-
             </form>
           </div>
         </div>
@@ -203,184 +215,210 @@ export default function CalculatorView() {
         {/* Left Column: Calculation Output Dashboard (7 cols) */}
         <div className="lg:col-span-7 min-w-0 flex flex-col justify-center">
           <AnimatePresence mode="wait">
-          {/* A. Idle State Display */}
-          {!loading && !result && !error && (
-            <motion.div
-              key="idle"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.3 }}
-              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-6 sm:p-8 text-center space-y-6 shadow-xl relative overflow-hidden py-12 sm:py-16"
-            >
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#F4B044]/10 rounded-full blur-3xl bg-pulse-radial pointer-events-none"></div>
-              
-              <div className="relative space-y-4">
-                <div className="w-16 h-16 bg-[#183142] rounded-2xl flex items-center justify-center mx-auto border border-[#88A5B7]/20">
-                  <Cpu className="w-8 h-8 text-[#F4B044]" />
+            {/* A. Idle State Display */}
+            {!loading && !result && !error && (
+              <motion.div
+                key="idle"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="bg-[#112532] border border-slate-800 text-white rounded-xl p-8 text-center space-y-4 py-14 sm:py-20"
+              >
+                <div className="w-14 h-14 bg-[#183142] rounded-xl flex items-center justify-center mx-auto border border-slate-700/80">
+                  <Cpu className="w-7 h-7 text-[#F4B044]" />
                 </div>
-                <h3 className="text-lg font-bold">منتظر دریافت پارامترها</h3>
-                <p className="text-xs text-[#88A5B7] leading-relaxed max-w-sm mx-auto font-light">
-                  لطفاً ویژگی‌های ساختمانی ملک خود را در فرم روبرو وارد کنید تا موتور شبیه‌ساز مهندسی شمرون تاسیسات، محاسبات ترمودینامیکی بار سرمایشی و گرمایشی را برای شما استخراج نماید.
+                <h3 className="text-base sm:text-lg font-bold">منتظر دریافت پارامترهای پروژه</h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto">
+                  مشخصات ملک را در فرم مقابل وارد کنید تا ظرفیت دقیق سرمایش، بار گرمایش و مدل پیشنهادی سیستم‌های شمرون تاسیسات محاسبه شود.
                 </p>
-              </div>
-            </motion.div>
-          )}
+              </motion.div>
+            )}
 
-          {/* B. Loading Screen */}
-          {loading && (
-            <motion.div
-              key="loading"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.3 }}
-              className="bg-[#112532] border border-[#88A5B7]/20 text-white rounded-3xl p-6 sm:p-8 text-center space-y-8 shadow-xl relative overflow-hidden py-14 sm:py-20"
-            >
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none"></div>
-              
-              <div className="relative space-y-6">
-                <div className="relative w-16 h-16 mx-auto">
-                  <div className="absolute inset-0 rounded-2xl border-4 border-[#183142]"></div>
-                  <div className="absolute inset-0 rounded-2xl border-4 border-t-[#F4B044] border-r-[#F4B044] animate-spin"></div>
-                  <Cpu className="w-6 h-6 text-[#F4B044] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-                </div>
-                
-                <div className="space-y-2">
-                  <h3 className="text-sm font-bold text-slate-200">فرآیند مهندسی هوش مصنوعی</h3>
-                  <p className="text-xs text-[#F4B044] font-medium font-sans animate-pulse">{loadingMessages[loadingStep]}</p>
+            {/* B. Loading Screen */}
+            {loading && (
+              <motion.div
+                key="loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="bg-[#112532] border border-slate-800 text-white rounded-xl p-8 text-center space-y-6 py-16 sm:py-20"
+              >
+                <div className="relative w-14 h-14 mx-auto">
+                  <div className="absolute inset-0 rounded-xl border-4 border-[#183142]" />
+                  <div className="absolute inset-0 rounded-xl border-4 border-t-[#F4B044] border-r-[#E0680E] animate-spin" />
+                  <Cpu className="w-5 h-5 text-[#F4B044] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
                 </div>
 
-                <div className="w-48 max-w-full bg-[#183142] h-1.5 rounded-full mx-auto overflow-hidden">
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-bold text-white">در حال محاسبه بارهای حرارتی و برودتی</h3>
+                  <p className="text-xs text-[#F4B044] font-medium">{loadingMessages[loadingStep]}</p>
+                </div>
+
+                <div className="w-56 max-w-full bg-[#183142] h-1.5 rounded-full mx-auto overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-[#E0680E] to-[#F4B044] h-full rounded-full transition-all duration-1000"
+                    className="bg-[#E0680E] h-full rounded-full transition-all duration-700"
                     style={{ width: `${((loadingStep + 1) / loadingMessages.length) * 100}%` }}
-                  ></div>
+                  />
                 </div>
-              </div>
-            </motion.div>
-          )}
+              </motion.div>
+            )}
 
-          {/* C. Error Panel */}
-          {error && (
-            <motion.div
-              key="error"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-red-50 border border-red-200 rounded-3xl p-6 text-center space-y-4 shadow-sm"
-            >
-              <ShieldAlert className="w-12 h-12 text-red-500 mx-auto" />
-              <h4 className="font-bold text-red-800 text-sm">خطا در فرآیند محاسباتی</h4>
-              <p className="text-xs text-red-600 leading-relaxed">{error}</p>
-            </motion.div>
-          )}
+            {/* C. Error Panel */}
+            {error && (
+              <motion.div
+                key="error"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-xl p-6 text-center space-y-3"
+              >
+                <ShieldAlert className="w-10 h-10 text-rose-500 mx-auto" />
+                <h4 className="font-bold text-rose-800 dark:text-rose-200 text-sm">خطا در فرآیند محاسباتی</h4>
+                <p className="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">{error}</p>
+              </motion.div>
+            )}
 
-          {/* D. Elegant Calculation Result Dashboard */}
-          {result && !loading && (
-            <motion.div
-              key="result"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-6"
-            >
-              
-              {/* Core load numbers (Cooling / Heating) */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                
-                {/* Cooling Ton of Refrigeration */}
-                <div className="bg-gradient-to-b from-[#183142] to-[#112532] p-5 rounded-2xl border border-[#88A5B7]/20 text-right relative overflow-hidden text-white">
-                  <Snowflake className="w-12 h-12 text-[#88A5B7] absolute -top-1 -left-1 opacity-20" />
-                  <span className="text-[10px] text-[#88A5B7] font-bold block">ظرفیت برودتی تقریبی:</span>
-                  <div className="flex items-baseline space-x-reverse space-x-1.5 mt-2">
-                    <span className="font-mono text-3xl font-black text-[#F4B044] tracking-tight">{result.coolingLoadTon}</span>
-                    <span className="text-xs font-bold text-slate-200">تن تبرید (TR)</span>
+            {/* D. Calculation Result Dashboard */}
+            {result && !loading && (
+              <motion.div
+                key="result"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-5"
+              >
+                {/* Core load numbers */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="bg-[#112532] p-5 rounded-xl border border-slate-800 text-right text-white">
+                    <div className="flex items-center justify-between text-slate-400 mb-2">
+                      <span className="text-[11px] font-bold">ظرفیت برودتی تقریبی</span>
+                      <Snowflake className="w-4 h-4 text-[#F4B044]" />
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-3xl font-black text-[#F4B044] tabular-nums">
+                        {result.coolingLoadTon}
+                      </span>
+                      <span className="text-xs font-bold text-slate-200">تن تبرید (TR)</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 block mt-2 pt-2 border-t border-slate-800">
+                      معادل تقریبی کمپرسور چیلر
+                    </span>
                   </div>
-                  <span className="text-[9px] text-[#88A5B7] block mt-1.5 border-t border-[#88A5B7]/20 pt-1.5 font-mono">معادل تقریبی کمپرسور چیلر</span>
-                </div>
 
-                {/* Cooling BTU/h */}
-                <div className="bg-gradient-to-b from-[#183142] to-[#112532] p-5 rounded-2xl border border-[#88A5B7]/20 text-right relative overflow-hidden text-white">
-                  <BarChart2 className="w-12 h-12 text-[#88A5B7] absolute -top-1 -left-1 opacity-20" />
-                  <span className="text-[10px] text-[#88A5B7] font-bold block">مجموع بار خنک‌سازی:</span>
-                  <div className="flex items-baseline space-x-reverse space-x-1.5 mt-2">
-                    <span className="font-mono text-2xl font-black text-[#F4B044] tracking-tight">{result.coolingLoadBtu.toLocaleString("en")}</span>
-                    <span className="text-xs font-bold text-slate-200">BTU/h</span>
+                  <div className="bg-[#112532] p-5 rounded-xl border border-slate-800 text-right text-white">
+                    <div className="flex items-center justify-between text-slate-400 mb-2">
+                      <span className="text-[11px] font-bold">مجموع بار خنک‌سازی</span>
+                      <BarChart2 className="w-4 h-4 text-[#F4B044]" />
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-2xl font-black text-[#F4B044] tabular-nums">
+                        {result.coolingLoadBtu.toLocaleString("en")}
+                      </span>
+                      <span className="text-xs font-bold text-slate-200">BTU/h</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 block mt-2 pt-2 border-t border-slate-800">
+                      مبنای محاسبه ظرفیت اواپراتور
+                    </span>
                   </div>
-                  <span className="text-[9px] text-[#88A5B7] block mt-1.5 border-t border-[#88A5B7]/20 pt-1.5 font-mono">مبنای محاسبه ظرفیت اواپراتور</span>
-                </div>
 
-                {/* Heating kcal/h */}
-                <div className="bg-gradient-to-b from-[#183142] to-[#112532] p-5 rounded-2xl border border-[#88A5B7]/20 text-right relative overflow-hidden text-white">
-                  <Flame className="w-12 h-12 text-[#E0680E] absolute -top-1 -left-1 opacity-20" />
-                  <span className="text-[10px] text-[#88A5B7] font-bold block">بار حرارتی گرمایش:</span>
-                  <div className="flex items-baseline space-x-reverse space-x-1.5 mt-2">
-                    <span className="font-mono text-2xl font-black text-[#E0680E] tracking-tight">{result.heatingLoadKcal.toLocaleString("en")}</span>
-                    <span className="text-xs font-bold text-slate-200">kcal/h</span>
+                  <div className="bg-[#112532] p-5 rounded-xl border border-slate-800 text-right text-white">
+                    <div className="flex items-center justify-between text-slate-400 mb-2">
+                      <span className="text-[11px] font-bold">بار حرارتی گرمایش</span>
+                      <Flame className="w-4 h-4 text-[#E0680E]" />
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-2xl font-black text-[#E0680E] tabular-nums">
+                        {result.heatingLoadKcal.toLocaleString("en")}
+                      </span>
+                      <span className="text-xs font-bold text-slate-200">kcal/h</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 block mt-2 pt-2 border-t border-slate-800">
+                      مبنای تعیین توان مشعل بویلر
+                    </span>
                   </div>
-                  <span className="text-[9px] text-[#88A5B7] block mt-1.5 border-t border-[#88A5B7]/20 pt-1.5 font-mono">مبنای تعیین توان مشعل بویلر</span>
                 </div>
 
-              </div>
-
-              {/* AI Expert analysis text */}
-              <div className="bg-white dark:bg-[#0e1e29] p-5 sm:p-6 rounded-3xl border border-slate-150 dark:border-[#88A5B7]/20 shadow-sm text-right space-y-2.5 relative overflow-hidden">
-                <div className="inline-flex sm:absolute sm:top-0 sm:left-0 bg-[#E0680E] text-white text-[9px] font-black px-3 py-1 rounded-lg sm:rounded-none sm:rounded-bl-xl tracking-wider uppercase items-center gap-1 mb-2 sm:mb-0">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  AI Mechanical Advisor
+                {/* Engineering analysis */}
+                <div className="bg-white dark:bg-[#0E1E29] p-5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 text-right space-y-2">
+                  <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    آنالیز فنی و مهندسی سیستم
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
+                    {result.engineeringAnalysis}
+                  </p>
                 </div>
-                
-                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white border-r-2 border-[#E0680E] pr-2">آنالیز فنی و مهندسی سیستم:</h4>
-                <p className="text-xs text-slate-600 dark:text-[#88A5B7] leading-relaxed font-light text-justify pt-1.5">
-                  {result.engineeringAnalysis}
-                </p>
-              </div>
 
-              {/* Recommended Equipment */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white border-r-2 border-[#E0680E] pr-2 text-right">دستگاه‌های تهویه پیشنهادی شمرون تاسیسات برای این متراژ:</h4>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {result.recommendedEquipment.map((eq, i) => (
-                    <div key={i} className="bg-white dark:bg-[#0e1e29] p-5 rounded-2xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm text-right flex flex-col justify-between">
-                      <div className="space-y-2">
-                        <span className="inline-block bg-[#E0680E]/10 text-[#E0680E] text-[10px] font-extrabold px-2.5 py-1 rounded-lg">
+                {/* Recommended Equipment */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-extrabold text-slate-900 dark:text-white text-right">
+                    دستگاه‌های تهویه پیشنهادی برای این پروژه
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {result.recommendedEquipment.map((eq, i) => (
+                      <div
+                        key={i}
+                        className="bg-white dark:bg-[#0E1E29] p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 text-right flex flex-col justify-between space-y-2"
+                      >
+                        <span className="text-[11px] font-bold text-[#C6580A] dark:text-[#F4B044] block">
                           ظرفیت پیشنهادی: {eq.capacity}
                         </span>
-                        <h5 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{eq.type}</h5>
-                        <p className="text-[11px] text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">{eq.reason}</p>
+                        <h5 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                          {eq.type}
+                        </h5>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          {eq.reason}
+                        </p>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Energy Saving Tips */}
-              <div className="bg-[#112532] text-slate-200 p-6 rounded-3xl border border-[#88A5B7]/20 shadow-sm text-right space-y-4">
-                <h4 className="text-xs font-extrabold text-[#F4B044] flex items-center justify-end gap-2">
-                  توصیه‌های بهینه‌سازی مصرف انرژی و گاز شمرون تاسیسات
-                  <CheckCircle className="w-4.5 h-4.5 text-[#F4B044]" />
-                </h4>
-                
-                <ul className="space-y-2.5 text-xs text-[#88A5B7] font-light list-none">
-                  {result.energySavingTips.map((tip, idx) => (
-                    <li key={idx} className="flex items-start space-x-reverse space-x-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#F4B044] shrink-0 mt-2"></span>
-                      <span>{tip}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                {/* Energy Saving Tips */}
+                <div className="bg-[#112532] text-slate-200 p-5 rounded-xl border border-slate-800 text-right space-y-3">
+                  <h4 className="text-xs font-extrabold text-[#F4B044] flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-[#F4B044]" />
+                    <span>توصیه‌های بهینه‌سازی مصرف انرژی و گاز</span>
+                  </h4>
 
-            </motion.div>
-          )}
+                  <ul className="space-y-2 text-xs text-slate-300 list-none">
+                    {result.energySavingTips.map((tip, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F4B044] shrink-0 mt-1.5" />
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Next Step CTAs */}
+                {onNavigateTab && (
+                  <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab("services")}
+                      className="px-4 py-2.5 rounded-lg bg-white dark:bg-[#0E1E29] border border-slate-200 dark:border-slate-700 hover:border-[#E0680E] text-slate-800 dark:text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      درخواست بازدید فنی و مشاوره مهندس
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab("store")}
+                      className="px-5 py-2.5 rounded-lg bg-[#E0680E] hover:bg-[#C6580A] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>مشاهده تجهیزات متناسب در فروشگاه</span>
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
-
       </div>
-
     </div>
   );
 }

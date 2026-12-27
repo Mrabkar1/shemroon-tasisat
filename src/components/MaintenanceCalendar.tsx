@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   Clock,
   CheckCircle2,
-  AlertCircle,
   Wrench,
   MapPin,
   User as UserIcon,
@@ -14,7 +13,6 @@ import {
   Truck,
   RotateCcw,
   Eye,
-  Sparkles,
   Filter,
   CalendarDays,
   History,
@@ -368,7 +366,7 @@ export default function MaintenanceCalendar({
           "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
         chipClass:
           "bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border-amber-500/40",
-        dotClass: "bg-amber-500 animate-pulse",
+        dotClass: "bg-amber-500",
       };
     }
     if (status === "scheduled") {
@@ -414,11 +412,8 @@ export default function MaintenanceCalendar({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white">
-                    تقویم هوشمند سرویس و نگهداری دوره‌ای (Maintenance Calendar)
+                    تقویم هوشمند سرویس و نگهداری دوره‌ای
                   </h2>
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/30 shrink-0">
-                    گذشته و پیش‌رو
-                  </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-[#88A5B7] mt-0.5">
                   مشاهده یکپارچه تمامی نوبت‌های بازدید فنی انجام‌شده قبلی، سرویس‌های در حال اجرا و زمان‌بندی‌های آینده بر روی تقویم شمسی.
@@ -488,11 +483,11 @@ export default function MaintenanceCalendar({
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                نوبت‌های پیش‌رو و فعال (Upcoming)
+                نوبت‌های پیش‌رو و فعال
               </span>
               <Clock className="w-4 h-4 text-sky-500" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white mt-1.5">
+            <div className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
               {toPersianDigits(stats.upcomingCount)}{" "}
               <span className="text-xs font-normal text-slate-500 dark:text-slate-300">
                 نوبت برنامه‌ریزی‌شده
@@ -513,11 +508,11 @@ export default function MaintenanceCalendar({
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                سرویس‌های انجام‌شده قبلی (Past)
+                سرویس‌های انجام‌شده قبلی
               </span>
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white mt-1.5">
+            <div className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
               {toPersianDigits(stats.pastCount)}{" "}
               <span className="text-xs font-normal text-slate-500 dark:text-slate-300">
                 سرویس تکمیل‌شده
@@ -532,7 +527,7 @@ export default function MaintenanceCalendar({
           <div className="p-4 rounded-2xl bg-gradient-to-br from-[#112532] to-[#1b384b] text-white border border-[#88A5B7]/30 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-[#F4B044] flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5" />
                 <span>نوبت بعدی سرویس شما</span>
               </span>
               {stats.nextAppointment && (
@@ -602,7 +597,7 @@ export default function MaintenanceCalendar({
                     {PERSIAN_MONTHS[m.month - 1]} {toPersianDigits(m.year)}
                   </span>
                   <span
-                    className={`px-1.5 py-0.2 rounded-md text-[10px] ${
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
                       isCurrentSelectedMonth
                         ? "bg-white/20 text-white"
                         : "bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044]"
@@ -973,7 +968,7 @@ export default function MaintenanceCalendar({
               <div className="flex items-center gap-2.5">
                 <span className="w-3 h-3 rounded-full bg-sky-500" />
                 <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  نوبت‌های پیش‌رو و در حال انجام (Upcoming Appointments)
+                  نوبت‌های پیش‌رو و در حال انجام
                 </h3>
               </div>
               <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300">
@@ -1057,7 +1052,7 @@ export default function MaintenanceCalendar({
               <div className="flex items-center gap-2.5">
                 <span className="w-3 h-3 rounded-full bg-emerald-500" />
                 <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  سرویس‌های انجام‌شده قبلی (Past Appointments)
+                  سرویس‌های انجام‌شده قبلی
                 </h3>
               </div>
               <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">

@@ -20,9 +20,7 @@ import {
   Smartphone,
   Building2,
   Wrench,
-  Sparkles,
   Check,
-  ShieldAlert,
 } from "lucide-react";
 import AlertBanner from "./common/AlertBanner";
 import { setAuthToken } from "../utils/authClient";
@@ -748,7 +746,7 @@ export default function AuthModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22, ease: "easeOut" }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md text-right"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 text-right"
         >
           <motion.div
             key="auth-modal-card"
@@ -757,11 +755,8 @@ export default function AuthModal({
             exit={{ opacity: 0, scale: 0.94, y: 16 }}
             transition={{ type: "spring", stiffness: 360, damping: 28, mass: 0.9 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0e1e29] border border-slate-200/90 dark:border-[#88A5B7]/30 rounded-3xl shadow-2xl p-4 sm:p-6 md:p-7 space-y-5 overflow-x-hidden"
+            className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0e1e29] border border-slate-200/90 dark:border-[#88A5B7]/30 rounded-2xl shadow-2xl p-4 sm:p-6 md:p-7 space-y-5 overflow-x-hidden"
           >
-            {/* Ambient decorative top glow */}
-            <div className="pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full bg-gradient-to-br from-[#E0680E]/20 to-[#F4B044]/10 blur-3xl" />
-
             {/* Close button */}
             <motion.button
               whileHover={{ scale: 1.06 }}
@@ -786,7 +781,7 @@ export default function AuthModal({
                 {mode === "forgot" ? (
                   <KeyRound className="w-5 h-5" />
                 ) : mode === "signup" ? (
-                  <Sparkles className="w-5 h-5" />
+                  <UserIcon className="w-5 h-5" />
                 ) : (
                   <ShieldCheck className="w-5 h-5" />
                 )}

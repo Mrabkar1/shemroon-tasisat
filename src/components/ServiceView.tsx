@@ -327,7 +327,7 @@ export default function ServiceView() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-10 animate-fade-in text-slate-900 min-w-0">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-10 animate-fade-in text-slate-900 dark:text-slate-100 min-w-0">
       
       {/* Top Circular AI Site Search & Inventory Banner ("دایره هوش مصنوعی") */}
       <div className="bg-gradient-to-l from-[#0e1e29] via-[#112532] to-[#183142] rounded-3xl p-4 sm:p-5 border border-[#88A5B7]/25 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4 text-right min-w-0">
@@ -341,7 +341,6 @@ export default function ServiceView() {
             className="relative group w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-[#E0680E] via-[#d95d00] to-[#F4B044] p-0.5 shadow-xl hover:scale-105 transition-all cursor-pointer shrink-0"
             title="باز کردن دایره هوش مصنوعی (جستجوی سایت و موجودی‌ها)"
           >
-            <span className="absolute inset-0 rounded-full border-2 border-[#F4B044]/60 animate-ping opacity-30 pointer-events-none" />
             <div className="w-full h-full rounded-full bg-[#0e1e29] group-hover:bg-[#112532] flex flex-col items-center justify-center text-white transition-colors">
               <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#F4B044] mb-1" />
               <span className="text-[10px] font-black tracking-tight text-white">
@@ -392,7 +391,7 @@ export default function ServiceView() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-[#88A5B7]/20 pb-5 min-w-0">
         <div className="text-right space-y-1.5 min-w-0">
           <h1 className="text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] font-bold text-slate-900 dark:text-white leading-snug">رزرو آنلاین بازدید فنی، سرویس دوره‌ای و تعمیرات</h1>
-          <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
+          <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-normal">
             فرم رسمی درخواست اعزام تکنسین، سرویس فصلی دستگاه زنت، چیلر و تصفیه آب با صدور آنی کد پیگیری.
           </p>
         </div>
@@ -498,7 +497,7 @@ export default function ServiceView() {
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white">{plan.title}</span>
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-cyan-400">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-cyan-400">
                           {plan.badge}
                         </span>
                       </div>
@@ -750,18 +749,18 @@ export default function ServiceView() {
                       </div>
                       <div className="text-right">
                         <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{svc.title}</h4>
-                        <p className="text-[10px] text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light mt-1">{svc.description}</p>
-                        <span className="text-[9px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-full inline-block mt-2 font-medium">{svc.estimatedCost}</span>
+                        <p className="text-[10px] text-slate-500 dark:text-[#88A5B7] leading-relaxed font-normal mt-1">{svc.description}</p>
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-md inline-block mt-2 font-medium tabular-nums">{svc.estimatedCost}</span>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex justify-end pt-4 border-t border-slate-50">
+                <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-[#88A5B7]/20">
                   <button
                     disabled={!selectedService}
                     onClick={() => setStep(2)}
-                    className="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-500 disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5"
+                    className="px-6 py-2.5 rounded-xl bg-[#E0680E] text-white font-bold text-xs hover:bg-[#c6580a] disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     مرحله بعد (اطلاعات تماس)
                     <ArrowLeft className="w-4 h-4" />
@@ -775,47 +774,47 @@ export default function ServiceView() {
               <div className="space-y-6">
                 <div className="text-right">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">مرحله دوم: مشخصات تماس کارفرما و دستگاه *</h3>
-                  <p className="text-[11px] text-slate-400">اطلاعات هویتی، نوع دستگاه و شماره تماس جهت هماهنگی کارشناس اعزامی را وارد فرمایید.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">اطلاعات هویتی، نوع دستگاه و شماره تماس جهت هماهنگی کارشناس اعزامی را وارد فرمایید.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1 text-right">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       نام و نام‌خانوادگی کارفرما / نماینده پروژه *
-                      <User className="w-3.5 h-3.5 text-slate-400" />
+                      <User className="w-3.5 h-3.5 text-slate-400 dark:text-[#88A5B7]" />
                     </label>
                     <input
                       type="text"
                       placeholder="مثال: مهندس رامین ابکار"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-right font-medium"
                     />
                   </div>
 
                   <div className="space-y-1 text-right">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       شماره تلفن همراه (جهت پیامک رهگیری) *
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-[#88A5B7]" />
                     </label>
                     <input
                       type="tel"
                       placeholder="مثال: 09123456789"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-left font-mono"
+                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-left font-mono tabular-nums"
                     />
                   </div>
 
                   <div className="space-y-1 text-right">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       موقعیت پروژه (انتخاب شهر) *
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-[#88A5B7]" />
                     </label>
                     <select
                       value={selectedCity}
                       onChange={(e) => setSelectedCity(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-right font-medium"
                     >
                       {IRANIAN_CITIES.map((c) => (
                         <option key={c} value={c}>{c}</option>
@@ -830,7 +829,7 @@ export default function ServiceView() {
                     <select
                       value={equipmentType}
                       onChange={(e) => setEquipmentType(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-right font-medium"
                     >
                       {EQUIPMENT_CATEGORIES.map((eq) => (
                         <option key={eq} value={eq}>{eq}</option>
@@ -839,10 +838,10 @@ export default function ServiceView() {
                   </div>
                 </div>
 
-                <div className="flex justify-between pt-6 border-t border-slate-50">
+                <div className="flex justify-between pt-6 border-t border-slate-100 dark:border-[#88A5B7]/20">
                   <button
                     onClick={() => setStep(1)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold text-xs transition-colors flex items-center gap-1.5"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#112532] hover:bg-slate-200 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowRight className="w-4 h-4" />
                     بازگشت به مرحله قبل
@@ -850,7 +849,7 @@ export default function ServiceView() {
                   <button
                     disabled={!fullName || !phoneNumber}
                     onClick={() => setStep(3)}
-                    className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-500 disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5"
+                    className="px-5 py-2.5 rounded-xl bg-[#E0680E] text-white font-bold text-xs hover:bg-[#c6580a] disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     مرحله بعد (زمان و آدرس)
                     <ArrowLeft className="w-4 h-4" />
@@ -864,27 +863,27 @@ export default function ServiceView() {
               <form onSubmit={handleCreateRequest} className="space-y-6">
                 <div className="text-right">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">مرحله سوم: زمان پیشنهادی و نشانی دقیق پروژه *</h3>
-                  <p className="text-[11px] text-slate-400">تاریخ حضور متخصص و نشانی محل کارفرمایی را معین سازید.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">تاریخ حضور متخصص و نشانی محل کارفرمایی را معین سازید.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1 text-right">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       تاریخ مطلوب حضور تکنسین *
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-[#88A5B7]" />
                     </label>
                     <input
                       type="date"
                       value={preferredDate}
                       onChange={(e) => setPreferredDate(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-left font-mono"
+                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-left font-mono tabular-nums"
                     />
                   </div>
 
                   <div className="space-y-1 text-right min-w-0">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                       ساعت حضور پیشنهادی *
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-[#88A5B7]" />
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {[
@@ -898,8 +897,8 @@ export default function ServiceView() {
                           onClick={() => setPreferredTime(t.id)}
                           className={`py-2 px-2 text-[10px] font-bold rounded-lg border text-center transition-all cursor-pointer ${
                             preferredTime === t.id
-                              ? "bg-blue-50 border-blue-500 text-blue-600"
-                              : "bg-slate-50 text-slate-600 border-slate-200/50"
+                              ? "bg-[#E0680E]/10 border-[#E0680E] text-[#E0680E] dark:text-[#F4B044]"
+                              : "bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] border-slate-200 dark:border-[#88A5B7]/20"
                           }`}
                         >
                           {t.label}
@@ -910,21 +909,21 @@ export default function ServiceView() {
                 </div>
 
                 <div className="space-y-1 text-right">
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 justify-end">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 justify-end">
                     نشانی پستی دقیق محل استقرار پروژه *
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-[#88A5B7]" />
                   </label>
                   <input
                     type="text"
                     placeholder="مثال: فرمانیه، دیباجی شمالی، کوچه نوری، پلاک ۴، زنگ ۳"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-right font-medium"
                   />
                 </div>
 
                 <div className="space-y-1 text-right">
-                  <label className="text-xs font-bold text-slate-700 justify-end">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 justify-end">
                     توضیحات تکمیلی یا جزئیات خرابی دستگاه (اختیاری)
                   </label>
                   <textarea
@@ -932,7 +931,7 @@ export default function ServiceView() {
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-xs focus:outline-none text-right font-medium resize-none"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-right font-medium resize-none"
                   />
                 </div>
 
@@ -945,11 +944,11 @@ export default function ServiceView() {
                   />
                 )}
 
-                <div className="flex justify-between pt-6 border-t border-slate-50">
+                <div className="flex justify-between pt-6 border-t border-slate-100 dark:border-[#88A5B7]/20">
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold text-xs transition-colors flex items-center gap-1.5"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#112532] hover:bg-slate-200 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowRight className="w-4 h-4" />
                     بازگشت به مرحله قبل
@@ -957,7 +956,7 @@ export default function ServiceView() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500 transition-all flex items-center gap-1.5 shadow-md shadow-emerald-600/10"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500 transition-all flex items-center gap-1.5 shadow-md shadow-emerald-600/10 cursor-pointer"
                   >
                     ثبت نهایی و دریافت کد پیگیری
                     <CheckCircle className="w-4 h-4" />
@@ -1009,13 +1008,13 @@ export default function ServiceView() {
                 <div className="flex flex-wrap gap-3 justify-center pt-4">
                   <button
                     onClick={resetForm}
-                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#E0680E] hover:bg-[#c6580a] text-white font-bold text-xs transition-all cursor-pointer"
                   >
                     ثبت درخواست بازدید جدید
                   </button>
                   <a
                     href="tel:02128424135"
-                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#112532] hover:bg-slate-200 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 font-bold text-xs transition-all tabular-nums"
                   >
                     تماس فوری پشتیبانی (۰۲۱-۲۸۴۲۴۱۳۵)
                   </a>
@@ -1039,7 +1038,7 @@ export default function ServiceView() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/60 to-transparent"></div>
             <div className="absolute bottom-4 right-4 text-right text-white space-y-1">
-              <span className="text-[10px] font-bold text-cyan-400 block tracking-widest uppercase">Shemron Support</span>
+              <span className="text-[11px] font-bold text-[#F4B044] block">پشتیبانی مهندسی شمرون تاسیسات</span>
               <h3 className="text-sm font-bold">همراه شما در سخت‌ترین شرایط اقلیمی</h3>
             </div>
           </div>
@@ -1049,9 +1048,9 @@ export default function ServiceView() {
             <div className="text-right space-y-1">
               <h4 className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-end gap-1.5">
                 رهگیری سریع وضعیت درخواست سرویس
-                <Search className="w-4 h-4 text-blue-600" />
+                <Search className="w-4 h-4 text-[#E0680E]" />
               </h4>
-              <p className="text-[10px] text-slate-400 leading-relaxed font-light">کد پیگیری دریافت شده (مانند BF-554422) را جهت استعلام وضعیت زنده کارشناس وارد کنید.</p>
+              <p className="text-[10px] text-slate-500 dark:text-[#88A5B7] leading-relaxed font-normal">کد پیگیری دریافت شده (مانند BF-554422) را جهت استعلام وضعیت زنده کارشناس وارد کنید.</p>
             </div>
 
             <form onSubmit={handleSearchTracking} className="flex flex-col sm:flex-row gap-2 min-w-0">
@@ -1060,11 +1059,11 @@ export default function ServiceView() {
                 placeholder="کد پیگیری را وارد کنید..."
                 value={trackingCodeSearch}
                 onChange={(e) => setTrackingCodeSearch(e.target.value)}
-                className="flex-1 min-w-0 px-3 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-center font-mono font-bold uppercase"
+                className="flex-1 min-w-0 px-3 py-2 bg-slate-50 dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 focus:border-[#E0680E] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none text-center font-mono font-bold uppercase"
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0"
+                className="px-4 py-2 bg-slate-900 dark:bg-[#E0680E] hover:bg-slate-800 dark:hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0"
               >
                 بررسی
               </button>
@@ -1078,19 +1077,19 @@ export default function ServiceView() {
                     <div className="flex justify-between items-center border-b border-slate-100 dark:border-[#88A5B7]/20 pb-2">
                       <span className="text-slate-400 text-[10px]">وضعیت فعلی:</span>
                       {searchedRequest.status === "pending" && (
-                        <span className="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1">
-                          <Clock className="w-3 h-3 animate-pulse" />
+                        <span className="bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 px-2.5 py-1 rounded-md text-[10px] font-bold flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
                           در انتظار تماس کارشناس
                         </span>
                       )}
                       {searchedRequest.status === "scheduled" && (
-                        <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1">
+                        <span className="bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-cyan-300 px-2.5 py-1 rounded-md text-[10px] font-bold flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           تکنسین تخصیص یافت
                         </span>
                       )}
                       {searchedRequest.status === "completed" && (
-                        <span className="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1">
+                        <span className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-md text-[10px] font-bold flex items-center gap-1">
                           <CheckCircle className="w-3 h-3" />
                           پروژه پایان یافته
                         </span>
@@ -1119,9 +1118,9 @@ export default function ServiceView() {
           {/* Bookings list */}
           {myRequests.length > 0 && (
             <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-5 shadow-sm space-y-4">
-              <h4 className="text-xs font-extrabold text-slate-900 dark:text-white border-r-2 border-cyan-500 pr-2 flex items-center justify-between">
+              <h4 className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-between">
                 <span>درخواست‌های سرویس ثبت‌شده شما</span>
-                <span className="text-[10px] bg-slate-100 dark:bg-[#112532] text-slate-500 dark:text-[#88A5B7] px-2 py-0.5 rounded-full font-mono">{myRequests.length}</span>
+                <span className="text-[10px] bg-slate-100 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] px-2 py-0.5 rounded-md font-mono tabular-nums">{myRequests.length}</span>
               </h4>
 
               <div className="space-y-3 max-h-[240px] overflow-y-auto">
@@ -1157,14 +1156,14 @@ export default function ServiceView() {
       </div>
 
       {/* Service Coverage Areas Section */}
-      <div className="bg-white rounded-3xl border border-slate-100 p-4 sm:p-6 lg:p-8 shadow-sm space-y-6 sm:space-y-8 mt-10 sm:mt-12 text-right min-w-0">
+      <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-200/80 dark:border-[#88A5B7]/20 p-4 sm:p-6 lg:p-8 shadow-sm space-y-6 sm:space-y-8 mt-10 sm:mt-12 text-right min-w-0">
         <div className="space-y-2">
-          <div className="flex items-center justify-end gap-2 text-blue-600 font-bold text-xs">
+          <div className="flex items-center justify-end gap-2 text-[#E0680E] dark:text-[#F4B044] font-bold text-xs">
             <span>گستره خدمات شمرون تاسیسات در استان تهران</span>
-            <Globe className="w-4 h-4 animate-spin shrink-0" style={{ animationDuration: '15s' }} />
+            <Globe className="w-4 h-4 shrink-0" />
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900">محدوده پوشش و شعب فعال خدمات فنی در استان تهران</h2>
-          <p className="text-xs text-slate-500 leading-relaxed font-light">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">محدوده پوشش و شعب فعال خدمات فنی در استان تهران</h2>
+          <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-normal">
             شمرون تاسیسات با استقرار شبکه‌ای مجهز از پایگاه‌های خدماتی و تکنسین‌های مقیم در سراسر استان تهران (مناطق ۲۲گانه تهران، شمیرانات، لواسانات و شهرستان‌های تابعه)، زمان پاسخ‌دهی و پشتیبانی تاسیسات شما را به حداقل رسانده است.
           </p>
         </div>
@@ -1172,14 +1171,12 @@ export default function ServiceView() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch min-w-0">
           
           {/* Map Side */}
-          <div className="lg:col-span-7 min-w-0 bg-slate-950 rounded-2xl p-4 sm:p-6 relative min-h-[clamp(280px,45dvh,460px)] flex flex-col justify-between overflow-hidden group shadow-inner">
+          <div className="lg:col-span-7 min-w-0 bg-slate-950 rounded-2xl p-4 sm:p-6 relative min-h-[clamp(280px,45dvh,460px)] flex flex-col justify-between overflow-hidden group shadow-inner border border-[#88A5B7]/20">
             
-            {/* Ambient Background Grid and Glows */}
+            {/* Subtle Technical Grid */}
             <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-35 z-0"></div>
-            <div className="absolute -top-16 -left-16 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl z-0 pointer-events-none"></div>
-            <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-emerald-600/10 rounded-full blur-3xl z-0 pointer-events-none"></div>
 
-            <div className="relative z-10 flex justify-between items-center bg-slate-900/85 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-800/80 self-start max-w-full">
+            <div className="relative z-10 flex justify-between items-center bg-slate-900/95 px-3 py-1.5 rounded-lg border border-slate-800 self-start max-w-full">
               <span className="text-[10px] text-slate-300 font-bold truncate">نقشه گرافیکی شعب و پایگاه‌های خدمات استان تهران</span>
             </div>
 
@@ -1187,14 +1184,13 @@ export default function ServiceView() {
             <div className="absolute inset-0 z-10">
               
               {/* North Alborz label */}
-              <div className="absolute top-[6%] right-[12%] sm:right-[35%] text-[9px] sm:text-[10px] font-bold text-blue-400/20 select-none tracking-widest max-w-[75%] truncate">ALBORZ & SHEMIRANAT (دامنه‌های البرز و شمیرانات)</div>
+              <div className="absolute top-[6%] right-[12%] sm:right-[35%] text-[10px] font-bold text-slate-400/40 select-none max-w-[75%] truncate">دامنه‌های البرز و شمیرانات</div>
 
               {/* South Tehran Plain label */}
-              <div className="absolute bottom-[6%] right-[12%] sm:right-[32%] text-[9px] sm:text-[10px] font-bold text-cyan-400/20 select-none tracking-widest max-w-[75%] truncate">TEHRAN PROVINCE SOUTH (جنوب استان تهران)</div>
+              <div className="absolute bottom-[6%] right-[12%] sm:right-[32%] text-[10px] font-bold text-slate-400/40 select-none max-w-[75%] truncate">جنوب استان تهران</div>
 
               {REGIONS_DATA.map((region) => {
                 const isActive = activeRegion === region.id;
-                // Determine CSS colors for borders/glows based on region ID to avoid dynamic Tailwind class generation issues
                 const dotColorClass = isActive
                   ? region.id === "capital"
                     ? "border-blue-500 bg-slate-950 text-blue-400 scale-125"
@@ -1220,12 +1216,10 @@ export default function ServiceView() {
                     }}
                     className="absolute transform translate-x-1/2 -translate-y-1/2 transition-all duration-300 flex flex-col items-center cursor-pointer z-20 focus:outline-none max-w-[140px]"
                   >
-                    {/* Pulsing glow behind active node */}
-                    <span className="absolute w-8 h-8 rounded-full -m-2 flex items-center justify-center pointer-events-none">
-                      <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping ${
-                        isActive ? region.glowColor : "bg-transparent"
-                      }`}></span>
-                    </span>
+                    {/* Active halo ring */}
+                    {isActive && (
+                      <span className={`absolute w-8 h-8 rounded-full -m-2 pointer-events-none opacity-25 ${region.glowColor}`} />
+                    )}
 
                     {/* Main Node Point */}
                     <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-300 ${dotColorClass}`}>
@@ -1236,7 +1230,7 @@ export default function ServiceView() {
                     <div className={`mt-2 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-md text-[8px] sm:text-[9px] font-extrabold max-w-[115px] sm:max-w-none truncate transition-all duration-200 shadow-lg border ${
                       isActive
                         ? "bg-slate-900 text-slate-100 border-slate-700 scale-105"
-                        : "bg-slate-950/60 text-slate-400 border-transparent hover:bg-slate-900 hover:text-slate-200"
+                        : "bg-slate-950/75 text-slate-400 border-transparent hover:bg-slate-900 hover:text-slate-200"
                     }`}>
                       {region.title.replace("شعبه ", "")}
                     </div>
@@ -1247,10 +1241,10 @@ export default function ServiceView() {
             </div>
 
             {/* Interactive Map Guideline */}
-            <div className="relative z-10 mt-auto text-right bg-slate-900/75 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-slate-800/80 max-w-sm">
-              <span className="text-[10px] text-slate-300 font-bold block mb-1">💡 راهنمای نقشه تعاملی:</span>
-              <p className="text-[9px] text-slate-400 leading-relaxed font-light">
-                روی نقاط نورانی شعب روی نقشه کلیک کنید تا جزئیات شعب بومی، تعداد تکنسین‌های در دسترس و تمرکز خدماتی همان منطقه نمایش داده شود.
+            <div className="relative z-10 mt-auto text-right bg-slate-900/95 p-2.5 sm:p-3 rounded-xl border border-slate-800 max-w-sm">
+              <span className="text-[10px] text-slate-200 font-bold block mb-1">راهنمای نقشه تعاملی:</span>
+              <p className="text-[9px] text-slate-400 leading-relaxed font-normal">
+                روی نقاط شعب در نقشه کلیک کنید تا جزئیات شعب بومی، تعداد تکنسین‌های در دسترس و تمرکز خدماتی همان منطقه نمایش داده شود.
               </p>
             </div>
 
@@ -1270,8 +1264,8 @@ export default function ServiceView() {
                     onClick={() => setActiveRegion(region.id)}
                     className={`py-2 px-2 text-[10px] font-extrabold rounded-xl border text-center transition-all cursor-pointer truncate ${
                       isActive
-                        ? "bg-slate-900 border-slate-900 text-white shadow-sm"
-                        : "bg-slate-50 text-slate-600 border-slate-200/50 hover:bg-slate-100"
+                        ? "bg-[#E0680E] border-[#E0680E] text-white shadow-sm"
+                        : "bg-slate-50 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7] border-slate-200/70 dark:border-[#88A5B7]/20 hover:bg-slate-100 dark:hover:bg-[#183142]"
                     }`}
                   >
                     {region.title.replace("شعبه ", "")}
@@ -1284,47 +1278,47 @@ export default function ServiceView() {
             {(() => {
               const region = REGIONS_DATA.find((r) => r.id === activeRegion) || REGIONS_DATA[0];
               return (
-                <div className="flex-1 bg-slate-50 border border-slate-200/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-5 animate-fade-in text-right min-w-0">
+                <div className="flex-1 bg-slate-50 dark:bg-[#112532] border border-slate-200/70 dark:border-[#88A5B7]/20 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-5 animate-fade-in text-right min-w-0">
                   
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap justify-between items-center gap-2">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${region.badgeColor}`}>
-                        Shemron-TEHRAN
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${region.badgeColor}`}>
+                        پایگاه فعال
                       </span>
-                      <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                      <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                         {region.title}
-                        <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                        <MapPin className="w-4 h-4 text-[#E0680E] shrink-0" />
                       </h3>
                     </div>
-                    <p className="text-[10px] text-slate-400 leading-relaxed font-light">
+                    <p className="text-[10px] text-slate-500 dark:text-[#88A5B7] leading-relaxed font-normal">
                       این پایگاه پشتیبان و متولی اصلی اعزام تکنسین به پروژه‌های مسکونی، ویلایی و تجاری محدوده مربوطه در استان تهران می‌باشد.
                     </p>
                   </div>
 
                   {/* Core parameters with icons */}
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white p-3 rounded-xl border border-slate-100/80 space-y-1">
-                      <span className="text-[10px] text-slate-400 block font-bold">تکنسین‌های مستقر:</span>
+                    <div className="bg-white dark:bg-[#0e1e29] p-3 rounded-xl border border-slate-200/60 dark:border-[#88A5B7]/20 space-y-1">
+                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block font-bold">تکنسین‌های مستقر:</span>
                       <div className="flex items-center justify-end gap-1.5">
-                        <span className="text-xs font-mono font-bold text-slate-800">{region.techs} نفر متخصص</span>
-                        <Users className="w-3.5 h-3.5 text-slate-500" />
+                        <span className="text-xs font-mono font-bold text-slate-800 dark:text-white tabular-nums">{region.techs} نفر متخصص</span>
+                        <Users className="w-3.5 h-3.5 text-slate-500 dark:text-[#88A5B7]" />
                       </div>
                     </div>
-                    <div className="bg-white p-3 rounded-xl border border-slate-100/80 space-y-1">
-                      <span className="text-[10px] text-slate-400 block font-bold">اعزام فوری طلایی:</span>
+                    <div className="bg-white dark:bg-[#0e1e29] p-3 rounded-xl border border-slate-200/60 dark:border-[#88A5B7]/20 space-y-1">
+                      <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block font-bold">اعزام فوری طلایی:</span>
                       <div className="flex items-center justify-end gap-1.5">
-                        <span className="text-xs font-mono font-bold text-slate-800">{region.responseTime}</span>
-                        <Clock className="w-3.5 h-3.5 text-slate-500" />
+                        <span className="text-xs font-mono font-bold text-slate-800 dark:text-white tabular-nums">{region.responseTime}</span>
+                        <Clock className="w-3.5 h-3.5 text-slate-500 dark:text-[#88A5B7]" />
                       </div>
                     </div>
                   </div>
 
                   {/* Cities Tags */}
-                  <div className="space-y-2 bg-white p-3 rounded-xl border border-slate-100/80">
-                    <span className="text-[10px] text-slate-400 block font-extrabold">مناطق و شهرهای تحت پوشش در استان تهران:</span>
+                  <div className="space-y-2 bg-white dark:bg-[#0e1e29] p-3 rounded-xl border border-slate-200/60 dark:border-[#88A5B7]/20">
+                    <span className="text-[10px] text-slate-500 dark:text-[#88A5B7] block font-extrabold">مناطق و شهرهای تحت پوشش در استان تهران:</span>
                     <div className="flex flex-wrap gap-1.5 justify-start">
                       {region.cities.map((city) => (
-                        <span key={city} className="text-[10px] bg-slate-50 hover:bg-blue-50 hover:text-blue-600 text-slate-700 px-2 py-0.5 rounded-md font-bold transition-all border border-slate-100 hover:border-blue-100">
+                        <span key={city} className="text-[10px] bg-slate-50 dark:bg-[#112532] hover:bg-orange-50 dark:hover:bg-[#183142] hover:text-[#E0680E] text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-md font-bold transition-all border border-slate-200/60 dark:border-[#88A5B7]/20">
                           {city}
                         </span>
                       ))}
@@ -1332,9 +1326,9 @@ export default function ServiceView() {
                   </div>
 
                   {/* Focus points of HVAC in that region */}
-                  <div className="space-y-1 bg-blue-50/20 p-3 rounded-xl border border-blue-100/30">
-                    <span className="text-[10px] text-blue-800 block font-black">تمرکز فنی و اقلیمی شعبه:</span>
-                    <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
+                  <div className="space-y-1 bg-slate-100/80 dark:bg-[#0e1e29] p-3 rounded-xl border border-slate-200/60 dark:border-[#88A5B7]/20">
+                    <span className="text-[10px] text-[#E0680E] dark:text-[#F4B044] block font-black">تمرکز فنی و اقلیمی شعبه:</span>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
                       {region.focus}
                     </p>
                   </div>
@@ -1345,11 +1339,12 @@ export default function ServiceView() {
                       type="button"
                       onClick={() => {
                         setSelectedCity(region.cities[0]);
-                        setStep(2); // Jump direct to client info / location step
-                        // smooth scroll up to scheduling section
+                        if (bookingMode === "wizard") {
+                          setStep(2);
+                        }
                         window.scrollTo({ top: 180, behavior: "smooth" });
                       }}
-                      className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                      className="w-full py-2.5 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                     >
                       تنظیم موقعیت رزرو به {region.cities[0]} و شروع نوبت‌دهی
                       <ArrowLeft className="w-4 h-4" />

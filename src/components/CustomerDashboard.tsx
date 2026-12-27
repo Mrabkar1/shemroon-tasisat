@@ -18,22 +18,16 @@ import {
   MapPin,
   FileText,
   LogOut,
-  ArrowRight,
   ShieldCheck,
-  Sparkles,
   ChevronRight,
-  ExternalLink,
   Plus,
   RefreshCw,
   Eye,
   X,
   Search,
-  Database,
-  Filter,
   Activity,
   History,
   Check,
-  PlayCircle,
   XCircle,
   Package,
   RotateCcw,
@@ -138,7 +132,7 @@ export function MaintenanceTimelineStepper({
           <XCircle className="w-5 h-5 shrink-0 text-rose-500" />
           <div>
             <span className="font-black block text-rose-400">
-              این درخواست سرویس لغو شده است (Cancelled)
+              این درخواست سرویس لغو شده است
             </span>
             <span className="text-[11px] text-rose-300/80">
               کد پیگیری {booking.trackingCode} از چرخه اعزام تکنسین خارج شده است.
@@ -152,7 +146,7 @@ export function MaintenanceTimelineStepper({
             onClick={() => onStatusChange(booking.id, "pending")}
             className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold cursor-pointer transition-all shrink-0"
           >
-            فعال‌سازی مجدد (Pending)
+            فعال‌سازی مجدد درخواست
           </button>
         )}
       </div>
@@ -169,9 +163,9 @@ export function MaintenanceTimelineStepper({
         <div className="flex items-center justify-between text-[10px]">
           <span className="font-bold text-slate-500 dark:text-[#88A5B7] flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5 text-[#E0680E]" />
-            <span>خط زمانی پیشرفت سرویس (Timeline Stepper)</span>
+            <span>خط زمانی پیشرفت سرویس</span>
           </span>
-          <span className="font-mono font-black text-cyan-600 dark:text-cyan-400">
+          <span className="font-mono font-black text-cyan-600 dark:text-cyan-400 tabular-nums">
             مرحله {activeStepIndex + 1} از ۴ ({progressPercent}%)
           </span>
         </div>
@@ -207,7 +201,7 @@ export function MaintenanceTimelineStepper({
                         isCompleted
                           ? "bg-emerald-500 border-emerald-400 text-white shadow-sm shadow-emerald-500/30"
                           : isCurrent
-                          ? "bg-[#E0680E] border-[#F4B044] text-white ring-4 ring-[#E0680E]/20 animate-pulse"
+                          ? "bg-[#E0680E] border-[#F4B044] text-white ring-4 ring-[#E0680E]/20"
                           : "bg-slate-200 dark:bg-[#0e1e29] border-slate-300 dark:border-[#88A5B7]/30 text-slate-400"
                       }`}
                     >
@@ -219,24 +213,13 @@ export function MaintenanceTimelineStepper({
                     </div>
                   </div>
 
-                  {/* Step English Status Label */}
+                  {/* Step Label */}
                   <span
-                    className={`text-[10px] font-mono font-black tracking-tight block ${
+                    className={`text-[10px] font-bold leading-tight mt-0.5 line-clamp-2 ${
                       isCompleted
                         ? "text-emerald-600 dark:text-emerald-400"
                         : isCurrent
                         ? "text-[#E0680E] dark:text-[#F4B044]"
-                        : "text-slate-400 dark:text-slate-500"
-                    }`}
-                  >
-                    {step.englishLabel}
-                  </span>
-
-                  {/* Step Persian Label */}
-                  <span
-                    className={`text-[9px] font-bold leading-tight mt-0.5 line-clamp-1 ${
-                      isCompleted || isCurrent
-                        ? "text-slate-700 dark:text-slate-200"
                         : "text-slate-400 dark:text-slate-500"
                     }`}
                   >
@@ -281,8 +264,8 @@ export function MaintenanceTimelineStepper({
             <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
               {booking.serviceTypeLabel}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 text-[10px] font-mono font-bold">
-              {currentStepObj.englishLabel}
+            <span className="px-2.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 text-[10px] font-bold">
+              {currentStepObj.persianLabel}
             </span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-[#88A5B7]">
@@ -361,7 +344,7 @@ export function MaintenanceTimelineStepper({
                           isCompleted
                             ? "bg-emerald-500 border-emerald-400 text-white shadow-md shadow-emerald-500/25"
                             : isCurrent
-                            ? "bg-[#E0680E] border-[#F4B044] text-white shadow-md shadow-[#E0680E]/30 animate-pulse"
+                            ? "bg-[#E0680E] border-[#F4B044] text-white shadow-md shadow-[#E0680E]/30"
                             : "bg-slate-100 dark:bg-[#0b1720] border-slate-300 dark:border-[#88A5B7]/25 text-slate-400"
                         }`}
                       >
@@ -372,19 +355,8 @@ export function MaintenanceTimelineStepper({
                         )}
                       </div>
                       <div>
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
-                          STEP 0{step.stepNumber}
-                        </span>
-                        <span
-                          className={`text-xs font-mono font-black ${
-                            isCompleted
-                              ? "text-emerald-500"
-                              : isCurrent
-                              ? "text-[#E0680E] dark:text-[#F4B044]"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          {step.englishLabel}
+                        <span className="text-[10px] font-bold text-slate-400 block tabular-nums">
+                          مرحله {step.stepNumber}
                         </span>
                       </div>
                     </div>
@@ -456,12 +428,12 @@ export function MaintenanceTimelineStepper({
       <div className="bg-white dark:bg-[#142b3b] border border-slate-200 dark:border-[#88A5B7]/25 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-[#E0680E]/15 border border-[#E0680E]/30 text-[#E0680E] dark:text-[#F4B044] flex items-center justify-center shrink-0 mt-0.5">
-            <Sparkles className="w-4 h-4" />
+            <Wrench className="w-4 h-4" />
           </div>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-black text-slate-900 dark:text-white">
-                وضعیت فعلی: {currentStepObj.persianLabel} ({currentStepObj.englishLabel})
+                وضعیت فعلی: {currentStepObj.persianLabel}
               </span>
               {booking.assignedTechnician && (
                 <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 text-[10px] font-bold">
@@ -477,7 +449,7 @@ export function MaintenanceTimelineStepper({
 
         {onStatusChange && (
           <div className="flex flex-wrap items-center gap-1.5 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] text-slate-400 ml-1">تغییر مرحله در تایم‌لاین:</span>
+            <span className="text-[10px] text-slate-400 ml-1">تغییر مرحله:</span>
             {MAINTENANCE_TIMELINE_STEPS.map((st) => {
               const active = booking.status === st.key;
               return (
@@ -486,13 +458,13 @@ export function MaintenanceTimelineStepper({
                   type="button"
                   disabled={isUpdating || active}
                   onClick={() => onStatusChange(booking.id, st.key)}
-                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-mono font-bold transition-all cursor-pointer border ${
+                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer border ${
                     active
                       ? "bg-[#E0680E] text-white border-[#E0680E] shadow-sm"
                       : "bg-slate-100 dark:bg-[#0e1e29] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#F4B044]"
                   }`}
                 >
-                  {st.englishLabel}
+                  {st.persianLabel}
                 </button>
               );
             })}
@@ -1069,27 +1041,27 @@ export default function CustomerDashboard({
     switch (status) {
       case "completed":
         return {
-          label: "تکمیل‌شده (Completed)",
+          label: "تکمیل‌شده",
           cls: "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30",
         };
       case "in_progress":
         return {
-          label: "در حال انجام (In Progress)",
+          label: "در حال انجام",
           cls: "bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/35",
         };
       case "scheduled":
         return {
-          label: "زمان‌بندی‌شده (Scheduled)",
+          label: "زمان‌بندی‌شده",
           cls: "bg-blue-500/15 text-blue-400 border border-blue-500/30",
         };
       case "cancelled":
         return {
-          label: "لغوشده (Cancelled)",
+          label: "لغوشده",
           cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30",
         };
       default:
         return {
-          label: "در انتظار هماهنگی (Pending)",
+          label: "در انتظار هماهنگی",
           cls: "bg-amber-500/15 text-amber-500 border border-amber-500/30",
         };
     }
@@ -1130,8 +1102,6 @@ export default function CustomerDashboard({
 
         {/* Customer Profile Card */}
         <div className="bg-[#112532] text-white p-6 sm:p-8 rounded-3xl border border-[#88A5B7]/25 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-64 h-64 bg-[#E0680E]/10 rounded-full blur-3xl pointer-events-none" />
-          
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
             <div className="flex items-center gap-4 min-w-0">
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-[#E0680E] to-[#F4B044] text-white font-black text-2xl flex items-center justify-center shadow-lg shadow-[#E0680E]/25 shrink-0">
@@ -1142,7 +1112,7 @@ export default function CustomerDashboard({
                   <h1 className="text-[clamp(1.125rem,1rem+0.7vw,1.5rem)] font-black text-white">
                     {user?.displayName || "مشتری گرامی"}
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                     مشتری تاییدشده
                   </span>
                 </div>
@@ -1159,8 +1129,8 @@ export default function CustomerDashboard({
                 className="px-4 py-2.5 bg-[#F4B044]/15 hover:bg-[#F4B044]/25 text-[#F4B044] border border-[#F4B044]/35 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer relative shadow-sm"
                 title="یادآور هوشمند زمان سرویس دوره‌ای و ارسال پیامک"
               >
-                <BellRing className="w-4 h-4 text-[#F4B044] animate-bounce" />
-                <span>یادآور سرویس دوره‌ای (SMS)</span>
+                <BellRing className="w-4 h-4 text-[#F4B044]" />
+                <span>یادآور پیامکی سرویس دوره‌ای</span>
                 <span className="w-2 h-2 rounded-full bg-emerald-400 absolute top-1.5 right-1.5 ring-2 ring-[#112532]" />
               </button>
               <button
@@ -1223,14 +1193,11 @@ export default function CustomerDashboard({
                 <div className="flex flex-wrap items-center gap-2">
                   <Activity className="w-5 h-5 text-[#E0680E]" />
                   <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                    خط زمانی پیشرفت درخواست‌های سرویس جاری (Maintenance Progress Timeline)
+                    خط زمانی پیشرفت درخواست‌های سرویس جاری
                   </h2>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] border border-[#E0680E]/30 text-[10px] font-mono font-bold">
-                    4-Stage Stepper UI
-                  </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                  پیگیری گام‌به‌گام وضعیت درخواست‌های سرویس از مرحله ثبت اولیه (<code className="font-mono">Pending</code>) و زمان‌بندی تکنسین (<code className="font-mono">Scheduled</code>) تا اجرای سرویس (<code className="font-mono">In Progress</code>) و اتمام کار (<code className="font-mono">Completed</code>).
+                  پیگیری گام‌به‌گام وضعیت درخواست‌های سرویس از مرحله ثبت اولیه و زمان‌بندی تکنسین تا اجرای عملیات و تکمیل نهایی کار.
                 </p>
               </div>
 
@@ -1249,15 +1216,15 @@ export default function CustomerDashboard({
                           : "bg-slate-50 dark:bg-[#183142] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#F4B044]"
                       }`}
                     >
-                      <span className="font-mono font-black">{b.trackingCode}</span>
+                      <span className="font-mono font-black tabular-nums">{b.trackingCode}</span>
                       <span className="text-[10px] opacity-85 hidden sm:inline">
                         ({b.status === "in_progress"
-                          ? "In Progress"
+                          ? "در حال انجام"
                           : b.status === "scheduled"
-                          ? "Scheduled"
+                          ? "زمان‌بندی‌شده"
                           : b.status === "completed"
-                          ? "Completed"
-                          : "Pending"})
+                          ? "تکمیل‌شده"
+                          : "در انتظار"})
                       </span>
                     </button>
                   );
@@ -1312,9 +1279,6 @@ export default function CustomerDashboard({
           >
             <BellRing className="w-4 h-4 text-[#F4B044]" />
             <span>یادآور هوشمند سرویس دوره‌ای و پیامک</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-[#F4B044] text-[#112532]">
-              SMS
-            </span>
           </button>
 
           <button
@@ -1326,7 +1290,7 @@ export default function CustomerDashboard({
             }`}
           >
             <RotateCcw className="w-4 h-4" />
-            <span>سابقه خرید و خدمات (Purchase History)</span>
+            <span>سابقه خرید و خدمات</span>
           </button>
 
           <button
@@ -1338,7 +1302,7 @@ export default function CustomerDashboard({
             }`}
           >
             <Truck className="w-4 h-4" />
-            <span>پیگیری سفارش و خدمات با شناسه (Track Order)</span>
+            <span>پیگیری سفارش و خدمات با شناسه</span>
           </button>
 
           <button
@@ -1474,11 +1438,11 @@ export default function CustomerDashboard({
                   <div className="flex items-center gap-2">
                     <RotateCcw className="w-5 h-5 text-[#E0680E]" />
                     <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                      سابقه خرید تجهیزات و خدمات فنی (Purchase History)
+                      سابقه خرید تجهیزات و خدمات فنی
                     </h2>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
-                    مشاهده یکپارچه تمامی سفارش‌های پیشین تجهیزات و نوبت‌های سرویس دوره‌ای با امکان <strong className="text-slate-800 dark:text-white">سفارش مجدد (Reorder)</strong> و <strong className="text-slate-800 dark:text-white">درخواست تکرار سرویس (Request Repeat Service)</strong> با یک کلیک.
+                    مشاهده یکپارچه تمامی سفارش‌های پیشین تجهیزات و نوبت‌های سرویس دوره‌ای با امکان <strong className="text-slate-800 dark:text-white">سفارش مجدد</strong> و <strong className="text-slate-800 dark:text-white">درخواست تکرار سرویس</strong> با یک کلیک.
                   </p>
                 </div>
 
@@ -1523,7 +1487,7 @@ export default function CustomerDashboard({
                 <div className="flex items-center justify-between px-1">
                   <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <ShoppingBag className="w-4 h-4 text-[#E0680E]" />
-                    <span>سفارش‌های پیشین تجهیزات و قطعات (Product Orders)</span>
+                    <span>سفارش‌های پیشین تجهیزات و قطعات</span>
                   </h3>
                   <span className="text-xs text-slate-500 dark:text-[#88A5B7]">
                     {orders.length} سفارش ثبت‌شده
@@ -1577,7 +1541,7 @@ export default function CustomerDashboard({
                                 </p>
                               )}
                             </div>
-                            <span className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 ${getOrderShippingBadge(order.status).cls}`}>
+                            <span className={`px-3 py-1 rounded-md text-[11px] font-bold shrink-0 ${getOrderShippingBadge(order.status).cls}`}>
                               {getOrderShippingBadge(order.status).label}
                             </span>
                           </div>
@@ -1618,7 +1582,7 @@ export default function CustomerDashboard({
                                 className="px-4 py-2 bg-[#E0680E] hover:bg-[#c6580a] disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
-                                <span>سفارش مجدد (Reorder)</span>
+                                <span>سفارش مجدد</span>
                               </button>
                               <button
                                 type="button"
@@ -1651,7 +1615,7 @@ export default function CustomerDashboard({
                 <div className="flex items-center justify-between px-1">
                   <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <Wrench className="w-4 h-4 text-[#E0680E]" />
-                    <span>نوبت‌های پیشین سرویس و بازدید فنی (Past Service Bookings)</span>
+                    <span>نوبت‌های پیشین سرویس و بازدید فنی</span>
                   </h3>
                   <span className="text-xs text-slate-500 dark:text-[#88A5B7]">
                     {bookings.length} پرونده سرویس
@@ -1737,7 +1701,7 @@ export default function CustomerDashboard({
                                   ) : (
                                     <RotateCcw className="w-3.5 h-3.5" />
                                   )}
-                                  <span>درخواست تکرار سرویس (Request Repeat Service)</span>
+                                  <span>درخواست تکرار سرویس</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1778,7 +1742,7 @@ export default function CustomerDashboard({
                   <div className="flex items-center gap-2">
                     <Truck className="w-5 h-5 text-[#E0680E]" />
                     <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                      رهگیری زنده سفارش تجهیزات و خدمات فنی (Track Order & Service)
+                      رهگیری زنده سفارش تجهیزات و خدمات فنی
                     </h2>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
@@ -1945,7 +1909,7 @@ export default function CustomerDashboard({
                   <div className="flex items-center gap-2">
                     <History className="w-5 h-5 text-[#E0680E]" />
                     <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                      سابقه درخواست‌های سرویس و نگهداری (Service History)
+                      سابقه درخواست‌های سرویس و نگهداری
                     </h2>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
@@ -1979,10 +1943,10 @@ export default function CustomerDashboard({
                 <div className="flex flex-wrap items-center gap-2">
                   {[
                     { id: "all", label: "همه درخواست‌ها", count: statusCounts.all },
-                    { id: "pending", label: "در انتظار (Pending)", count: statusCounts.pending },
-                    { id: "scheduled", label: "زمان‌بندی‌شده (Scheduled)", count: statusCounts.scheduled },
-                    { id: "in_progress", label: "در حال انجام (In Progress)", count: statusCounts.in_progress },
-                    { id: "completed", label: "تکمیل‌شده (Completed)", count: statusCounts.completed },
+                    { id: "pending", label: "در انتظار هماهنگی", count: statusCounts.pending },
+                    { id: "scheduled", label: "زمان‌بندی‌شده", count: statusCounts.scheduled },
+                    { id: "in_progress", label: "در حال انجام", count: statusCounts.in_progress },
+                    { id: "completed", label: "تکمیل‌شده", count: statusCounts.completed },
                     { id: "cancelled", label: "لغوشده", count: statusCounts.cancelled },
                   ].map((tab) => (
                     <button
@@ -1996,7 +1960,7 @@ export default function CustomerDashboard({
                       }`}
                     >
                       <span>{tab.label}</span>
-                      <span className="px-1.5 py-0.2 rounded-md bg-black/15 text-[10px] font-mono">
+                      <span className="px-1.5 py-0.5 rounded-md bg-black/15 text-[10px] font-mono tabular-nums">
                         {tab.count}
                       </span>
                     </button>
@@ -2021,7 +1985,7 @@ export default function CustomerDashboard({
               <div className="bg-white dark:bg-[#112532] p-12 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-4">
                 <Wrench className="w-12 h-12 text-slate-400 mx-auto" />
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  موردی در سابقه خدمات (maintenance_bookings) یافت نشد
+                  موردی در سابقه خدمات یافت نشد
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
                   جهت اعزام کارشناس فنی، اسیدشویی، راه‌اندازی فصلی یا عیب‌یابی، درخواست جدید ثبت کنید.
@@ -2049,7 +2013,7 @@ export default function CustomerDashboard({
                       <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono font-black text-xs text-blue-600 dark:text-[#F4B044] bg-blue-50 dark:bg-[#183142] px-2.5 py-0.5 rounded-lg border border-blue-200/60 dark:border-[#88A5B7]/20">
+                            <span className="font-mono font-black text-xs text-blue-600 dark:text-[#F4B044] bg-blue-50 dark:bg-[#183142] px-2.5 py-0.5 rounded-lg border border-blue-200/60 dark:border-[#88A5B7]/20 tabular-nums">
                               {b.trackingCode}
                             </span>
                             <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${planInfo.cls}`}>
@@ -2070,7 +2034,7 @@ export default function CustomerDashboard({
                           )}
                         </div>
 
-                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold shrink-0 ${statusBadge.cls}`}>
+                        <span className={`px-3 py-1 rounded-md text-[10px] font-bold shrink-0 ${statusBadge.cls}`}>
                           {statusBadge.label}
                         </span>
                       </div>
@@ -2412,8 +2376,8 @@ export default function CustomerDashboard({
                         </div>
 
                         <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                          <span className={`px-4 py-2 rounded-2xl text-xs font-black flex items-center gap-2 ${shippingInfo.cls}`}>
-                            <span className={`w-2.5 h-2.5 rounded-full ${shippingInfo.dotCls} ${shippingInfo.stage !== "delivered" ? "animate-ping" : ""}`} />
+                          <span className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-2 ${shippingInfo.cls}`}>
+                            <span className={`w-2 h-2 rounded-full ${shippingInfo.dotCls}`} />
                             <span>وضعیت ارسال: {shippingInfo.label}</span>
                           </span>
                         </div>
@@ -2459,7 +2423,7 @@ export default function CustomerDashboard({
                                     isCompleted
                                       ? "bg-emerald-500 border-emerald-400 text-white"
                                       : isCurrent
-                                      ? "bg-[#E0680E] border-[#F4B044] text-white animate-pulse"
+                                      ? "bg-[#E0680E] border-[#F4B044] text-white"
                                       : "bg-slate-200 dark:bg-[#183142] border-slate-300 dark:border-[#88A5B7]/30 text-slate-400"
                                   }`}
                                 >
@@ -2620,7 +2584,7 @@ export default function CustomerDashboard({
                             className="px-3.5 py-2 bg-[#E0680E] hover:bg-[#c6580a] disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
-                            <span>سفارش مجدد (Reorder)</span>
+                            <span>سفارش مجدد</span>
                           </button>
 
                           <button
@@ -2673,7 +2637,7 @@ export default function CustomerDashboard({
                     }}
                     className="px-5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-emerald-700"
                   >
-                    مشاهده در خط زمانی و سابقه خدمات (Service History)
+                    مشاهده در خط زمانی و سابقه خدمات
                   </button>
                 </div>
               </div>
@@ -2875,11 +2839,10 @@ export default function CustomerDashboard({
 
       {/* MODAL: VIEW MAINTENANCE BOOKING TECHNICAL DOSSIER */}
       {selectedBookingDetail && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-8 w-full max-w-2xl max-h-[90dvh] overflow-y-auto space-y-5 text-right dir-rtl shadow-2xl">
             <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
               <div className="min-w-0">
-                <span className="text-[10px] font-mono text-cyan-500 block">TABLE: maintenance_bookings</span>
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
                   پرونده فنی و تایم‌لاین درخواست سرویس ({selectedBookingDetail.trackingCode})
                 </h3>
@@ -2960,7 +2923,7 @@ export default function CustomerDashboard({
 
       {/* MODAL: VIEW ORDER PRE-INVOICE & SHIPPING STATUS */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#112532] border border-slate-200 dark:border-[#88A5B7]/30 rounded-3xl p-5 sm:p-8 w-full max-w-xl max-h-[90dvh] overflow-y-auto space-y-5 text-right dir-rtl shadow-2xl">
             <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
               <div className="space-y-1 min-w-0">
@@ -2968,7 +2931,7 @@ export default function CustomerDashboard({
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     پیش‌فاکتور و وضعیت ارسال سفارش ({selectedOrder.id})
                   </h3>
-                  <span className={`px-3 py-1 rounded-full text-[11px] font-bold ${getOrderShippingBadge(selectedOrder.status).cls}`}>
+                  <span className={`px-3 py-1 rounded-md text-[11px] font-bold ${getOrderShippingBadge(selectedOrder.status).cls}`}>
                     {getOrderShippingBadge(selectedOrder.status).label}
                   </span>
                 </div>
@@ -2986,7 +2949,7 @@ export default function CustomerDashboard({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-slate-500 dark:text-[#88A5B7]">وضعیت فعلی مرسوله:</span>
                 <span className="font-black text-slate-900 dark:text-white">
-                  {getOrderShippingBadge(selectedOrder.status).label} ({getOrderShippingBadge(selectedOrder.status).enLabel})
+                  {getOrderShippingBadge(selectedOrder.status).label}
                 </span>
               </div>
               {selectedOrder.shippingTrackingCode && (

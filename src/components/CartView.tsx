@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Trash2, Plus, Minus, FileText, CheckCircle, RefreshCw, ShoppingBag, Printer, Building, User, Phone, MapPin, Truck, Scale, Navigation, PackageCheck, Info } from "lucide-react";
+import { Trash2, Plus, Minus, FileText, CheckCircle, RefreshCw, ShoppingBag, Printer, Building, User, Phone, MapPin, Truck, Scale, Navigation } from "lucide-react";
 import { CartItem, Product } from "../types";
 import AlertBanner from "./common/AlertBanner";
 
@@ -220,7 +220,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
       const res = await fetch("/api/discounts/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: clean, subtotal: catalogSubtotal }),
+        body: JSON.stringify({ code: clean, orderTotal: catalogSubtotal, subtotal: catalogSubtotal }),
       });
       const data = await res.json();
       if (res.ok && data.valid) {
@@ -237,7 +237,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
         setAppliedCoupon(null);
         setCouponMessage({
           tone: "error",
-          text: data.reason || "کد تخفیف واردشده معتبر نیست یا حداقل مبلغ خرید رعایت نشده است.",
+          text: data.error || data.reason || "کد تخفیف واردشده معتبر نیست یا حداقل مبلغ خرید رعایت نشده است.",
         });
       }
     } catch {
@@ -333,19 +333,22 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-10 min-w-0 animate-fade-in text-slate-900 dark:text-white">
       
       {/* Title Header */}
-      <div className="text-right space-y-2 no-print">
-        <h1 className="text-[clamp(1.25rem,1.05rem+1.1vw,1.875rem)] font-bold text-slate-900 dark:text-white">سبد خرید و تکمیل سفارش</h1>
-        <p className="text-xs text-slate-500 dark:text-[#88A5B7] leading-relaxed font-light">
-          تجهیزات انتخابی خود را بازبینی نموده و به انتخاب خود به صورت <strong className="text-slate-800 dark:text-white">فاکتور عادی فروشگاهی (بدون تشریفات رسمی)</strong> یا <strong className="text-slate-800 dark:text-white">پیش‌فاکتور رسمی شرکتی</strong> ثبت نمایید.
+      <div className="text-right space-y-2 no-print border-b border-slate-200 dark:border-slate-800 pb-5">
+        <span className="text-[11px] font-bold text-[#C6580A] dark:text-[#F4B044] block">
+          تکمیل سفارش و پیش‌فاکتور
+        </span>
+        <h1 className="text-[clamp(1.25rem,1.05rem+1.1vw,1.875rem)] font-extrabold text-slate-900 dark:text-white">سبد خرید و صدور پیش‌فاکتور</h1>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          تجهیزات انتخابی خود را بازبینی نموده و به صورت <strong className="text-slate-900 dark:text-white">فاکتور عادی فروشگاهی</strong> یا <strong className="text-slate-900 dark:text-white">پیش‌فاکتور رسمی شرکتی</strong> ثبت نمایید.
         </p>
       </div>
 
       {!isInvoiceGenerated ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 min-w-0 no-print">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 min-w-0 no-print">
           
           {/* Right Column: Item List (8 cols) */}
           <div className="lg:col-span-8 min-w-0 space-y-6">
-            <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 overflow-hidden shadow-sm">
+            <div className="bg-white dark:bg-[#0E1E29] rounded-xl border border-slate-200/80 dark:border-slate-800/80 overflow-hidden">
               <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-[#88A5B7]/20 flex flex-wrap items-center justify-between gap-2 text-right">
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">تجهیزات و متریال‌های برگزیده</h3>
                 <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#88A5B7]">
@@ -372,7 +375,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                         <span className="font-mono font-bold text-slate-700 dark:text-slate-200">وزن کل: {rowWeight} kg</span>
                       </div>
                       <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{item.product.persianName}</h4>
-                      <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]/70 font-light">{item.product.brand}</p>
+                      <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]/70 font-normal">{item.product.brand}</p>
                     </div>
 
                     {/* Bottom strip on mobile: Quantity, Pricing & Remove */}
@@ -443,7 +446,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
             </div>
 
             {/* Delivery & Freight Cost Estimation Component */}
-            <div className="bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 p-4 sm:p-8 shadow-sm space-y-6 text-right min-w-0">
+            <div className="bg-white dark:bg-[#0E1E29] rounded-xl border border-slate-200/80 dark:border-slate-800/80 p-4 sm:p-6 space-y-6 text-right min-w-0">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-[#88A5B7]/20">
                 <div className="space-y-1">
                   <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
@@ -678,8 +681,8 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
 
           {/* Left Column: Customer Form & Generation CTA (4 cols) */}
           <div className="lg:col-span-4 min-w-0">
-            <div className="bg-white dark:bg-[#0e1e29] p-5 sm:p-8 rounded-3xl border border-slate-100 dark:border-[#88A5B7]/20 shadow-sm space-y-6">
-              <div className="text-right border-b border-slate-150 dark:border-[#88A5B7]/20 pb-4">
+            <div className="bg-white dark:bg-[#0E1E29] p-5 sm:p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 space-y-6">
+              <div className="text-right border-b border-slate-200 dark:border-slate-800 pb-4">
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">مشخصات خریدار و نوع فاکتور</h3>
                 <p className="text-[10px] text-slate-400 dark:text-[#88A5B7]">
                   می‌توانید سفارش خود را به صورت عادی (فروشگاهی) یا فاکتور رسمی شرکتی ثبت کنید.
@@ -882,9 +885,9 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                   className="w-full py-3 bg-[#E0680E] hover:bg-[#c6580a] text-white font-extrabold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-[#E0680E]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {submittingOrder ? (
-                    <RefreshCw className="w-4.5 h-4.5 animate-spin" />
+                    <RefreshCw className="w-4 h-4 animate-spin" />
                   ) : (
-                    <FileText className="w-4.5 h-4.5" />
+                    <FileText className="w-4 h-4" />
                   )}
                   {submittingOrder
                     ? "در حال ثبت سفارش..."
@@ -931,7 +934,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center border-b-2 border-slate-800 pb-6 mb-6">
               <div className="text-right space-y-1">
                 <span className="text-[10px] text-slate-500 block">شماره پیش‌فاکتور: <span className="font-mono text-slate-900 font-bold">{orderCode}</span></span>
-                <span className="text-[10px] text-slate-500 block">تاریخ صدور: <span className="font-mono text-slate-900 font-bold">1405/04/06</span></span>
+                <span className="text-[10px] text-slate-500 block">تاریخ صدور: <span className="font-mono text-slate-900 font-bold">{new Date().toLocaleDateString("fa-IR-u-nu-latn")}</span></span>
                 <span className="text-[10px] text-slate-500 block">اعتبار پیش‌فاکتور: <span className="font-mono text-slate-900 font-bold">7 روز کاری</span></span>
               </div>
               <div className="text-center space-y-1">
@@ -955,8 +958,8 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
             {/* Corporate Vendor & Buyer Info */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-800 pb-6 mb-6 text-xs leading-relaxed">
               {/* Seller details */}
-              <div className="space-y-1 bg-slate-50 p-4 rounded-xl border border-slate-200/50">
-                <h4 className="font-bold text-slate-900 text-xs border-r-2 border-slate-800 pr-1.5 mb-1.5">مشخصات فروشنده (شمرون تاسیسات):</h4>
+              <div className="space-y-1 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                <h4 className="font-bold text-slate-900 text-xs mb-1.5">مشخصات فروشنده (شمرون تاسیسات):</h4>
                 <p><span className="text-slate-500">نام حقیقی/حقوقی:</span> <span className="font-semibold text-slate-800">مجموعه شمرون تاسیسات</span></p>
                 <p><span className="text-slate-500">شماره ثبت / شناسه ملی:</span> <span className="font-mono text-slate-800">482319 / 1010483729</span></p>
                 <p><span className="text-slate-500">نشانی پستی:</span> <span className="text-slate-800">تهران، بلوار جردن، بالاتر از خیابان دستگردی، پلاک 19</span></p>
@@ -964,8 +967,8 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
               </div>
 
               {/* Buyer details */}
-              <div className="space-y-1 bg-slate-50 p-4 rounded-xl border border-slate-200/50">
-                <h4 className="font-bold text-slate-900 text-xs border-r-2 border-[#E0680E] pr-1.5 mb-1.5">مشخصات خریدار:</h4>
+              <div className="space-y-1 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                <h4 className="font-bold text-slate-900 text-xs mb-1.5">مشخصات خریدار:</h4>
                 <p><span className="text-slate-500">نام خریدار:</span> <span className="font-semibold text-slate-800">{buyerName}</span></p>
                 {invoiceType === "official" && nationalId && (
                   <p><span className="text-slate-500">شناسه ملی / کد ملی:</span> <span className="font-mono text-slate-800">{nationalId}</span></p>
@@ -994,7 +997,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                       <td className="border border-slate-800 p-2.5 text-center font-mono">{index + 1}</td>
                       <td className="border border-slate-800 p-2.5 font-bold text-right">
                         {item.product.persianName}
-                        <span className="block text-[10px] text-slate-400 font-light mt-0.5">{item.product.description}</span>
+                        <span className="block text-[10px] text-slate-400 font-normal mt-0.5">{item.product.description}</span>
                       </td>
                       <td className="border border-slate-800 p-2.5 text-center font-mono text-[10px] text-slate-600">{item.product.capacity}</td>
                       <td className="border border-slate-800 p-2.5 text-center font-mono">{item.quantity}</td>
@@ -1032,7 +1035,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4 items-end text-[11px] leading-relaxed">
               
               {/* Payment conditions */}
-              <div className="space-y-1.5 text-slate-500 font-light">
+              <div className="space-y-1.5 text-slate-500 font-normal">
                 <h5 className="font-bold text-slate-900 text-xs">شرایط و ضوابط رسمی پیش‌فاکتور:</h5>
                 <p>1. تحویل تجهیزات حداکثر 14 روز کاری پس از واریز پیش‌پرداخت 50 درصدی و تاییدیه نقشه‌های ابعادی می‌باشد.</p>
                 <p>2. کلیه ماشین‌آلات و دستگاه‌های برودتی مشمول خدمات راه‌اندازی مهندسی رایگان و 2 سال گارانتی کتبی می‌باشند.</p>
@@ -1055,7 +1058,7 @@ export default function CartView({ cartItems, updateCartQty, removeFromCart, cle
                     <span className="font-bold text-[8px] tracking-widest block font-mono text-[#E0680E]">SHEMRON TASISAT</span>
                     <span className="text-[10px] font-extrabold block my-0.5">شمرون تاسیسات</span>
                     <span className="text-[8px] font-bold block">مهر تایید مالی</span>
-                    <span className="font-mono text-[7px] text-[#E0680E]/80 block mt-1">27 JUN 2026</span>
+                    <span className="font-mono text-[7px] text-[#E0680E]/80 block mt-1">{new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase()}</span>
                   </div>
                 </div>
               </div>

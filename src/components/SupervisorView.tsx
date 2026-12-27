@@ -5,11 +5,9 @@ import {
   MapPin,
   Phone,
   CheckCircle2,
-  Clock,
   FileText,
   Search,
   Send,
-  Sparkles,
   RefreshCw,
   Award,
   Wallet,
@@ -19,7 +17,6 @@ import {
   PlusCircle,
   AlertTriangle,
   ThermometerSnowflake,
-  Flame,
   Gauge,
   Check,
   ShieldCheck,
@@ -455,7 +452,7 @@ export default function SupervisorView() {
           ...prev,
           {
             sender: "ai",
-            text: "همکار گرامی، برای این مورد لطفاً ابتدا فشار گیج و آمپر مصرفی کمپرسور را بررسی نمایید یا با خط مستقیم واحد فنی استادکاران (۰۲۱-۳۳۰۰۳۶۵۸) تماس بگیرید."
+            text: "همکار گرامی، برای این مورد لطفاً ابتدا فشار گیج و آمپر مصرفی کمپرسور را بررسی نمایید یا با خط مستقیم واحد فنی استادکاران (۰۲۱-۲۸۴۲۴۱۳۵) تماس بگیرید."
           }
         ]);
       }
@@ -464,7 +461,7 @@ export default function SupervisorView() {
         ...prev,
         {
           sender: "ai",
-          text: "در حال حاضر ارتباط برقرار نشد. لطفاً با پشتیبانی فنی همکاران تاسیساتی (۰۲۱-۳۳۰۰۳۶۵۸) تماس بگیرید."
+          text: "در حال حاضر ارتباط برقرار نشد. لطفاً با پشتیبانی فنی همکاران تاسیساتی (۰۲۱-۲۸۴۲۴۱۳۵) تماس بگیرید."
         }
       ]);
     } finally {
@@ -524,17 +521,16 @@ export default function SupervisorView() {
     >
       {/* Header Banner specifically for HVAC Installers, Technicians & Contractors */}
       <div className="bg-gradient-to-l from-[#112532] via-[#183142] to-[#112532] text-white rounded-3xl p-5 sm:p-8 mb-8 border border-[#88A5B7]/25 shadow-xl relative overflow-hidden">
-        <div className="absolute -left-16 -bottom-16 w-52 sm:w-64 h-52 sm:h-64 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative z-10">
           <div className="space-y-2.5 max-w-3xl min-w-0">
-            <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 border border-[#F4B044]/40 text-[#F4B044] text-xs px-3.5 py-1.5 rounded-full font-bold">
+            <div className="inline-flex items-center gap-2 text-[#F4B044] text-xs font-bold">
               <Hammer className="w-4 h-4 shrink-0" />
               <span>ویژه استادکاران، نصاب‌ها، سرویس‌کاران موتورخانه و مجریان تاسیسات استان تهران</span>
             </div>
             <h1 className="text-[clamp(1.25rem,1.05rem+1.1vw,1.875rem)] font-black tracking-tight text-white leading-snug">
               دریافت نمایندگی مجاز <span className="text-[#F4B044]">شمرون تاسیسات</span>
             </h1>
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed font-light">
+            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed font-normal">
               اعطای نمایندگی رسمی نصب، تعمیرات، خدمات پس از فروش و عاملیت فروش تجهیزات تهویه مطبوع در مناطق ۲۲گانه و شهرهای استان تهران ویژه استادکاران، نصاب‌ها، تعمیرکاران موتورخانه و فروشگاه‌های تاسیساتی.
             </p>
           </div>
@@ -650,7 +646,7 @@ export default function SupervisorView() {
         >
           <Award className="w-4 h-4 shrink-0" />
           <span>دریافت نمایندگی مجاز</span>
-          <span className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-bold">
+          <span className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] px-2 py-0.5 rounded-md font-bold">
             استان تهران
           </span>
         </button>
@@ -666,7 +662,7 @@ export default function SupervisorView() {
         >
           <ClipboardCheck className="w-4 h-4 shrink-0" />
           <span>کارتابل ارجاع کار نصب و تعمیرات (تهران)</span>
-          <span className="bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] text-[10px] px-2 py-0.5 rounded-full font-mono font-bold">
+          <span className="bg-[#E0680E]/15 text-[#E0680E] dark:text-[#F4B044] text-[10px] px-2 py-0.5 rounded-md font-mono font-bold tabular-nums">
             {workOrders.length}
           </span>
         </button>
@@ -964,7 +960,7 @@ export default function SupervisorView() {
                         <span className="font-mono font-bold text-[#E0680E] dark:text-[#F4B044]">
                           {app.code}
                         </span>
-                        <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-md">
                           {app.status}
                         </span>
                       </div>
@@ -1441,7 +1437,7 @@ export default function SupervisorView() {
                           {ref.customerName}
                         </span>
                         <span
-                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md ${
                             ref.status === "تسویه و واریز شده"
                               ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                               : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
@@ -1523,7 +1519,7 @@ export default function SupervisorView() {
                 <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-4 mb-4 shrink-0">
                   <div className="flex items-center gap-2.5">
                     <div className="w-10 h-10 rounded-xl bg-[#E0680E]/20 flex items-center justify-center border border-[#F4B044]/30 shrink-0">
-                      <Sparkles className="w-5 h-5 text-[#F4B044]" />
+                      <Gauge className="w-5 h-5 text-[#F4B044]" />
                     </div>
                     <div>
                       <h3 className="text-sm font-black text-white">
@@ -1642,7 +1638,7 @@ export default function SupervisorView() {
                     <h4 className="text-xs font-black text-slate-900 dark:text-white mb-1.5">
                       {doc.title}
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-light">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
                       {doc.content}
                     </p>
                   </div>

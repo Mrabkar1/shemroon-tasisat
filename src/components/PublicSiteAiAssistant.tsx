@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
-  Sparkles,
   Search,
   X,
   Send,
@@ -554,19 +553,15 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
               : "bg-gradient-to-br from-[#0e1e29] via-[#183142] to-[#E0680E] text-white border-[#F4B044]/80 hover:border-white shadow-[#E0680E]/25"
           }`}
         >
-          {!isOpen && (
-            <span className="absolute inset-0 rounded-full border-2 border-[#F4B044]/50 animate-ping opacity-30 pointer-events-none" />
-          )}
-
           {isOpen ? (
             <X className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           ) : (
             <>
-              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#F4B044] mb-0.5" />
+              <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-[#F4B044] mb-0.5" />
               <span className="text-[7.5px] sm:text-[8.5px] font-black tracking-tight leading-none text-white block select-none">
                 هوش مصنوعی
               </span>
-              <span className="absolute -top-1 -right-1 bg-emerald-500 text-white text-[7px] sm:text-[8px] font-black px-1.5 py-0.2 rounded-full border-2 border-[#0e1e29] shadow-sm">
+              <span className="absolute -top-1 -right-1 bg-emerald-500 text-white text-[7px] sm:text-[8px] font-black px-1.5 py-0.5 rounded-full border-2 border-[#0e1e29] shadow-sm">
                 AI
               </span>
             </>
@@ -585,7 +580,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
       {isOpen && (
         <div
           id="public-ai-assistant-modal"
-          className="fixed bottom-22 md:bottom-28 left-3 right-3 sm:left-24 sm:right-auto z-50 w-auto sm:w-[min(460px,calc(100vw-7.5rem))] max-w-[calc(100vw-1.5rem)] h-[min(590px,74dvh)] max-h-[calc(100dvh-7rem)] bg-white dark:bg-[#0e1e29] rounded-3xl border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right"
+          className="fixed bottom-[88px] md:bottom-28 left-3 right-3 sm:left-24 sm:right-auto z-50 w-auto sm:w-[min(460px,calc(100vw-7.5rem))] max-w-[calc(100vw-1.5rem)] h-[min(590px,74dvh)] max-h-[calc(100dvh-7rem)] bg-white dark:bg-[#0e1e29] rounded-2xl border border-slate-200 dark:border-[#88A5B7]/30 shadow-2xl flex flex-col overflow-hidden animate-fade-in no-print text-right"
           dir="rtl"
         >
           {/* Top Header */}
@@ -593,7 +588,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#E0680E] to-[#F4B044] p-0.5 shadow-lg shrink-0">
                 <div className="w-full h-full rounded-full bg-[#0e1e29] flex flex-col items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-[#F4B044]" />
+                  <Bot className="w-4 h-4 text-[#F4B044]" />
                   <span className="text-[7px] font-black text-white">AI</span>
                 </div>
               </div>
@@ -854,7 +849,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
 
                 {isLoading && (
                   <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#88A5B7] bg-white dark:bg-[#112532] p-3 rounded-2xl border border-slate-200/60 dark:border-[#88A5B7]/20 w-fit">
-                    <Sparkles className="w-4 h-4 text-[#E0680E] animate-spin" />
+                    <RefreshCw className="w-4 h-4 text-[#E0680E] animate-spin" />
                     <span>در حال بررسی اطلاعات زنده سایت و آماده‌سازی پاسخ...</span>
                   </div>
                 )}
@@ -930,7 +925,7 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                         </h4>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
+                        className={`px-2 py-0.5 rounded-md text-[9px] font-bold shrink-0 ${
                           prod.inStock
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
                             : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30"
@@ -1014,9 +1009,9 @@ ${retrievedDocs.map((doc) => `- ${doc.title}: ${doc.content}`).join("\n")}`;
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Tag className="w-3.5 h-3.5 text-[#E0680E]" />
-                    <span>جشنواره‌ها و تخفیف‌های فعال (Active Promotions)</span>
+                    <span>جشنواره‌ها و تخفیف‌های فعال</span>
                   </h4>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9px] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9px] font-bold tabular-nums">
                     {activePromotions.length} طرح فعال
                   </span>
                 </div>

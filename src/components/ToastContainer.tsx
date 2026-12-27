@@ -22,7 +22,7 @@ export default function ToastContainer({ toasts, onDismiss }: ToastContainerProp
   return (
     <div
       dir="rtl"
-      className="fixed top-16 sm:top-20 right-3 left-3 sm:left-auto sm:right-6 z-[999] flex flex-col space-y-3 w-auto sm:w-full max-w-[calc(100vw-1.5rem)] sm:max-w-sm pointer-events-none text-right"
+      className="fixed top-20 right-3 left-3 sm:left-auto sm:right-6 z-[999] flex flex-col space-y-2.5 w-auto sm:w-full max-w-[calc(100vw-1.5rem)] sm:max-w-sm pointer-events-none text-right"
     >
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />
@@ -64,29 +64,29 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
   const config = {
     cart: {
-      border: "border-[#E0680E]/40 dark:border-[#E0680E]/50",
-      iconBg: "bg-[#E0680E]/20 text-[#E0680E] border-[#E0680E]/30",
+      border: "border-[#E0680E]/50",
+      iconBg: "bg-[#E0680E]/15 text-[#F4B044] border-[#E0680E]/30",
       progressBg: "bg-[#E0680E]",
       icon: ShoppingBag,
       defaultTitle: "سبد خرید",
     },
     success: {
-      border: "border-emerald-500/40 dark:border-emerald-500/50",
-      iconBg: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+      border: "border-emerald-500/40",
+      iconBg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
       progressBg: "bg-emerald-500",
       icon: CheckCircle2,
       defaultTitle: "عملیات موفق",
     },
     info: {
-      border: "border-sky-500/40 dark:border-sky-500/50",
-      iconBg: "bg-sky-500/20 text-sky-400 border-sky-500/30",
+      border: "border-sky-500/40",
+      iconBg: "bg-sky-500/15 text-sky-400 border-sky-500/30",
       progressBg: "bg-sky-500",
       icon: Info,
       defaultTitle: "اطلاعیه سامانه",
     },
     error: {
-      border: "border-rose-500/40 dark:border-rose-500/50",
-      iconBg: "bg-rose-500/20 text-rose-400 border-rose-500/30",
+      border: "border-rose-500/40",
+      iconBg: "bg-rose-500/15 text-rose-400 border-rose-500/30",
       progressBg: "bg-rose-500",
       icon: AlertCircle,
       defaultTitle: "خطا در عملیات",
@@ -98,13 +98,13 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   return (
     <div
       dir="rtl"
-      className={`pointer-events-auto relative overflow-hidden bg-slate-900/95 dark:bg-[#0c1822]/95 backdrop-blur-lg text-white border ${config.border} shadow-2xl rounded-2xl p-3.5 sm:p-4 flex items-start justify-between gap-3 animate-slide-up transition-all duration-300`}
+      className={`pointer-events-auto relative overflow-hidden bg-[#112532] text-white border ${config.border} shadow-xl rounded-xl p-3.5 flex items-start justify-between gap-3 animate-slide-up`}
     >
       <div className="flex items-start gap-3 flex-1 min-w-0">
         <div
-          className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${config.iconBg}`}
+          className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${config.iconBg}`}
         >
-          <IconComponent className="w-5 h-5" />
+          <IconComponent className="w-4 h-4" />
         </div>
 
         <div className="space-y-0.5 flex-1 min-w-0">
@@ -125,7 +125,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
               toast.onAction?.();
               onDismiss(toast.id);
             }}
-            className="px-2.5 py-1 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-lg text-[11px] font-bold transition-all shadow-sm flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 bg-[#E0680E] hover:bg-[#C6580A] text-white rounded-md text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
           >
             <span>{toast.actionLabel}</span>
             <ArrowLeft className="w-3 h-3" />
@@ -135,14 +135,13 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
           type="button"
           onClick={() => onDismiss(toast.id)}
           aria-label="بستن پیام"
-          className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
+          className="p-1 rounded-md hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Auto-dismiss progress bar */}
-      <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-slate-800">
+      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-800">
         <div
           className={`h-full transition-all duration-75 ${config.progressBg}`}
           style={{ width: `${progress}%` }}

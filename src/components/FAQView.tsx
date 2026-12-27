@@ -11,12 +11,10 @@ import {
   PhoneCall,
   Calendar,
   ArrowLeft,
-  Sparkles,
   FileCheck,
   Clock,
-  AlertTriangle,
   ThumbsUp,
-  Layers,
+  Layers
 } from "lucide-react";
 
 interface FAQViewProps {
@@ -39,7 +37,6 @@ interface FAQItem {
 }
 
 const FAQ_DATA: FAQItem[] = [
-  // ==================== INSTALLATION (نصب و راه‌اندازی) ====================
   {
     id: "inst-1",
     category: "installation",
@@ -52,11 +49,11 @@ const FAQ_DATA: FAQItem[] = [
       "بازدید و ترازسنجی رایگان محل استقرار دستگاه توسط مهندس ناظر شمرون تاسیسات",
       "نصب لرزه‌گیرهای ارتعاشی زیر شاسی جهت حذف کامل انتقال صدا به طبقات",
       "اجرای لوله‌کشی درین (تخلیه) و نصب شیر فلکه و صافی برنجی در مسیر ورودی کویل",
-      "تست آمپراژ الکتروموتور و کمپرسور در حضور کارفرما و صدور برگه تاییدیه راه‌اندازی",
+      "تست آمپراژ الکتروموتور و کمپرسور در حضور کارفرما و صدور برگه تاییدیه راه‌اندازی"
     ],
     recommendedActionLabel: "درخواست اعزام نصاب مجاز",
     recommendedActionTab: "services",
-    popular: true,
+    popular: true
   },
   {
     id: "inst-2",
@@ -70,11 +67,11 @@ const FAQ_DATA: FAQItem[] = [
       "هماهنگی خودکار واحد اعزام بلافاصله پس از صدور فاکتور و تحویل بار",
       "استفاده از اتصالات، لوله‌های مسی و عایق‌های الاستومری استاندارد",
       "آموزش کامل نحوه کاربری با پنل دیجیتال و ترموستات هوشمند به خریدار",
-      "ثبت کد رهگیری نصب در سامانه جهت فعال‌سازی گارانتی طلایی",
+      "ثبت کد رهگیری نصب در سامانه جهت فعال‌سازی گارانتی طلایی"
     ],
     recommendedActionLabel: "مشاهده تجهیزات فروشگاهی",
     recommendedActionTab: "store",
-    popular: true,
+    popular: true
   },
   {
     id: "inst-3",
@@ -87,10 +84,10 @@ const FAQ_DATA: FAQItem[] = [
     technicalChecklist: [
       "کربن‌گیری اولیه فیلترهای مراحل ۲ و ۳ جهت شفافیت و طعم مطلوب آب",
       "تنظیم شیر میکس (TDS Valve) بر روی محدوده استاندارد ۴۵ الی ۸۵ ppm",
-      "تست نشتی تمامی اتصالات فیتینگی و تنظیم فشار باد مخزن ذخیره",
+      "تست نشتی تمامی اتصالات فیتینگی و تنظیم فشار باد مخزن ذخیره"
     ],
     recommendedActionLabel: "ثبت نوبت نصب تصفیه آب",
-    recommendedActionTab: "services",
+    recommendedActionTab: "services"
   },
   {
     id: "inst-4",
@@ -103,13 +100,11 @@ const FAQ_DATA: FAQItem[] = [
     technicalChecklist: [
       "محاسبه بار سرمایشی و گرمایشی بر اساس استاندارد مهندسی ASHRAE",
       "پیشنهاد هوشمند مدل دستگاه متناسب با بودجه و ابعاد کانال‌کشی",
-      "امکان دریافت مشاوره تلفنی رایگان با مهندسین مکانیک مجموعه",
+      "امکان دریافت مشاوره تلفنی رایگان با مهندسین مکانیک مجموعه"
     ],
     recommendedActionLabel: "ورود به محاسبه‌گر آنلاین ظرفیت",
-    recommendedActionTab: "calculator",
+    recommendedActionTab: "calculator"
   },
-
-  // ==================== MAINTENANCE (سرویس و نگهداری) ====================
   {
     id: "maint-1",
     category: "maintenance",
@@ -122,11 +117,11 @@ const FAQ_DATA: FAQItem[] = [
       "تخلیه آب تشتک در فصل سرما جهت جلوگیری از یخ‌زدگی و ترکیدگی لوله‌ها",
       "هواگیری دقیق کویل آبگرم از طریق شیر هواگیری تعبیه‌شده در بالاترین نقطه",
       "بررسی کشش تسمه، تراز پولی‌ها و گریس‌کاری بلبرینگ‌های فن سانتریفیوژ",
-      "تمیزکاری فیلترهای هوای قابل شستشو جهت جلوگیری از افت پرتاب باد",
+      "تمیزکاری فیلترهای هوای قابل شستشو جهت جلوگیری از افت پرتاب باد"
     ],
     recommendedActionLabel: "رزرو سرویس فصلی زنت",
     recommendedActionTab: "services",
-    popular: true,
+    popular: true
   },
   {
     id: "maint-2",
@@ -140,11 +135,11 @@ const FAQ_DATA: FAQItem[] = [
       "شستشوی مدار مبدل با پمپ اسیدشویی و محلول دیسکیلر استاندارد بدون آسیب به مس",
       "تنظیم فشار باد منبع انبساط دیافراگمی بر روی ۱ بار (Bar)",
       "بررسی عملکرد پمپ سیرکولاتور، شیر سه‌طرفه برقی و فلومتر",
-      "نصب فیلتر پلی‌فسفات و مغناطیسی در ورودی جهت پیشگیری از رسوب مجدد",
+      "نصب فیلتر پلی‌فسفات و مغناطیسی در ورودی جهت پیشگیری از رسوب مجدد"
     ],
     recommendedActionLabel: "ثبت درخواست سرویس پکیج و چیلر",
     recommendedActionTab: "services",
-    popular: true,
+    popular: true
   },
   {
     id: "maint-3",
@@ -157,28 +152,26 @@ const FAQ_DATA: FAQItem[] = [
     technicalChecklist: [
       "فیلترهای مرحله ۱ تا ۳ (پایین دستگاه): هر ۶ ماه یک‌بار (حیاتی برای محافظت از ممبران)",
       "فیلترهای مرحله ۵، ۶ و قلیایی/اکسیژن‌ساز: هر ۱۲ ماه یک‌بار",
-      "فیلتر ممبران (مرحله ۴): هر ۱۸ تا ۲۴ ماه یا در صورت افزایش TDS بالای ۱۰۰",
+      "فیلتر ممبران (مرحله ۴): هر ۱۸ تا ۲۴ ماه یا در صورت افزایش TDS بالای ۱۰۰"
     ],
     recommendedActionLabel: "سفارش پک فیلتر یا اعزام سرویسکار",
-    recommendedActionTab: "services",
+    recommendedActionTab: "services"
   },
   {
     id: "maint-4",
     category: "maintenance",
     categoryLabel: "سرویس و نگهداری",
     question: "چگونه می‌توانیم وضعیت درخواست سرویس یا زمان رسیدن تکنسین اعزامی را پیگیری کنیم؟",
-    shortSummary: "استعلام آنلاین و لحظه‌ای با کد رهگیری (مانند SHM-90412) در بخش پیگیری سامانه",
+    shortSummary: "استعلام آنلاین و لحظه‌ای با کد رهگیری (مانند BF-554422) در بخش پیگیری سامانه",
     answer:
-      "پس از ثبت هرگونه درخواست نصب یا تعمیرات در سامانه شمرون تاسیسات، یک کد رهگیری اختصاصی برای شما صادر می‌شود. با وارد کردن این کد یا شماره همراه خود در تب «پیگیری سفارش و سرویسکار»، می‌توانید نام تکنسین تخصیص‌یافته، ساعت دقیق مراجعه و وضعیت فعلی پرونده را به صورت آنلاین مشاهده نمایید.",
+      "پس از ثبت هرگونه درخواست نصب یا تعمیرات در سامانه شمرون تاسیسات، یک کد رهگیری اختصاصی برای شما صادر می‌شود. با وارد کردن این کد یا شماره همراه خود در بخش «پیگیری سفارش و سرویسکار»، می‌توانید نام تکنسین تخصیص‌یافته، ساعت دقیق مراجعه و وضعیت فعلی پرونده را به صورت آنلاین مشاهده نمایید.",
     technicalChecklist: [
       "مشاهده لحظه‌ای وضعیت پرونده (در انتظار، هماهنگ‌شده، اعزام تکنسین، تکمیل‌شده)",
-      "دسترسی به مشخصات کارشناس فنی اعزامی و خط ارتباطی مستقیم",
+      "دسترسی به مشخصات کارشناس فنی اعزامی و خط ارتباطی مستقیم"
     ],
     recommendedActionLabel: "پیگیری آنلاین درخواست سرویس",
-    recommendedActionTab: "track",
+    recommendedActionTab: "track"
   },
-
-  // ==================== WARRANTY (گارانتی و خدمات پس از فروش) ====================
   {
     id: "war-1",
     category: "warranty",
@@ -191,11 +184,11 @@ const FAQ_DATA: FAQItem[] = [
       "۲۴ ماه ضمانت تعویض رایگان قطعات معیوب ناشی از نقص فنی کارخانه",
       "۵ سال ضمانت تخصصی کمپرسورهای اسکرال و اسکرو برندهای معتبر",
       "۱۰ سال تضمین تامین قطعات یدکی اورجینال و پشتیبانی فنی ۲۴ ساعته",
-      "ثبت دیجیتال شماره سریال دستگاه در بانک اطلاعاتی گارانتی شمرون تاسیسات",
+      "ثبت دیجیتال شماره سریال دستگاه در بانک اطلاعاتی گارانتی شمرون تاسیسات"
     ],
     recommendedActionLabel: "استعلام وضعیت گارانتی و سفارش",
     recommendedActionTab: "track",
-    popular: true,
+    popular: true
   },
   {
     id: "war-2",
@@ -209,10 +202,10 @@ const FAQ_DATA: FAQItem[] = [
       "نصب اولیه منحصراً توسط کارشناس مجاز و ثبت برگه راه‌اندازی در سیستم",
       "استفاده از ترانس یا محافظ برق استاندارد جهت جلوگیری از سوختگی برد و موتور",
       "رعایت دستورالعمل تخلیه آب کویل سرمایشی در دمای زیر صفر درجه",
-      "عدم دستکاری یا تعمیر برد و قطعات توسط تعمیرکاران غیرمجاز",
+      "عدم دستکاری یا تعمیر برد و قطعات توسط تعمیرکاران غیرمجاز"
     ],
     recommendedActionLabel: "ثبت درخواست سرویسکار مجاز",
-    recommendedActionTab: "services",
+    recommendedActionTab: "services"
   },
   {
     id: "war-3",
@@ -221,15 +214,15 @@ const FAQ_DATA: FAQItem[] = [
     question: "در صورت بروز خرابی در دوره گارانتی، فرآیند اعزام کارشناس و تعویض قطعه چگونه است؟",
     shortSummary: "اعزام خارج از نوبت تکنسین و تعویض رایگان قطعه معیوب با قطعه اورجینال شرکتی",
     answer:
-      "در صورتی که دستگاه شما در بازه زمانی گارانتی دچار هرگونه اختلال عملکرد یا کد خطا شود، کافیست از طریق بخش «خدمات تاسیسات منزل» یا شماره ۰۲۱-۳۳۰۰۳۶۵۸ کد اشتراک یا سریال گارانتی خود را اعلام نمایید. کارشناس فنی در اولویت اول (کمتر از ۲۴ ساعت) به محل اعزام شده و در صورت تایید نقص فنی قطعه، تعویض آن با قطعه فابریک شرکتی بدون دریافت هزینه قطعه انجام می‌پذیرد.",
+      "در صورتی که دستگاه شما در بازه زمانی گارانتی دچار هرگونه اختلال عملکرد یا کد خطا شود، کافیست از طریق بخش «خدمات تاسیسات» یا شماره ۰۲۱-۲۸۴۲۴۱۳۵ کد اشتراک یا سریال گارانتی خود را اعلام نمایید. کارشناس فنی در اولویت اول (کمتر از ۲۴ ساعت) به محل اعزام شده و در صورت تایید نقص فنی قطعه، تعویض آن با قطعه فابریک شرکتی بدون دریافت هزینه قطعه انجام می‌پذیرد.",
     technicalChecklist: [
       "اولویت اعزام فوری (VIP) برای مشترکین دارای گارانتی فعال",
       "تامین ۱۰۰٪ قطعات فابریک و اورجینال از انبار مرکزی شمرون تاسیسات",
-      "ارائه ضمانت ۶ ماهه مجزا بر روی تمامی خدمات تعمیراتی خارج از دوره گارانتی",
+      "ارائه ضمانت ۶ ماهه مجزا بر روی تمامی خدمات تعمیراتی خارج از دوره گارانتی"
     ],
     recommendedActionLabel: "ثبت درخواست تعمیرات گارانتی",
-    recommendedActionTab: "services",
-  },
+    recommendedActionTab: "services"
+  }
 ];
 
 const CATEGORY_TABS: {
@@ -244,29 +237,29 @@ const CATEGORY_TABS: {
     label: "همه سوالات متداول",
     count: FAQ_DATA.length,
     icon: Layers,
-    badgeColor: "text-[#F4B044]",
+    badgeColor: "text-[#F4B044]"
   },
   {
     id: "installation",
     label: "نصب و راه‌اندازی",
     count: FAQ_DATA.filter((i) => i.category === "installation").length,
     icon: Settings,
-    badgeColor: "text-cyan-400",
+    badgeColor: "text-cyan-500"
   },
   {
     id: "maintenance",
     label: "سرویس و نگهداری دوره‌ای",
     count: FAQ_DATA.filter((i) => i.category === "maintenance").length,
     icon: Wrench,
-    badgeColor: "text-emerald-400",
+    badgeColor: "text-emerald-500"
   },
   {
     id: "warranty",
     label: "گارانتی و خدمات پس از فروش",
     count: FAQ_DATA.filter((i) => i.category === "warranty").length,
     icon: ShieldCheck,
-    badgeColor: "text-amber-400",
-  },
+    badgeColor: "text-amber-500"
+  }
 ];
 
 export default function FAQView({ setCurrentTab }: FAQViewProps) {
@@ -278,8 +271,7 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return FAQ_DATA.filter((item) => {
-      const matchesCategory =
-        selectedCategory === "all" || item.category === selectedCategory;
+      const matchesCategory = selectedCategory === "all" || item.category === selectedCategory;
       if (!matchesCategory) return false;
       if (!q) return true;
 
@@ -306,62 +298,48 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
     setOpenItemIds([]);
   };
 
-  const getCategoryBadgeStyle = (cat: Exclude<FAQCategory, "all">) => {
-    switch (cat) {
-      case "installation":
-        return "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30";
-      case "maintenance":
-        return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
-      case "warranty":
-        return "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
-    }
-  };
-
   return (
-    <div className="min-h-screen py-6 sm:py-10 px-3 sm:px-6 lg:px-8 text-right animate-fade-in min-w-0">
+    <div className="min-h-screen py-6 sm:py-10 px-3 sm:px-6 lg:px-8 text-right animate-fade-in min-w-0 text-slate-900 dark:text-white">
       <div className="max-w-6xl mx-auto space-y-8 min-w-0">
         {/* Hero Header Banner */}
-        <div className="bg-gradient-to-br from-[#112532] via-[#152d3d] to-[#183142] text-white p-5 sm:p-10 rounded-3xl border border-[#88A5B7]/25 shadow-2xl relative overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-64 sm:w-80 h-64 sm:h-80 bg-[#E0680E]/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-56 sm:w-72 h-56 sm:h-72 bg-[#F4B044]/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div className="bg-[#112532] text-white p-5 sm:p-8 lg:p-10 rounded-xl border border-slate-800">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-3 max-w-2xl min-w-0">
-              <div className="inline-flex items-center gap-2 bg-[#E0680E]/20 text-[#F4B044] px-3.5 py-1.5 rounded-full text-xs font-bold border border-[#E0680E]/30">
+              <div className="inline-flex items-center gap-2 text-[#F4B044] text-xs font-bold">
                 <HelpCircle className="w-4 h-4 shrink-0" />
                 <span>مرکز راهنمای فنی، نصب، نگهداری و گارانتی شمرون تاسیسات</span>
               </div>
-              <h1 className="text-[clamp(1.25rem,1.05rem+1.25vw,2.25rem)] font-black tracking-tight leading-snug">
+              <h1 className="text-[clamp(1.25rem,1.05rem+1.25vw,2.15rem)] font-extrabold tracking-tight leading-snug">
                 سوالات متداول و دانشنامه خدمات مشتریان
               </h1>
-              <p className="text-xs sm:text-sm text-[#88A5B7] leading-relaxed font-light">
-                پاسخ دقیق به پرسش‌های پرتکرار درباره استانداردهای نصب و راه‌اندازی زنت و چیلر، برنامه سرویس و رسوب‌زدایی دوره‌ای پکیج و تصفیه آب، و شرایط پوشش گارانتی طلایی شمرون تاسیسات.
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                پاسخ دقیق به پرسش‌های پرتکرار درباره استانداردهای نصب و راه‌اندازی زنت و چیلر، برنامه سرویس و رسوب‌زدایی دوره‌ای پکیج و تصفیه آب، و شرایط پوشش گارانتی شمرون تاسیسات.
               </p>
             </div>
 
             {/* Search Input Box */}
             <div className="w-full lg:w-[min(24rem,100%)] space-y-2 shrink-0 min-w-0">
               <label className="text-xs font-bold text-[#F4B044] block">
-                جستجوی سریع در سوالات فنی:
+                جستجوی سریع در سوالات فنی
               </label>
               <div className="relative">
-                <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#88A5B7]" />
+                <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="جستجو: نصب زنت، اسیدشویی، گارانتی کمپرسور، فیلتر..."
-                  className="w-full pr-10 pl-4 py-3 bg-[#0e1e29] border border-[#88A5B7]/35 rounded-2xl text-xs text-white placeholder:text-[#88A5B7]/70 focus:outline-none focus:border-[#F4B044] shadow-inner"
+                  placeholder="جستجو: نصب زنت، اسیدشویی، گارانتی کمپرسور..."
+                  className="w-full pr-10 pl-4 py-2.5 bg-[#0B1720] border border-slate-700/80 rounded-lg text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#E0680E]"
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#88A5B7]">
-                <span>کلیدواژه‌های پرتکرار:</span>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
+                <span className="text-slate-400">کلیدواژه‌ها:</span>
                 {["زنت", "اسیدشویی", "گارانتی", "تصفیه آب"].map((kw) => (
                   <button
                     key={kw}
                     type="button"
                     onClick={() => setSearchQuery(kw)}
-                    className="px-2 py-0.5 rounded-lg bg-[#183142] hover:bg-[#E0680E] text-slate-200 hover:text-white border border-[#88A5B7]/25 transition-colors cursor-pointer"
+                    className="px-2 py-0.5 rounded bg-[#183142] hover:bg-[#E0680E] text-slate-200 hover:text-white border border-slate-700 transition-colors cursor-pointer"
                   >
                     {kw}
                   </button>
@@ -371,83 +349,77 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
           </div>
         </div>
 
-        {/* 3 Pillar Summary Cards: Installation, Maintenance, Warranty */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* 3 Pillar Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
           <div
             onClick={() => setSelectedCategory("installation")}
-            className={`p-5 rounded-3xl border transition-all cursor-pointer ${
+            className={`p-5 rounded-xl border transition-colors cursor-pointer bg-white dark:bg-[#0E1E29] ${
               selectedCategory === "installation"
-                ? "bg-white dark:bg-[#112532] border-[#E0680E] shadow-lg shadow-[#E0680E]/10"
-                : "bg-white dark:bg-[#112532] border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/50"
+                ? "border-[#E0680E]"
+                : "border-slate-200/80 dark:border-slate-800/80 hover:border-[#E0680E]/50"
             }`}
           >
             <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
-                <Settings className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-300">
+              <Settings className="w-5 h-5 text-[#E0680E]" />
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 استاندارد نظام مهندسی
               </span>
             </div>
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
               ۱. نصب و راه‌اندازی اصولی
             </h3>
-            <p className="text-xs text-slate-500 dark:text-[#88A5B7] mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
               ترازسنجی شاسی، نصب لرزه‌گیر، تست آمپراژ و راه‌اندازی رسمی تجهیزات توسط تکنسین‌های مجاز.
             </p>
           </div>
 
           <div
             onClick={() => setSelectedCategory("maintenance")}
-            className={`p-5 rounded-3xl border transition-all cursor-pointer ${
+            className={`p-5 rounded-xl border transition-colors cursor-pointer bg-white dark:bg-[#0E1E29] ${
               selectedCategory === "maintenance"
-                ? "bg-white dark:bg-[#112532] border-[#E0680E] shadow-lg shadow-[#E0680E]/10"
-                : "bg-white dark:bg-[#112532] border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/50"
+                ? "border-[#E0680E]"
+                : "border-slate-200/80 dark:border-slate-800/80 hover:border-[#E0680E]/50"
             }`}
           >
             <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <Wrench className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
+              <Wrench className="w-5 h-5 text-[#E0680E]" />
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 سرویس چهارفصل
               </span>
             </div>
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
               ۲. سرویس و نگهداری دوره‌ای
             </h3>
-            <p className="text-xs text-slate-500 dark:text-[#88A5B7] mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
               برنامه سرویس فصلی زنت، اسیدشویی مبدل پکیج، هواگیری کویل‌ها و زمان‌بندی تعویض فیلترهای تصفیه آب.
             </p>
           </div>
 
           <div
             onClick={() => setSelectedCategory("warranty")}
-            className={`p-5 rounded-3xl border transition-all cursor-pointer ${
+            className={`p-5 rounded-xl border transition-colors cursor-pointer bg-white dark:bg-[#0E1E29] ${
               selectedCategory === "warranty"
-                ? "bg-white dark:bg-[#112532] border-[#E0680E] shadow-lg shadow-[#E0680E]/10"
-                : "bg-white dark:bg-[#112532] border-slate-200 dark:border-[#88A5B7]/20 hover:border-[#E0680E]/50"
+                ? "border-[#E0680E]"
+                : "border-slate-200/80 dark:border-slate-800/80 hover:border-[#E0680E]/50"
             }`}
           >
             <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-300">
+              <ShieldCheck className="w-5 h-5 text-[#E0680E]" />
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 ۲۴ ماه ضمانت + ۱۰ سال خدمات
               </span>
             </div>
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
               ۳. گارانتی و اصالت قطعات
             </h3>
-            <p className="text-xs text-slate-500 dark:text-[#88A5B7] mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
               شرایط پوشش ضمانت‌نامه بی‌قید و شرط قطعات، ۵ سال گارانتی کمپرسور و تامین قطعات اورجینال.
             </p>
           </div>
         </div>
 
         {/* Category Filter Tabs & Expand/Collapse Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#112532] p-3.5 rounded-2xl border border-slate-200 dark:border-[#88A5B7]/20 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0E1E29] p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             {CATEGORY_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -457,23 +429,15 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
                   key={tab.id}
                   type="button"
                   onClick={() => setSelectedCategory(tab.id)}
-                  className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer border ${
                     isActive
-                      ? "bg-[#E0680E] text-white shadow-md shadow-[#E0680E]/25"
-                      : "bg-slate-100 dark:bg-[#183142] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#234358]"
+                      ? "bg-[#E0680E] text-white border-[#E0680E]"
+                      : "bg-slate-50 dark:bg-[#112532] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-[#E0680E]/50"
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${isActive ? "text-white" : tab.badgeColor}`} />
                   <span>{tab.label}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-200 dark:bg-[#112532] text-slate-600 dark:text-[#88A5B7]"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
+                  <span className="text-[11px] font-mono opacity-80 tabular-nums">({tab.count})</span>
                 </button>
               );
             })}
@@ -483,14 +447,14 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
             <button
               type="button"
               onClick={expandAll}
-              className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-300 font-bold transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#112532] hover:bg-slate-200 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 font-bold transition-colors cursor-pointer"
             >
-              باز کردن همه پاسخ‌ها
+              باز کردن همه
             </button>
             <button
               type="button"
               onClick={collapseAll}
-              className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#183142] hover:bg-slate-200 dark:hover:bg-[#234358] text-slate-700 dark:text-slate-300 font-bold transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#112532] hover:bg-slate-200 dark:hover:bg-[#183142] text-slate-700 dark:text-slate-200 font-bold transition-colors cursor-pointer"
             >
               بستن همه
             </button>
@@ -499,12 +463,12 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
 
         {/* FAQ Accordion Items List */}
         {filteredItems.length === 0 ? (
-          <div className="bg-white dark:bg-[#112532] p-10 rounded-3xl border border-slate-200 dark:border-[#88A5B7]/20 text-center space-y-3">
+          <div className="bg-white dark:bg-[#0E1E29] p-10 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
             <HelpCircle className="w-10 h-10 text-[#E0680E] mx-auto" />
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
               پرسشی مطابق با عبارت جستجوشده یافت نشد
             </h3>
-            <p className="text-xs text-slate-500 dark:text-[#88A5B7]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               لطفاً عبارت دیگری را جستجو کنید یا دسته‌بندی را روی «همه سوالات متداول» قرار دهید.
             </p>
             <button
@@ -513,13 +477,13 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
                 setSearchQuery("");
                 setSelectedCategory("all");
               }}
-              className="px-4 py-2 bg-[#E0680E] text-white rounded-xl text-xs font-bold cursor-pointer"
+              className="px-4 py-2 bg-[#E0680E] hover:bg-[#C6580A] text-white rounded-lg text-xs font-bold cursor-pointer"
             >
               نمایش همه سوالات
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {filteredItems.map((item) => {
               const isOpen = openItemIds.includes(item.id);
               const isVoted = Boolean(helpfulVotes[item.id]);
@@ -527,74 +491,65 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
               return (
                 <div
                   key={item.id}
-                  className={`bg-white dark:bg-[#112532] rounded-3xl border transition-all overflow-hidden ${
+                  className={`bg-white dark:bg-[#0E1E29] rounded-xl border transition-colors overflow-hidden ${
                     isOpen
-                      ? "border-[#E0680E]/60 shadow-lg shadow-[#E0680E]/5"
-                      : "border-slate-200 dark:border-[#88A5B7]/20 shadow-sm hover:border-slate-300 dark:hover:border-[#88A5B7]/40"
+                      ? "border-[#E0680E]"
+                      : "border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700"
                   }`}
                 >
-                  {/* Accordion Question Header */}
                   <button
                     type="button"
                     onClick={() => toggleItem(item.id)}
                     aria-expanded={isOpen}
-                    className="w-full p-4 sm:p-6 text-right flex items-start justify-between gap-3 sm:gap-4 cursor-pointer min-w-0"
+                    className="w-full p-4 sm:p-5 text-right flex items-start justify-between gap-3 sm:gap-4 cursor-pointer min-w-0"
                   >
-                    <div className="space-y-2 flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getCategoryBadgeStyle(
-                            item.category
-                          )}`}
-                        >
-                          {item.categoryLabel}
-                        </span>
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[#C6580A] dark:text-[#F4B044]">{item.categoryLabel}</span>
                         {item.popular && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E0680E]/15 text-[#E0680E] flex items-center gap-1">
-                            <Sparkles className="w-3 h-3" />
-                            <span>پرسش پرتکرار</span>
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">پرسش پرتکرار</span>
+                          </>
                         )}
                       </div>
-                      <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-relaxed">
+                      <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-snug">
                         {item.question}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-[#88A5B7] font-light">
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
                         {item.shortSummary}
                       </p>
                     </div>
 
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all ${
                         isOpen
                           ? "bg-[#E0680E] text-white rotate-180"
-                          : "bg-slate-100 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7]"
+                          : "bg-slate-100 dark:bg-[#112532] text-slate-600 dark:text-slate-400"
                       }`}
                     >
-                      <ChevronDown className="w-5 h-5" />
+                      <ChevronDown className="w-4 h-4" />
                     </div>
                   </button>
 
-                  {/* Accordion Expandable Answer Content */}
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.24, ease: "easeOut" }}
+                        transition={{ duration: 0.22, ease: "easeOut" }}
                         className="overflow-hidden"
                       >
-                        <div className="px-5 sm:px-6 pb-6 pt-2 border-t border-slate-100 dark:border-[#88A5B7]/15 space-y-4">
+                        <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-4">
                           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-7">
                             {item.answer}
                           </p>
 
-                          {/* Technical Checklist Box */}
-                          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#183142]/70 border border-slate-200/80 dark:border-[#88A5B7]/20 space-y-2.5">
+                          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#112532] border border-slate-200/80 dark:border-slate-800 space-y-2.5">
                             <div className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                               <FileCheck className="w-4 h-4 text-[#E0680E]" />
-                              <span>نکات کلیدی و چک‌لیست اجرایی شمرون تاسیسات:</span>
+                              <span>نکات کلیدی و چک‌لیست اجرایی</span>
                             </div>
                             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               {item.technicalChecklist.map((point, idx) => (
@@ -609,31 +564,24 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
                             </ul>
                           </div>
 
-                          {/* Action Bar inside Answer */}
                           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setHelpfulVotes((prev) => ({
-                                    ...prev,
-                                    [item.id]: !prev[item.id],
-                                  }))
-                                }
-                                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                                  isVoted
-                                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                                    : "bg-slate-100 dark:bg-[#183142] text-slate-600 dark:text-[#88A5B7] border-slate-200 dark:border-[#88A5B7]/20 hover:text-slate-900 dark:hover:text-white"
-                                }`}
-                              >
-                                <ThumbsUp className="w-3.5 h-3.5" />
-                                <span>
-                                  {isVoted
-                                    ? "ممنون از بازخورد شما!"
-                                    : "آیا این پاسخ مفید بود؟"}
-                                </span>
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setHelpfulVotes((prev) => ({
+                                  ...prev,
+                                  [item.id]: !prev[item.id]
+                                }))
+                              }
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                                isVoted
+                                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                  : "bg-slate-100 dark:bg-[#112532] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white"
+                              }`}
+                            >
+                              <ThumbsUp className="w-3.5 h-3.5" />
+                              <span>{isVoted ? "ممنون از بازخورد شما!" : "آیا این پاسخ مفید بود؟"}</span>
+                            </button>
 
                             {item.recommendedActionLabel &&
                               item.recommendedActionTab &&
@@ -641,7 +589,7 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
                                 <button
                                   type="button"
                                   onClick={() => setCurrentTab(item.recommendedActionTab!)}
-                                  className="px-4 py-2 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                                  className="px-4 py-2 bg-[#E0680E] hover:bg-[#C6580A] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
                                   <span>{item.recommendedActionLabel}</span>
                                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -658,18 +606,18 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
           </div>
         )}
 
-        {/* Bottom Direct Support & Technician Booking CTA */}
-        <div className="bg-gradient-to-r from-[#112532] to-[#183142] text-white p-6 sm:p-8 rounded-3xl border border-[#88A5B7]/25 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+        {/* Bottom Support CTA */}
+        <div className="bg-[#112532] text-white p-6 sm:p-8 rounded-xl border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-right">
             <div className="inline-flex items-center gap-2 text-[#F4B044] text-xs font-bold">
               <Clock className="w-4 h-4" />
-              <span>پشتیبانی مهندسی و اعزام تکنسین ۲۴ ساعته در سراسر تهران و حومه</span>
+              <span>پشتیبانی مهندسی و اعزام تکنسین ۲۴ ساعته در تهران و حومه</span>
             </div>
-            <h3 className="text-lg sm:text-xl font-black">
-              پاسخ پرسش فنی خود را پیدا نکردید یا نیاز به بازدید حضوری دارید؟
+            <h3 className="text-lg sm:text-xl font-extrabold">
+              پاسخ پرسش فنی خود را پیدا نکردید؟
             </h3>
-            <p className="text-xs text-[#88A5B7] leading-relaxed max-w-2xl">
-              کارشناسان ارشد تاسیسات مکانیکی و تیم خدمات پس از فروش شمرون تاسیسات آماده ارائه مشاوره تلفنی رایگان یا اعزام فوری سرویسکار مجاز به محل شما هستند.
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+              کارشناسان ارشد تاسیسات مکانیکی شمرون تاسیسات آماده ارائه مشاوره تلفنی رایگان یا اعزام فوری سرویسکار مجاز به محل شما هستند.
             </p>
           </div>
 
@@ -678,7 +626,7 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
               <button
                 type="button"
                 onClick={() => setCurrentTab("services")}
-                className="px-5 py-3 bg-[#E0680E] hover:bg-[#c6580a] text-white rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-[#E0680E]/25 transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-[#E0680E] hover:bg-[#C6580A] text-white rounded-lg text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Calendar className="w-4 h-4" />
                 <span>ثبت درخواست اعزام سرویسکار</span>
@@ -686,7 +634,7 @@ export default function FAQView({ setCurrentTab }: FAQViewProps) {
             )}
             <a
               href="tel:02128424135"
-              className="px-5 py-3 bg-[#F4B044] hover:bg-[#e09a30] text-[#112532] rounded-2xl text-xs font-extrabold flex items-center gap-2 shadow-lg transition-all"
+              className="px-5 py-2.5 bg-[#F4B044] hover:bg-[#e09a30] text-[#112532] rounded-lg text-xs font-extrabold flex items-center gap-2 transition-colors"
             >
               <PhoneCall className="w-4 h-4" />
               <span>تماس مستقیم: ۰۲۱-۲۸۴۲۴۱۳۵</span>

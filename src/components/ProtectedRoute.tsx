@@ -1,6 +1,6 @@
 import React from "react";
 import { User } from "../types";
-import { ShieldAlert, LogIn, Sparkles, ChevronRight } from "lucide-react";
+import { ShieldAlert, LogIn, ChevronRight } from "lucide-react";
 
 interface ProtectedRouteProps {
   user: User | null;
@@ -33,19 +33,15 @@ export default function ProtectedRoute({
     <div className="max-w-4xl mx-auto px-3 sm:px-4 py-10 sm:py-16 text-center animate-fade-in text-right min-w-0">
       <div className="bg-white dark:bg-[#0e1e29] border border-slate-200 dark:border-[#88A5B7]/20 rounded-3xl p-5 sm:p-12 shadow-xl space-y-6 relative overflow-hidden">
         
-        {/* Glow background decoration */}
-        <div className="absolute top-0 right-0 w-48 sm:w-64 h-48 sm:h-64 bg-[#E0680E]/10 rounded-full blur-3xl -z-10 pointer-events-none"></div>
-
         <div className="w-16 h-16 bg-[#183142] border border-[#88A5B7]/30 rounded-2xl flex items-center justify-center mx-auto text-[#F4B044] shadow-md">
           <ShieldAlert className="w-8 h-8" />
         </div>
 
         <div className="space-y-3 max-w-lg mx-auto text-center">
           <h2 className="text-[clamp(1.125rem,1rem+0.9vw,1.5rem)] font-bold text-slate-900 dark:text-white flex flex-wrap items-center justify-center gap-2">
-            <Sparkles className="w-5 h-5 text-[#E0680E] shrink-0" />
             <span>{isRoleMismatch ? "دسترسی محدود (ویژه مدیریت سیستم)" : title}</span>
           </h2>
-          <p className="text-xs text-slate-600 dark:text-[#88A5B7] leading-relaxed font-light">
+          <p className="text-xs text-slate-600 dark:text-[#88A5B7] leading-relaxed font-normal">
             {isRoleMismatch
               ? "حساب کاربری فعلی شما دارای سطح دسترسی مدیریت سامانه (Admin) نیست. این بخش صرفاً برای مدیران ارشد در دسترس است."
               : description}
