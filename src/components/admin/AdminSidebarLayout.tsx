@@ -32,6 +32,7 @@ import {
   ExternalLink,
   PanelRightClose,
   PanelRightOpen,
+  GitBranch,
 } from "lucide-react";
 import { User } from "../../types";
 import { StatusBadge } from "./AdminUi";
@@ -53,6 +54,7 @@ export type AdminSectionId =
   | "int_apis"
   | "int_webhooks"
   | "int_infra"
+  | "github_cicd"
   | "sys_logs"
   | "sys_security"
   | "sys_backups"
@@ -120,6 +122,7 @@ export function getAdminNavigationGroups(unreadNotifications: number): NavGroupD
       title: "Integrations",
       seoAllowed: false,
       items: [
+        { id: "github_cicd", label: "GitHub Integration", icon: <GitBranch className="w-4 h-4" /> },
         { id: "int_services", label: "سرویس‌ها و درگاه‌ها", icon: <PlugZap className="w-4 h-4" /> },
         { id: "int_apis", label: "API Connections", icon: <KeyRound className="w-4 h-4" /> },
         { id: "int_webhooks", label: "Webhooks و MCP", icon: <Webhook className="w-4 h-4" /> },

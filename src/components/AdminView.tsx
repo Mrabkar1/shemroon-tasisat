@@ -53,6 +53,7 @@ import {
 import { PagesManagementSection, MediaLibrarySection } from "./admin/MediaAndPagesSection";
 import SeoManagementCenter from "./admin/SeoManagementCenter";
 import IntegrationsCenter from "./admin/IntegrationsCenter";
+import GitHubIntegrationPanel from "./admin/GitHubIntegrationPanel";
 import SystemAndSettingsSection from "./admin/SystemAndSettingsSection";
 
 interface AdminViewProps {
@@ -1597,7 +1598,9 @@ function AdminWorkspace({
         <SeoManagementCenter section={activeSection} products={products} />
       )}
 
-      {/* ==================== 9. INTEGRATIONS CENTER ==================== */}
+      {/* ==================== 9. INTEGRATIONS & GITHUB CI/CD ==================== */}
+      {activeSection === "github_cicd" && !isSeoAdminOnly && <GitHubIntegrationPanel />}
+
       {(activeSection === "int_services" ||
         activeSection === "int_apis" ||
         activeSection === "int_webhooks" ||

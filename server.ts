@@ -19,6 +19,8 @@ import {
   setImageAltOverride,
 } from "./seo";
 import { maintenanceBookingsDb } from "./src/db/maintenanceBookingsDb";
+import { githubDeployDb, GitHubHostingMode } from "./src/db/githubDeployDb";
+import { githubCicdService } from "./src/services/githubCicdService";
 
 dotenv.config();
 
@@ -27,8 +29,15 @@ const app = express();
 app.set("trust proxy", 1);
 const PORT = 3000;
 
-// Body parser middleware (15mb limit to support base64 product image uploads)
-app.use(express.json({ limit: "15mb" }));
+// Body parser middleware (15mb limit + preserve rawBody for exact GitHub HMAC SHA-256 verification)
+app.use(
+  express.json({
+    limit: "15mb",
+    verify: (req: Request & { rawBody?: Buffer }, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 
 // Block any public HTTP access to internal "/پنل ادمین" directory
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -8613,6 +8622,20 @@ function buildLiveNotificationsList() {
     });
   }
 
+  for (const dep of githubDeployDb.getDeployments(5).filter((d) => d.status === "failed")) {
+    const id = `notif-gh-${dep.id}`;
+    items.push({
+      id,
+      category: "system",
+      priority: "urgent",
+      title: `خطا در استقرار خودکار گیت‌هاب (${dep.commitSha.slice(0, 7)})`,
+      message: dep.errorMessage || `استقرار شاخه ${dep.branch} ناموفق بود؛ نسخه قبلی حفظ شد.`,
+      timestamp: new Date(dep.createdAt).toLocaleTimeString("fa-IR-u-nu-latn"),
+      targetSection: "github_cicd",
+      read: readNotificationIds.has(id),
+    });
+  }
+
   return items;
 }
 
@@ -9381,6 +9404,16 @@ app.get("/api/admin/integrations/summary", ...requireAdmin, (_req: Request, res:
     dbSvc.endpointOrHost = `${runtimeServiceBindings.postgresHost}:${runtimeServiceBindings.postgresPort}/${runtimeServiceBindings.postgresDb}`;
     dbSvc.hasSecretConfigured = Boolean(process.env.POSTGRES_PASSWORD?.trim());
   }
+  const ghSvc = platformIntegrations.find((s) => s.id === "auto-github-cicd");
+  if (ghSvc) {
+    const ghCfg = githubDeployDb.getConfig();
+    ghSvc.enabled = ghCfg.connected;
+    ghSvc.status = ghCfg.connected ? (ghCfg.lastError ? "DEGRADED" : "CONNECTED") : "DISABLED";
+    ghSvc.health = ghCfg.connected ? (ghCfg.lastError ? "WARNING" : "OPTIMAL") : "OFFLINE";
+    ghSvc.endpointOrHost = `${ghCfg.repoOwner}/${ghCfg.repoName} (${ghCfg.branch})`;
+    ghSvc.hasSecretConfigured = githubCicdService.getSecretStatus().hasToken;
+    ghSvc.lastError = ghCfg.lastError;
+  }
 
   return res.json({
     success: true,
@@ -9454,6 +9487,412 @@ app.post("/api/admin/integrations/test/:id", ...requireAdmin, async (req: Reques
     service: svc,
     message: ok ? `سلامت سرویس «${svc.name}» با تاخیر ${latencyMs}ms تایید شد.` : errorMsg,
   });
+});
+
+// ============================================================================
+// 13. GITHUB INTEGRATION, HMAC WEBHOOKS & AUTOMATED CI/CD SYSTEM
+// ============================================================================
+
+githubCicdService.configureCallbacks({
+  port: PORT,
+  auditLogger: (actionType, description, actor) => {
+    recordAdminAuditLog(actionType, description, actor || "سیستم CI/CD گیت‌هاب");
+  },
+  notifyAdmin: () => {
+    // Live notifications are pulled dynamically from githubDeployDb in buildLiveNotificationsList()
+  },
+});
+
+// Public GitHub Webhook Receiver (authenticated strictly via HMAC SHA-256 X-Hub-Signature-256 + replay ID)
+const handleGitHubWebhookRoute = (req: Request & { rawBody?: Buffer }, res: Response) => {
+  const result = githubCicdService.handleIncomingWebhook({
+    headers: req.headers,
+    rawBody: req.rawBody,
+    body: req.body,
+  });
+  return res.status(result.statusCode).json(result.payload);
+};
+
+app.post("/api/webhooks/github", handleGitHubWebhookRoute);
+app.post("/api/webhooks/github/", handleGitHubWebhookRoute);
+
+// Admin GitHub Dashboard & Live Repository Snapshot
+app.get("/api/admin/github/overview", ...requireAdmin, async (req: Request, res: Response) => {
+  const config = githubDeployDb.getConfig();
+  const version = githubDeployDb.getVersionMetadata();
+  const secretStatus = githubCicdService.getSecretStatus();
+  const deployments = githubDeployDb.getDeployments(30);
+  const webhookDeliveries = githubDeployDb.getWebhookDeliveries(30);
+  const baseUrl = resolveSafeBaseUrl(req);
+
+  const shouldFetchLive = req.query.live !== "0";
+  const live = shouldFetchLive
+    ? await githubCicdService.fetchLiveRepositorySnapshot(config)
+    : {
+        connected: config.connected,
+        repository: null,
+        branches: [],
+        commits: [],
+        releases: [],
+        tags: [],
+        latestCommit: null,
+        rateLimit: { remaining: null, limit: null, resetAt: null },
+        error: null,
+      };
+
+  return res.json({
+    success: true,
+    config,
+    version,
+    secretStatus,
+    webhookUrl: `${baseUrl}/api/webhooks/github`,
+    storageEngine: githubDeployDb.getStorageEngine(),
+    isDeploying: githubCicdService.isDeploymentRunning(),
+    live,
+    deployments,
+    lastSuccessfulDeployment: githubDeployDb.getLastSuccessfulDeployment(),
+    webhookDeliveries,
+  });
+});
+
+// Commit diff/files detail
+app.get("/api/admin/github/commits/:sha", ...requireAdmin, async (req: Request, res: Response) => {
+  const result = await githubCicdService.fetchCommitDetails(String(req.params.sha || ""));
+  if (!result.ok) {
+    return res.status(400).json({ success: false, error: result.error });
+  }
+  return res.json({ success: true, commit: result.commit });
+});
+
+// Connect or Reconnect Repository
+app.post("/api/admin/github/connect", ...requireAdmin, async (req: Request & { user?: UserSession }, res: Response) => {
+  const parsed = githubCicdService.parseAndValidateRepo(String(req.body?.repoUrl || req.body?.repository || ""));
+  if (!parsed) {
+    return res.status(400).json({
+      success: false,
+      error: "آدرس یا نام مخزن گیت‌هاب معتبر نیست (فرمت مجاز: owner/repo یا https://github.com/owner/repo).",
+    });
+  }
+  const branch = String(req.body?.branch || "main").trim() || "main";
+  if (!githubCicdService.validateBranchName(branch)) {
+    return res.status(400).json({ success: false, error: "نام شاخه انتخابی معتبر نیست." });
+  }
+
+  if (typeof req.body?.githubToken === "string" && req.body.githubToken.trim()) {
+    try {
+      githubCicdService.setRuntimeToken(req.body.githubToken.trim());
+    } catch (e: any) {
+      return res.status(409).json({ success: false, error: e.message });
+    }
+  }
+
+  const nextConfig = githubDeployDb.updateConfig({
+    connected: true,
+    repoOwner: parsed.owner,
+    repoName: parsed.name,
+    repoUrl: `https://github.com/${parsed.owner}/${parsed.name}`,
+    branch,
+    lastError: null,
+  });
+
+  const live = await githubCicdService.fetchLiveRepositorySnapshot(nextConfig);
+  githubCicdService.restartAutoSyncScheduler();
+  recordAdminAuditLog(
+    "GITHUB_CONNECTED",
+    `اتصال مخزن گیت‌هاب ${parsed.owner}/${parsed.name} (شاخه ${branch})`,
+    req.user?.username || "مدیر ارشد"
+  );
+
+  return res.json({
+    success: true,
+    config: githubDeployDb.getConfig(),
+    secretStatus: githubCicdService.getSecretStatus(),
+    live,
+    message: live.error
+      ? `مخزن ثبت شد اما همگام‌سازی اولیه با خطا مواجه شد: ${live.error}`
+      : `مخزن ${parsed.owner}/${parsed.name} با موفقیت متصل و همگام‌سازی شد.`,
+  });
+});
+
+// Disconnect GitHub Integration
+app.post("/api/admin/github/disconnect", ...requireAdmin, (req: Request & { user?: UserSession }, res: Response) => {
+  const clearSecrets = Boolean(req.body?.clearSecrets);
+  if (clearSecrets) {
+    if (!process.env.GITHUB_TOKEN?.trim()) {
+      try {
+        githubCicdService.setRuntimeToken(null);
+      } catch {
+        // Ignore if locked in env
+      }
+    }
+    if (!process.env.GITHUB_WEBHOOK_SECRET?.trim()) {
+      try {
+        githubCicdService.setRuntimeWebhookSecret(null);
+      } catch {
+        // Ignore if locked in env
+      }
+    }
+  }
+
+  const updated = githubDeployDb.updateConfig({
+    connected: false,
+    autoSync: false,
+    autoDeploy: false,
+  });
+  githubCicdService.restartAutoSyncScheduler();
+
+  recordAdminAuditLog(
+    "GITHUB_DISCONNECTED",
+    `قطع اتصال مخزن گیت‌هاب (${updated.repoOwner}/${updated.repoName})`,
+    req.user?.username || "مدیر ارشد"
+  );
+
+  return res.json({
+    success: true,
+    config: updated,
+    secretStatus: githubCicdService.getSecretStatus(),
+    message: "اتصال گیت‌هاب با موفقیت قطع و همگام‌سازی خودکار متوقف شد.",
+  });
+});
+
+// Update GitHub Settings, Branch, Hosting Mode, Auto-Sync/Auto-Deploy & Write-Only Secrets
+app.put("/api/admin/github/settings", ...requireAdmin, (req: Request & { user?: UserSession }, res: Response) => {
+  const body = req.body || {};
+  const patch: Record<string, any> = {};
+  let generatedWebhookSecret: string | undefined;
+
+  if (typeof body.repoUrl === "string" && body.repoUrl.trim()) {
+    const parsed = githubCicdService.parseAndValidateRepo(body.repoUrl);
+    if (!parsed) {
+      return res.status(400).json({
+        success: false,
+        error: "آدرس مخزن گیت‌هاب نامعتبر است. فقط مخازن github.com مجاز هستند.",
+      });
+    }
+    patch.repoOwner = parsed.owner;
+    patch.repoName = parsed.name;
+    patch.repoUrl = `https://github.com/${parsed.owner}/${parsed.name}`;
+    patch.connected = true;
+  }
+
+  if (typeof body.branch === "string" && body.branch.trim()) {
+    const cleanBranch = body.branch.trim();
+    if (!githubCicdService.validateBranchName(cleanBranch)) {
+      return res.status(400).json({ success: false, error: "نام شاخه معتبر نیست." });
+    }
+    patch.branch = cleanBranch;
+  }
+
+  if (typeof body.autoSync === "boolean") patch.autoSync = body.autoSync;
+  if (typeof body.autoDeploy === "boolean") patch.autoDeploy = body.autoDeploy;
+  if (typeof body.syncIntervalSeconds === "number" && !Number.isNaN(body.syncIntervalSeconds)) {
+    patch.syncIntervalSeconds = Math.max(60, Math.min(3600, Math.round(body.syncIntervalSeconds)));
+  }
+
+  if (typeof body.hostingMode === "string") {
+    const validModes: GitHubHostingMode[] = ["auto", "node", "docker", "vps-atomic", "cpanel-git"];
+    if (!validModes.includes(body.hostingMode as GitHubHostingMode)) {
+      return res.status(400).json({ success: false, error: "حالت میزبانی (Hosting Mode) معتبر نیست." });
+    }
+    patch.hostingMode = body.hostingMode;
+  }
+
+  if (Array.isArray(body.webhookEvents)) {
+    const allowed = new Set(["push", "pull_request", "release", "create"]);
+    patch.webhookEvents = body.webhookEvents.filter((e: unknown) => typeof e === "string" && allowed.has(e));
+  }
+
+  try {
+    if (body.clearToken === true) {
+      githubCicdService.setRuntimeToken(null);
+    } else if (typeof body.githubToken === "string" && body.githubToken.trim()) {
+      githubCicdService.setRuntimeToken(body.githubToken.trim());
+    }
+
+    if (body.generateWebhookSecret === true) {
+      generatedWebhookSecret = githubCicdService.generateAndSetRuntimeWebhookSecret();
+    } else if (body.clearWebhookSecret === true) {
+      githubCicdService.setRuntimeWebhookSecret(null);
+    } else if (typeof body.webhookSecret === "string" && body.webhookSecret.trim()) {
+      if (body.webhookSecret.trim().length < 12) {
+        return res.status(400).json({ success: false, error: "Webhook Secret باید حداقل ۱۲ کاراکتر باشد." });
+      }
+      githubCicdService.setRuntimeWebhookSecret(body.webhookSecret.trim());
+    }
+  } catch (secErr: any) {
+    return res.status(409).json({ success: false, error: secErr.message });
+  }
+
+  const nextConfig = githubDeployDb.updateConfig(patch);
+  githubCicdService.restartAutoSyncScheduler();
+
+  recordAdminAuditLog(
+    "GITHUB_SETTINGS_UPDATED",
+    `بروزرسانی تنظیمات CI/CD گیت‌هاب (${nextConfig.repoOwner}/${nextConfig.repoName} @ ${nextConfig.branch} | AutoDeploy: ${nextConfig.autoDeploy ? "ON" : "OFF"})`,
+    req.user?.username || "مدیر ارشد"
+  );
+
+  return res.json({
+    success: true,
+    config: nextConfig,
+    secretStatus: githubCicdService.getSecretStatus(),
+    generatedWebhookSecret,
+    message: generatedWebhookSecret
+      ? "کلید امنیتی جدید Webhook تولید شد. این کلید فقط یک‌بار نمایش داده می‌شود؛ آن را در تنظیمات Webhook گیت‌هاب ذخیره کنید."
+      : "تنظیمات گیت‌هاب و استقرار خودکار با موفقیت ذخیره شد.",
+  });
+});
+
+// Sync Now (Check for new commits)
+app.post("/api/admin/github/sync", ...requireAdmin, async (req: Request & { user?: UserSession }, res: Response) => {
+  const cfg = githubDeployDb.getConfig();
+  if (!cfg.connected) {
+    return res.status(400).json({ success: false, error: "اتصال گیت‌هاب برقرار نیست." });
+  }
+  const syncResult = await githubCicdService.runAutoSyncTick();
+  const live = await githubCicdService.fetchLiveRepositorySnapshot(githubDeployDb.getConfig());
+  recordAdminAuditLog(
+    "GITHUB_SYNC_EXECUTED",
+    `بررسی تغییرات مخزن ${cfg.repoOwner}/${cfg.repoName} (${syncResult.newCommitDetected ? "تغییر جدید شناسایی شد" : "به‌روز است"})`,
+    req.user?.username || "مدیر ارشد"
+  );
+  return res.json({
+    success: !live.error,
+    syncResult,
+    live,
+    config: githubDeployDb.getConfig(),
+    error: live.error,
+  });
+});
+
+// Trigger Manual Deployment (runs async pipeline & returns 202 for real-time polling)
+app.post("/api/admin/github/deploy", ...requireAdmin, (req: Request & { user?: UserSession }, res: Response) => {
+  const cfg = githubDeployDb.getConfig();
+  if (!cfg.connected) {
+    return res.status(400).json({ success: false, error: "اتصال مخزن گیت‌هاب قطع است." });
+  }
+  if (githubCicdService.isDeploymentRunning()) {
+    return res.status(409).json({ success: false, error: "یک عملیات استقرار هم‌اکنون در حال اجرا است." });
+  }
+
+  const branch = typeof req.body?.branch === "string" && req.body.branch.trim() ? req.body.branch.trim() : cfg.branch;
+  if (!githubCicdService.validateBranchName(branch)) {
+    return res.status(400).json({ success: false, error: "نام شاخه انتخابی معتبر نیست." });
+  }
+  const targetSha = typeof req.body?.sha === "string" && req.body.sha.trim() ? req.body.sha.trim() : undefined;
+  const commitMessage = typeof req.body?.commitMessage === "string" ? req.body.commitMessage.trim().slice(0, 180) : undefined;
+  const actor = req.user?.username || "مدیر ارشد";
+
+  // Start deployment asynchronously so live UI polling observes every pipeline stage
+  void githubCicdService
+    .triggerDeployment({
+      triggerType: "manual",
+      triggeredBy: actor,
+      targetBranch: branch,
+      targetSha,
+      commitMessage,
+    })
+    .catch((err) => {
+      console.error("[Manual GitHub Deploy Error]", err);
+    });
+
+  return res.status(202).json({
+    success: true,
+    message: `فرآیند ساخت، تست و استقرار روی شاخه «${branch}» آغاز شد.`,
+  });
+});
+
+// Retry Failed Deployment
+app.post("/api/admin/github/deployments/:id/retry", ...requireAdmin, (req: Request & { user?: UserSession }, res: Response) => {
+  const prev = githubDeployDb.getDeploymentById(String(req.params.id || ""));
+  if (!prev) {
+    return res.status(404).json({ success: false, error: "رکورد استقرار مورد نظر یافت نشد." });
+  }
+  if (githubCicdService.isDeploymentRunning()) {
+    return res.status(409).json({ success: false, error: "یک عملیات استقرار هم‌اکنون در حال اجرا است." });
+  }
+
+  const actor = req.user?.username || "مدیر ارشد";
+  void githubCicdService
+    .triggerDeployment({
+      triggerType: "retry",
+      triggeredBy: actor,
+      targetBranch: prev.branch,
+      targetSha: prev.commitSha !== "pending" ? prev.commitSha : undefined,
+      commitMessage: `Retry: ${prev.commitMessage}`,
+      previousDeploymentId: prev.previousDeploymentId,
+    })
+    .catch((err) => {
+      console.error("[Retry GitHub Deploy Error]", err);
+    });
+
+  return res.status(202).json({
+    success: true,
+    message: `تلاش مجدد برای استقرار ${prev.id} آغاز شد.`,
+  });
+});
+
+// Live Deployment Status & Logs Polling
+app.get("/api/admin/github/deployments/:id", ...requireAdmin, (req: Request, res: Response) => {
+  const dep = githubDeployDb.getDeploymentById(String(req.params.id || ""));
+  if (!dep) {
+    return res.status(404).json({ success: false, error: "رکورد استقرار یافت نشد." });
+  }
+  return res.json({
+    success: true,
+    deployment: dep,
+    isDeploying: githubCicdService.isDeploymentRunning(),
+  });
+});
+
+// Rollback to previous (or specific) healthy deployment
+app.post("/api/admin/github/rollback", ...requireAdmin, async (req: Request & { user?: UserSession }, res: Response) => {
+  const targetDeploymentId = typeof req.body?.deploymentId === "string" ? req.body.deploymentId.trim() : undefined;
+  const actor = req.user?.username || "مدیر ارشد";
+  try {
+    const rollbackRecord = await githubCicdService.rollbackToDeployment(targetDeploymentId, actor);
+    return res.json({
+      success: true,
+      deployment: rollbackRecord,
+      version: githubDeployDb.getVersionMetadata(),
+      message: `بازگشت اتمیک سایت به کامیت ${rollbackRecord.commitSha.slice(0, 7)} با موفقیت انجام شد.`,
+    });
+  } catch (err: any) {
+    return res.status(400).json({
+      success: false,
+      error: err?.message || "اجرای Rollback ناموفق بود.",
+    });
+  }
+});
+
+// Signed Webhook Self-Test (verifies real HMAC SHA-256 verification + replay defense)
+app.post("/api/admin/github/webhook/test", ...requireAdmin, (req: Request, res: Response) => {
+  const secret = githubCicdService.getEffectiveWebhookSecret();
+  if (!secret) {
+    return res.status(400).json({
+      success: false,
+      error: "ابتدا Webhook Secret را تنظیم یا تولید کنید تا تست امضای HMAC انجام شود.",
+    });
+  }
+  const cfg = githubDeployDb.getConfig();
+  const bodyObj = {
+    zen: "Signed Webhook Self-Test (HMAC SHA-256 Verified)",
+    repository: { full_name: `${cfg.repoOwner}/${cfg.repoName}` },
+    sender: { login: "admin-self-test" },
+  };
+  const rawBody = Buffer.from(JSON.stringify(bodyObj), "utf-8");
+  const sig = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+  const result = githubCicdService.handleIncomingWebhook({
+    headers: {
+      "x-github-event": "ping",
+      "x-github-delivery": `selftest-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
+      "x-hub-signature-256": sig,
+    },
+    rawBody,
+    body: bodyObj,
+  });
+
+  return res.status(result.statusCode).json(result.payload);
 });
 
 // Global Error Handler Boundary

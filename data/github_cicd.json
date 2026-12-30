@@ -1,0 +1,68 @@
+{
+  "config": {
+    "connected": true,
+    "repoOwner": "Mrabkar1",
+    "repoName": "shemroon-tasisat",
+    "repoUrl": "https://github.com/Mrabkar1/shemroon-tasisat",
+    "branch": "main",
+    "autoSync": false,
+    "autoDeploy": false,
+    "syncIntervalSeconds": 300,
+    "hostingMode": "auto",
+    "webhookEvents": [
+      "push",
+      "pull_request",
+      "release",
+      "create"
+    ],
+    "lastSyncAt": "2026-12-30T12:36:05.060Z",
+    "lastSyncedCommitSha": "867ba62cffd3cd60bd0ce09bf86d9ac988caa331",
+    "lastError": null,
+    "updatedAt": "2026-12-30T12:36:05.060Z"
+  },
+  "version": {
+    "currentVersion": "v0.0.0",
+    "currentCommitSha": "local-workspace",
+    "currentBranch": "main",
+    "lastDeployedAt": null,
+    "lastSuccessfulDeploymentId": null,
+    "hostingEnvironment": "Managed Node Runtime (Express + Vite)"
+  },
+  "deployments": [],
+  "webhookDeliveries": [
+    {
+      "id": "wh-1798634165065-77b542",
+      "deliveryId": "qa-deliv-1798634165063-dup-1798634165065",
+      "eventType": "ping",
+      "action": "replay",
+      "branch": "-",
+      "commitSha": "-",
+      "sender": "qa-bot",
+      "signatureValid": true,
+      "status": "duplicate",
+      "retryCount": 0,
+      "errorMessage": "Duplicate delivery blocked (replay protection).",
+      "deploymentId": null,
+      "payloadSummary": "درخواست تکراری برای qa-deliv-1798634165063 مسدود شد.",
+      "receivedAt": "2026-12-30T12:36:05.065Z",
+      "processedAt": "2026-12-30T12:36:05.065Z"
+    },
+    {
+      "id": "wh-1798634165064-b7e45b",
+      "deliveryId": "qa-deliv-1798634165063",
+      "eventType": "ping",
+      "action": "zen",
+      "branch": "main",
+      "commitSha": "-",
+      "sender": "qa-bot",
+      "signatureValid": true,
+      "status": "processed",
+      "retryCount": 0,
+      "errorMessage": null,
+      "deploymentId": null,
+      "payloadSummary": "Unit test ping",
+      "receivedAt": "2026-12-30T12:36:05.064Z",
+      "processedAt": "2026-12-30T12:36:05.064Z"
+    }
+  ]
+}
